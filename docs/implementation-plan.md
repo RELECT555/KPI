@@ -49,10 +49,10 @@
 
 ## Фаза 2. Подразделения, справочники, пользователи, доступ
 
-- [ ] `departments`, `directories` (`job_titles`, `projects`, `weight_scales`; шкала по умолчанию 10/15/20), `users`, `access` (реестр действий, `role-actions.ts`, `access-manifest.json`), `activity` (`record_changes`)
-- [ ] Вход: `authLogin`, `authLogout`, `usersMe`, `accessMe`; `AccessScope` по подразделению
-- [ ] `seed-dev`: подразделение, руководитель, 3 сотрудника с разными должностями, администратор; `invite-admin`
-- [ ] Матрица прав: тест падает на маршруте без строки каталога
+- [x] `departments`, `directories` (`job_titles`, `projects`, `weight_scales`; шкала по умолчанию 10/15/20), `users`, `access` (реестр действий, `role-actions.ts`, `access-manifest.json`), `activity` (`record_changes`) — пакет E; `usersList/Create/Update/PasswordReset/JobTitleSet` ещё не реализованы
+- [x] Вход: `authLogin`, `authLogout`, `usersMe`, `accessMe`; фильтр подразделения `departmentFilter`
+- [x] `seed-dev`: подразделение, руководитель, 3 сотрудника с разными должностями, администратор — [ ] `invite-admin` (пакет L)
+- [x] Матрица прав: тест падает на маршруте без строки каталога (`platform/di/route-contracts.test.ts`; роли × маршруты — `test/integration/permission-matrix.test.ts`, нужен Postgres)
 
 **Готово:** сотрудник чужого подразделения получает 404 на любое чтение (INV-1); у руководителя правка шкалы S/M/L сохраняет `version` и пишет `record_changes`.
 

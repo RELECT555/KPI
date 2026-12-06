@@ -28,10 +28,10 @@
 `name text not null` (unique lower), `version`. Руководитель — не колонка, а пользователь с `role='manager'` (§3).
 
 ### `job_titles` (`directories`)
-`department_id → departments restrict`, `name text not null`. Unique `(department_id, lower(name))`. На старте сидом: Разработчик, Аналитик, Дизайнер. Создание, переименование и удаление — руководитель (своё подразделение) и администратор, право `directory.manage` (`jobTitlesCreate/Update/Delete`, [D-K13](../decisions.md)); переименование баллов не сбрасывает; удаление запрещено, пока должность назначена сотруднику или метрике (409 `job_title.in_use`).
+`department_id → departments restrict`, `name text not null`, `version`. Unique `(department_id, lower(name))`. Стартовый набор — Разработчик, Аналитик, Дизайнер: его создаёт `DepartmentCreatedListener` вместе с подразделением, в той же транзакции. Создание, переименование и удаление — руководитель (своё подразделение) и администратор, право `directory.manage` (`jobTitlesCreate/Update/Delete`, [D-K13](../decisions.md)); переименование баллов не сбрасывает; удаление запрещено, пока должность назначена сотруднику или метрике (409 `job_title.in_use`).
 
 ### `projects` (`directories`)
-`department_id → departments restrict`, `name`, `color text`, `external_id text?` (Azure DevOps). Unique `(department_id, external_id)` where `external_id is not null`. Содержимое справочника — выбор руководителя или администратора из кэша `azure_projects` (`projectsAttach`): строка создаётся с `external_id` = `azure_projects.external_id`, `color` — детерминированно из палитры по `external_id`; снять проект — `projectsDetach` (409 `project.in_use`, если проект используется в критериях). Из UI только чтение, кроме этих двух действий; запись вручную — сид.
+`department_id → departments restrict`, `name`, `color text`, `external_id text?` (Azure DevOps), `version`. Unique `(department_id, external_id)` where `external_id is not null`. Содержимое справочника — выбор руководителя или администратора из кэша `azure_projects` (`projectsAttach`): строка создаётся с `external_id` = `azure_projects.external_id`, `color` — детерминированно из палитры по `external_id`; снять проект — `projectsDetach` (409 `project.in_use`, если проект используется в критериях). Из UI только чтение, кроме этих двух действий; запись вручную — сид.
 
 ### `azure_projects` (`directories`)
 Кэш проектов организации Azure DevOps, не привязан к подразделению. `external_id text not null` (**unique**), `name text not null`, `url text`, `is_active bool not null default true`, `synced_at timestamptz not null`. Наполняется `azureProjectsSync` (вызов Azure вне транзакции, затем upsert); отсутствующие в ответе получают `is_active = false`, строки не удаляются. `projects.external_id` — **значение**, а не ссылка: FK нет, связь держит use-case `projectsAttach`.
@@ -59,7 +59,7 @@
 | `deactivated_at` | timestamptz? | |
 | `version` | int | |
 
-CHECK: `role='employee'` ⇒ `department_id` и `job_title_id` not null; `role='manager'` ⇒ `department_id` not null, `job_title_id` null; `department_id IS NULL` ⇒ `is_admin`.
+CHECK (одной формулой `users_shape_check`, одна из трёх форм): `role='employee'` ⇒ `department_id` и `job_title_id` not null; `role='manager'` ⇒ `department_id` not null, `job_title_id` null; `department_id IS NULL` ⇒ `is_admin` и `job_title_id IS NULL`. Администратор вне подразделения формально хранит `role='employee'` (колонка NOT NULL), но подразделенческих действий не получает ([05, §4](05-access.md)).
 Частичный unique: `(department_id)` where `role='manager' AND deactivated_at IS NULL` — **один руководитель на подразделение**.
 Последний активный администратор защищён: use-case под блокировкой (`user.last_admin`).
 Руководитель в состав кварталов не входит и не оценивается.
@@ -219,8 +219,8 @@ azure_projects — без FK: projects.external_id совпадает по зн�
 | Триггеры, частичные индексы с `NULLS NOT DISTINCT` | SQL дописан руками в сгенерированную миграцию, с комментарием «hand-written» |
 
 - В миграции `SET lock_timeout = '3s'`. Обратных миграций нет; откат — восстановление из резервной копии или компенсирующая миграция вперёд.
-- Сид справочников (три должности, шкала 10/15/20) — отдельная миграция данных, идемпотентная (`ON CONFLICT DO NOTHING`).
+- Справочники нового подразделения (три должности, шкала 10/15/20) — не миграция данных: подразделения создаются во время работы, поэтому их выдаёт `DepartmentCreatedListener` (`directories`) в транзакции `departmentsCreate`; `seed-dev` вызывает ту же функцию. Триггер append-only для `record_changes` — рукописная миграция `0002_record_changes_append_only`.
 
 ## 11. Сиды для разработки
 
-`npm run seed-dev` (только `NODE_ENV != production`, идемпотентно): подразделение «Демо», руководитель, три сотрудника (Разработчик, Аналитик, Дизайнер), администратор вне подразделения, две метрики (одна с `fixed`-критериями Σ=100, одна с `manual` `free`), проекты, активный квартал с пустыми оценками. Пароли — из `apps/api/.env.example` (только dev). Первый администратор production — `npm run invite-admin` ([05, §6](05-access.md)); сид в production не запускается.
+`npm run seed-dev` (только `NODE_ENV != production`, идемпотентно): подразделение «Демо», руководитель, три сотрудника (Разработчик, Аналитик, Дизайнер), администратор вне подразделения, две метрики (одна с `fixed`-критериями Σ=100, одна с `manual` `free`), проекты, активный квартал с пустыми оценками. Метрики и квартал сид получит вместе с модулями фаз 3 и 5. Пароль — dev-константа внутри самого `seed-dev.ts` (в `.env.example` пароли не живут). Первый администратор production — `npm run invite-admin` ([05, §6](05-access.md)); сид в production не запускается.

@@ -161,7 +161,7 @@
 
 | Операция | Метод и путь | Доступ | | Примечание |
 | --- | --- | --- | --- | --- |
-| `usersMe` | GET `/users/me` | self | | профиль, роль, подразделение, должность, текущий квартал |
+| `usersMe` | GET `/users/me` | self | | профиль, роль (для показа: клиент решает по `accessMe`), подразделение, должность, текущий квартал; `currentPeriod` приходит через `CurrentPeriodReader` и `null`, пока `periods` не зарегистрирован |
 | `accessMe` | GET `/access/me` | self | | `{ actions[] }` |
 | `usersList` | GET `/users` | `results.read.department` | | сотрудники подразделения; `?role=` |
 | `usersCreate` | POST `/users` | `user.manage` | I | `local`: возвращает одноразовый пароль один раз |

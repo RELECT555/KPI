@@ -51,7 +51,7 @@
 
 ## 4. Матрица роль → действия
 
-Отображение — константа `modules/access/domain/role-actions.ts` (D-K3). Перенос в таблицы — `// DEFERRED:`; интерфейс `PermissionChecker` при этом не меняется.
+Отображение — константа `modules/access/domain/role-actions.ts` (D-K3). Перенос в таблицы — `// DEFERRED:`; интерфейс `PermissionChecker` при этом не меняется. Тест `role-actions.test.ts` разбирает эту таблицу и сверяет с константой по столбцам: расхождение роняет его. Действие, которое никто не объявил (его use-case ещё нет), в `accessMe` и `can` отсутствует, даже если строка есть здесь.
 
 | Действие | employee | manager | `is_admin` |
 | --- | :-: | :-: | :-: |

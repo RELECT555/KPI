@@ -83,6 +83,8 @@ shared/        Result, branded ids, DomainError
 | `JobTitleChangeListener` | `users` | `periods`, `reviews` | обновить участника; сбросить баллы сотрудника → `draft` |
 | `PeriodParticipantListener` | `periods` | `reviews` | создать пустую оценку каждому участнику нового квартала |
 | `DepartmentLockGuard` | `directories` | `periods` | отказать в записи, если последний квартал опубликован |
+| `DepartmentCreatedListener` | `departments` | `directories` | шкала 10/15/20 и стартовые должности новому подразделению, в той же транзакции |
+| `CurrentPeriodReader` | `users` | `periods` | текущий квартал для `usersMe`; пока не зарегистрирован — `null` |
 | `ActionDeclaration` | `access` | все модули с действиями | объявить действия для реестра |
 
 `PermissionChecker` — интерфейс в `platform/extensions/`, реализует `access`; use-case получает его зависимостью.

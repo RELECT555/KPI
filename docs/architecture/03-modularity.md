@@ -52,7 +52,7 @@ modules/<name>/
 | `B/ports/**`, если B в `deps` или в ядре | да, кроме `A/domain`: домен чист |
 | `B/adapters/outbound/tables.ts` — только из `A/adapters/outbound/tables.ts`, для внешнего ключа, по тому же ребру | да |
 | любой другой файл B | **нет** |
-| запрос к таблице B, в том числе join | **нет**, кроме `AccessScope` (§3) |
+| запрос к таблице B, в том числе join | **нет** |
 
 Правила генерируются из графа (`eslint-plugin-boundaries`, элементы с захватом `module`, одно разрешение на ребро).
 Фикстуры с намеренными нарушениями **каждого** запрета лежат в `apps/api/eslint/fixtures` и проверяются тестом:
@@ -63,17 +63,17 @@ modules/<name>/
 
 ## 3. Данные без протечки таблиц и изоляция подразделения
 
-Каждое чтение обязано фильтроваться **в SQL** (INV-1), но `users` принадлежит `users`. Решение:
-`platform/db/access-scope.ts` объявляет
+Каждое чтение обязано фильтроваться **в SQL** (INV-1). Подразделение зрителя уже лежит в `Viewer.departmentId`
+(его читает из свежей строки `users` composition root, порт `ReadViewerAccount`), а `department_id` есть в каждой
+корневой строке, поэтому чужая таблица для фильтра не нужна: `platform/db/access-scope.ts` даёт
 
 ```ts
-interface AccessScope { viewerDepartment(viewer: UserId): SQL; }  // подзапрос id подразделения зрителя
+departmentFilter(column: AnyColumn, scope: { departmentId: DepartmentId | null }): SQL  // eq(column, id) или false
 ```
 
-Реализует `users`, composition root передаёт её **в конструктор репозитория**. Репозиторий знает «подзапрос id»,
-но не таблицу. `SQL` живёт в адаптерах и не попадает в `application`. Недоступное и несуществующее — один ответ
-`NotFound`, без счётчиков и подсказок. Сотрудник дополнительно ограничен своей строкой `reviews` (проверка в
-use-case по `viewer`, фильтр в запросе).
+Каждый метод репозитория принимает `departmentId` первым параметром и подставляет этот фильтр в `WHERE`. `SQL` живёт
+в адаптерах и не попадает в `application`. Недоступное и несуществующее — один ответ `NotFound`, без счётчиков и
+подсказок. Сотрудник дополнительно ограничен своей строкой `reviews` (проверка в use-case по `viewer`, фильтр в запросе).
 
 ## 4. Точки расширения
 
@@ -85,6 +85,8 @@ use-case по `viewer`, фильтр в запросе).
 | `MetricChangeListener` | `metrics` | `reviews` | смена типа, назначения, справочника проектов, удаление метрики сбрасывают ответы по ней в той же транзакции (INV-8) |
 | `JobTitleChangeListener` | `users` | `periods`, `reviews` | `periods` обновляет должность участника квартала; `reviews` сбрасывает баллы сотрудника → `draft` |
 | `DepartmentLockGuard` | `directories` | `periods` | запись настроек подразделения (шкала S/M/L) отказывает, если последний квартал опубликован |
+| `DepartmentCreatedListener` | `departments` | `directories` | новому подразделению в той же транзакции выдаются шкала 10/15/20 и стартовые должности |
+| `CurrentPeriodReader` | `users` | `periods` | `usersMe` показывает текущий квартал; пока `periods` не зарегистрирован, он `null` |
 | `PeriodParticipantListener` | `periods` | `reviews` | при создании квартала каждому участнику создаётся пустая оценка |
 | `ActionDeclaration` (key) | `access` | все модули с действиями | реестр действий и `access-manifest.json` |
 
