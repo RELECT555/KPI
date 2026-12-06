@@ -116,7 +116,7 @@ const replicas = { http: built ? [8000] : [8000, 8010] };
 
 Как в Astra, с отличиями:
 
-- `html.title: 'KPI'` (название продукта — [Q-K12](../open-questions.md)), `favicon` из `public/`.
+- `html.title: 'Pulse'` (название продукта — [Q-K12](../open-questions.md)), `favicon` из `public/`.
 - `server.host: '127.0.0.1'`, `port: 3000` (не `localhost`: Node слушает `::1`, браузер на Windows идёт на `127.0.0.1`).
 - `proxy`: один элемент — `pathFilter: '/api'`, `router: roundRobin(process.env.KPI_DEV_API_HTTP, 'http://127.0.0.1:8000')`, `pathRewrite: { '^/api': '' }`, `changeOrigin: true`. **Элемента `/ws` нет.**
 - `resolve.alias: { '@': './src' }` — синхронно с `paths` в `tsconfig.json`.

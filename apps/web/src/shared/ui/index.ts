@@ -48,9 +48,9 @@ export {
   DropdownMenuTrigger,
 } from './dropdown-menu';
 export { FloatingPanel, FloatingPanelSeparator } from './floating-panel';
-export { Grainient } from './grainient';
 export { Input } from './input';
 export { Label } from './label';
+export { LineSpiral } from './line-spiral';
 export { Logo, LogoMark } from './logo';
 export { NativeSelect } from './native-select';
 export { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from './popover';

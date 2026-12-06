@@ -24,7 +24,7 @@ export default defineConfig({
     alias: { '@': './src' },
   },
   html: {
-    title: 'KPI',
+    title: 'Pulse',
     favicon: './public/favicon.svg',
   },
   server: {

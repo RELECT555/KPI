@@ -7,16 +7,26 @@ attribute vec2 aPos;
 void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
 `;
 
-// Domain-warped bands in three stops, then film grain on top. The warp is a
-// handful of sine layers: cheap enough for any integrated GPU at full screen.
+// A tunnel seen end-on: depth is 1/radius, and every strand is a spiral arm
+// (a whole number of arms per turn, so the angle has no seam). Several layers
+// with different arm counts and twists cross each other; each arm is a thin core
+// plus a soft glow, coloured along the depth from three palette stops.
+// Uniform loops with constant bounds only: valid in WebGL 1.
 const FRAGMENT = `
 precision highp float;
 uniform vec2 uRes;
 uniform float uTime;
-uniform vec3 uDark;
-uniform vec3 uMid;
-uniform vec3 uLight;
+uniform vec3 uBg;
+uniform vec3 uA;
+uniform vec3 uB;
+uniform vec3 uC;
+uniform float uLines;
+uniform float uTwist;
+uniform float uThickness;
+uniform float uGlow;
 uniform float uGrain;
+
+const float TAU = 6.28318530718;
 
 float hash(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -24,31 +34,44 @@ float hash(vec2 p) {
   return fract((p3.x + p3.y) * p3.z);
 }
 
+vec3 palette(float x) {
+  x = fract(x) * 2.0;
+  return x < 1.0 ? mix(uA, uB, smoothstep(0.0, 1.0, x))
+                 : mix(uB, uC, smoothstep(0.0, 1.0, x - 1.0));
+}
+
 void main() {
   vec2 frag = gl_FragCoord.xy;
-  vec2 p = (frag - 0.5 * uRes) / min(uRes.x, uRes.y);
-  float t = uTime * 0.12;
+  float m = min(uRes.x, uRes.y);
+  // The vanishing point sits a little above the middle of the panel.
+  vec2 p = (frag - uRes * vec2(0.5, 0.58)) / m;
+  float r = length(p);
+  float a = atan(p.y, p.x) / TAU;
+  float depth = 0.32 / (r + 0.05);
+  float t = uTime;
 
-  p *= 1.35;
-  for (int i = 1; i < 5; i++) {
+  vec3 col = uBg;
+  vec3 glow = vec3(0.0);
+  for (int i = 0; i < 3; i++) {
     float k = float(i);
-    p += (0.55 / k) * vec2(sin(k * 1.9 * p.y + t * (0.8 + 0.2 * k) + 1.3),
-                           cos(k * 1.6 * p.x - t * (0.7 + 0.15 * k)));
+    float arms = uLines + 2.0 * k;
+    float phase = a * arms + depth * uTwist * (1.0 + 0.35 * k) - t * (0.18 + 0.06 * k);
+    float d = abs(fract(phase) - 0.5);
+    // Arc length to the arm's centre line: the lines thicken toward the viewer.
+    float dist = d * TAU * r / arms;
+    float width = 0.0016 * uThickness * (0.6 + 1.6 * r);
+    float core = 1.0 - smoothstep(width * 0.5, width, dist);
+    float halo = exp(-dist / (0.018 * (0.4 + r))) * uGlow * 0.4;
+    vec3 tone = palette(depth * 0.09 - t * 0.03 + k * 0.31);
+    glow += tone * (core + halo) * (0.75 - 0.15 * k);
   }
 
-  float band = 0.5 + 0.5 * sin(p.x * 1.1 + p.y * 1.4 + t * 0.6);
-  band = pow(band, 2.3);
-
-  vec3 col = mix(uDark, uMid, smoothstep(0.08, 0.7, band));
-  col = mix(col, uLight, smoothstep(0.62, 1.0, band));
-
-  vec2 uv = frag / uRes;
-  float vignette = smoothstep(1.15, 0.25, length(uv - vec2(0.5, 0.55)));
-  col = mix(uDark, col, 0.25 + 0.75 * vignette);
+  // Fade into the vanishing point and slightly at the far corners.
+  float fog = smoothstep(0.02, 0.34, r) * (1.0 - 0.35 * smoothstep(0.7, 1.4, r));
+  col += glow * fog;
 
   float n = hash(frag) - 0.5;
-  float lum = dot(col, vec3(0.299, 0.587, 0.114));
-  col += n * uGrain * (0.55 + 0.9 * (1.0 - abs(lum - 0.5) * 2.0));
+  col += n * uGrain;
 
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
@@ -72,28 +95,43 @@ function compile(gl: WebGLRenderingContext, type: number, source: string) {
   return shader;
 }
 
-export interface GrainientProps {
-  /** Design tokens for the dark, middle and light stops of the bands. */
-  colors?: readonly [string, string, string];
+export interface LineSpiralProps {
+  /** Design tokens: background, then the three stops the strands run through. */
+  colors?: readonly [string, string, string, string];
+  /** Spiral arms in the first layer (whole number; the next layers add two each). */
+  lines?: number;
+  /** How tightly the arms wind with depth. */
+  twist?: number;
+  /** Strand thickness, 1 is the default. */
+  thickness?: number;
+  /** Strength of the soft glow around the strands, 0–2. */
+  glow?: number;
   /** Grain amplitude, 0–1. */
   grain?: number;
+  /** Animation speed, 1 is the default. */
+  speed?: number;
   /** Animation stops while true. Reduced motion stops it regardless. */
   paused?: boolean;
   className?: string;
 }
 
 /**
- * Decorative animated background: a WebGL fragment shader (domain-warped bands
- * with grain) coloured from design tokens. One frame is drawn and then nothing
- * when motion is off, when the tab is hidden, or when WebGL is unavailable —
- * the host's own background shows through in that case.
+ * Decorative animated background: a WebGL fragment shader of glowing spiral
+ * lines running into the distance, coloured from design tokens. One frame is
+ * drawn and then nothing when motion is off, when the tab is hidden, or when
+ * WebGL is unavailable — the host's own background shows through in that case.
  */
-export function Grainient({
-  colors = ['--foreground', '--primary-hover', '--primary-subtle'],
-  grain = 0.2,
+export function LineSpiral({
+  colors = ['--foreground', '--primary-subtle', '--primary', '--primary-hover'],
+  lines = 5,
+  twist = 1,
+  thickness = 1,
+  glow = 0.8,
+  grain = 0.05,
+  speed = 1,
   paused = false,
   className,
-}: GrainientProps) {
+}: LineSpiralProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pausedRef = useRef(paused);
   const wakeRef = useRef<() => void>(() => {});
@@ -103,7 +141,7 @@ export function Grainient({
     wakeRef.current();
   }, [paused]);
 
-  const [dark, mid, light] = colors;
+  const [bg, a, b, c] = colors;
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -130,14 +168,19 @@ export function Grainient({
 
     const uRes = gl.getUniformLocation(program, 'uRes');
     const uTime = gl.getUniformLocation(program, 'uTime');
-    gl.uniform3fv(gl.getUniformLocation(program, 'uDark'), resolveColor(canvas, dark));
-    gl.uniform3fv(gl.getUniformLocation(program, 'uMid'), resolveColor(canvas, mid));
-    gl.uniform3fv(gl.getUniformLocation(program, 'uLight'), resolveColor(canvas, light));
+    gl.uniform3fv(gl.getUniformLocation(program, 'uBg'), resolveColor(canvas, bg));
+    gl.uniform3fv(gl.getUniformLocation(program, 'uA'), resolveColor(canvas, a));
+    gl.uniform3fv(gl.getUniformLocation(program, 'uB'), resolveColor(canvas, b));
+    gl.uniform3fv(gl.getUniformLocation(program, 'uC'), resolveColor(canvas, c));
+    gl.uniform1f(gl.getUniformLocation(program, 'uLines'), Math.max(1, Math.round(lines)));
+    gl.uniform1f(gl.getUniformLocation(program, 'uTwist'), twist);
+    gl.uniform1f(gl.getUniformLocation(program, 'uThickness'), thickness);
+    gl.uniform1f(gl.getUniformLocation(program, 'uGlow'), glow);
     gl.uniform1f(gl.getUniformLocation(program, 'uGrain'), grain);
 
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     // Time is the accumulated running time, so pausing and resuming has no jump.
-    let elapsed = 4;
+    let elapsed = 6;
     let last = 0;
     let raf = 0;
 
@@ -164,7 +207,7 @@ export function Grainient({
     const frame = (now: number) => {
       raf = 0;
       if (!running()) return;
-      elapsed += (now - last) / 1000;
+      elapsed += ((now - last) / 1000) * speed;
       last = now;
       draw();
       raf = requestAnimationFrame(frame);
@@ -204,7 +247,7 @@ export function Grainient({
       canvas.removeEventListener('webglcontextrestored', wake);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     };
-  }, [dark, mid, light, grain]);
+  }, [bg, a, b, c, lines, twist, thickness, glow, grain, speed]);
 
   return <canvas ref={canvasRef} aria-hidden="true" className={cn('block size-full', className)} />;
 }
