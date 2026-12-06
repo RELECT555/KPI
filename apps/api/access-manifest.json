@@ -29,6 +29,13 @@
       }
     },
     {
+      "key": "period.publish",
+      "name": {
+        "ru": "Проверять готовность и публиковать итоги квартала",
+        "en": "Check readiness and publish the results of a period"
+      }
+    },
+    {
       "key": "period.read",
       "name": {
         "ru": "Читать кварталы подразделения",
@@ -36,10 +43,24 @@
       }
     },
     {
+      "key": "results.export",
+      "name": {
+        "ru": "Выгружать итоги команды в CSV",
+        "en": "Export the team results as CSV"
+      }
+    },
+    {
       "key": "results.read.department",
       "name": {
         "ru": "Видеть команду и итоги подразделения",
         "en": "See the team and the results of the department"
+      }
+    },
+    {
+      "key": "results.read.own",
+      "name": {
+        "ru": "Видеть свой результат",
+        "en": "See own result"
       }
     },
     {

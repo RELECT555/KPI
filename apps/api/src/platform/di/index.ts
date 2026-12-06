@@ -27,6 +27,11 @@ import {
   registerPeriodRoutes,
 } from '../../modules/periods/periods-module.js';
 import {
+  buildPublicationsModule,
+  DrizzleSnapshotRepository,
+  registerPublicationRoutes,
+} from '../../modules/publications/publications-module.js';
+import {
   buildJobTitleChangeListener,
   buildMetricChangeListener,
   buildPeriodParticipantListener,
@@ -113,6 +118,7 @@ export async function buildContainer(): Promise<Container> {
   const employeeReader = new DrizzleDepartmentEmployees();
   const employeeProfiles = new DrizzleEmployeeProfiles();
   const reviewRepo = new DrizzleReviewRepository();
+  const snapshotRepo = new DrizzleSnapshotRepository();
 
   // --- 3. sign-in -------------------------------------------------------------
   // Nothing here holds state that is the only copy (INV-9): the session secret is
@@ -204,6 +210,21 @@ export async function buildContainer(): Promise<Container> {
     runInTx,
     clock,
   });
+  const publications = buildPublicationsModule({
+    snapshots: snapshotRepo,
+    periods: periods.reader,
+    periodWrites: periods.writes,
+    // The ports of `reviews` for this module: the sheets with the manager's scores (never for an employee) and the status of one's own review.
+    reviews: reviews.publicationReader,
+    ownStatus: reviews.ownStatusReader,
+    metrics: metrics.reader,
+    employees: employeeProfiles,
+    checker,
+    recorder: activity.recorder,
+    idempotency,
+    runInTx,
+    clock,
+  });
   const userAccounts = buildUserAccountsModule({
     accounts: accountRepo,
     departments: departmentRepo,
@@ -243,6 +264,7 @@ export async function buildContainer(): Promise<Container> {
       registerPeriodRoutes(app, { authenticate, resolveViewer, ...periods });
       registerMetricRoutes(app, { authenticate, resolveViewer, ...metrics });
       registerReviewRoutes(app, { authenticate, resolveViewer, ...reviews });
+      registerPublicationRoutes(app, { authenticate, resolveViewer, ...publications });
     },
     close: async () => {},
   };
