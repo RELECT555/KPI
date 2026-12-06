@@ -1,0 +1,27 @@
+{
+  "name": "kpi",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build:packages": "npm run build -w @kpi/scoring",
+    "build": "npm run build:packages && npm run build -w @kpi/api -w @kpi/web",
+    "typecheck": "npm run build:packages && npm run typecheck --workspaces --if-present",
+    "lint": "npm run build:packages && npm run lint --workspaces --if-present",
+    "test": "npm run build:packages && npm run test --workspaces --if-present",
+    "check-locales": "node apps/web/scripts/check-locales.mjs",
+    "migrate": "npm run db:migrate -w @kpi/api",
+    "makemigration": "npm run db:generate -w @kpi/api",
+    "check-journal": "npm run db:check-journal -w @kpi/api",
+    "check-versions": "node scripts/check-versions.mjs",
+    "codegen-api": "node -e \"fetch('http://127.0.0.1:8000/docs/json').then(r=>r.json()).then(j=>require('node:fs').writeFileSync('apps/web/openapi.json',JSON.stringify(j,null,2)))\" && npm run codegen -w @kpi/web",
+    "codegen-access": "npm run codegen-access -w @kpi/api",
+    "seed-dev": "npm run db:seed-dev -w @kpi/api",
+    "test-integration": "npm run build:packages && npm run test:integration -w @kpi/api",
+    "check": "npm run check-versions && npm run lint && npm run typecheck && npm run test && npm run check-locales && npm run build"
+  },
+  "engines": { "node": ">=22", "npm": ">=11" },
+  "overrides": { "@rstest/core": { "@rsbuild/core": "2.1.0" } }
+}

@@ -1,0 +1,21 @@
+# Dependencies and builds
+node_modules
+dist/
+
+# Local
+.DS_Store
+*.local
+*.log*
+.env
+.env.*
+!.env.example
+
+# Tooling
+.rspack-profile-*/
+.vscode/*
+!.vscode/extensions.json
+.idea
+
+# OpenAPI spec (fetched by npm run codegen-api)
+apps/web/openapi.json
+.data/

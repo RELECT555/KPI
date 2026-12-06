@@ -1,0 +1,4 @@
+package-lock.json
+dist
+node_modules
+apps/web/src/shared/api/generated
