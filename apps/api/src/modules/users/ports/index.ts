@@ -86,6 +86,8 @@ export interface InviteeDto {
  */
 export interface InviteeAccounts {
   find(id: UserId): Promise<InviteeDto | null>;
+  /** Several at once, for a list of invitations; unknown ids are left out. */
+  findMany(ids: readonly UserId[]): Promise<InviteeDto[]>;
   /** The caller as a use-case sees them, read fresh; `null` = unknown user. */
   viewerOf(id: UserId): Promise<Viewer | null>;
   setPasswordInTx(tx: Tx, id: UserId, passwordHash: string): Promise<boolean>;

@@ -80,6 +80,7 @@ test('accessMe: the actions follow the role matrix; the administrator outside a 
   assert.deepEqual(manager, [
     'directory.manage',
     'directory.read',
+    'invite.manage',
     'metric.manage',
     'period.create',
     'period.publish',
@@ -92,7 +93,7 @@ test('accessMe: the actions follow the role matrix; the administrator outside a 
     'team.member.remove',
     'user.job_title.change',
   ]);
-  assert.deepEqual(admin, ['directory.manage', 'directory.read', 'team.member.add', 'team.member.remove', 'user.manage']);
+  assert.deepEqual(admin, ['directory.manage', 'directory.read', 'invite.manage', 'team.member.add', 'team.member.remove', 'user.manage']);
 });
 
 test('INV-9 / epoch: "sign out everywhere" makes every issued token stop working at once', async () => {

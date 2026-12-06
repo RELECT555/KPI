@@ -79,6 +79,8 @@ const configSchema = z
     AUTH_LOGIN_MAX_PER_EMAIL: z.coerce.number().int().positive().default(10),
     AUTH_LOGIN_MAX_PER_IP: z.coerce.number().int().positive().default(50),
     AUTH_LOGIN_WINDOW_SECONDS: z.coerce.number().int().positive().default(15 * 60),
+    // Public invitation routes (check, accept) per address, in the same window.
+    AUTH_INVITE_MAX_PER_IP: z.coerce.number().int().positive().default(30),
 
     // --- Azure DevOps (optional) -------------------------------
     // Unset = the integration is off. With ORG_URL set, either PAT or the full

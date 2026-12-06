@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { db, type Database } from '../../../../platform/db/index.js';
 import type { Tx } from '../../../../platform/unit-of-work/index.js';
 import { brand, type DepartmentId, type UserId } from '../../../../shared/ids/index.js';
@@ -24,6 +24,12 @@ export class DrizzleInviteeAccounts implements InviteeAccounts {
   async find(id: UserId): Promise<InviteeDto | null> {
     const [row] = await this.exec.select().from(users).where(eq(users.id, id)).limit(1);
     return row ? toDto(row) : null;
+  }
+
+  async findMany(ids: readonly UserId[]): Promise<InviteeDto[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.exec.select().from(users).where(inArray(users.id, [...ids]));
+    return rows.map(toDto);
   }
 
   async viewerOf(id: UserId) {
