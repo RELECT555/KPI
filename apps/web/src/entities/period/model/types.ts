@@ -20,3 +20,9 @@ export interface PeriodList {
   items: Period[];
   nextCursor: string | null;
 }
+
+/** `periodsCreate`: сервер сам считает название, даты и срок (бизнес-логика §6). */
+export interface CreatePeriodInput {
+  year: number;
+  quarter: 1 | 2 | 3 | 4;
+}
