@@ -31,7 +31,7 @@ const MAX_COMMENT = 2000;
  */
 export function ManagerReviewForm({ reviewId }: { reviewId: string }) {
   const { t } = useTranslation('employeeReview');
-  const query = useReviewsGetQuery(reviewId);
+  const query = useReviewsGetQuery({ id: reviewId });
 
   if (query.isLoading) {
     return (

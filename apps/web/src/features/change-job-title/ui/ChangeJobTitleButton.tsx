@@ -21,7 +21,6 @@ import {
 
 interface Props {
   employeeId: string;
-  periodId: string;
   /** `version` of the user row: a stale one is rejected, nothing is lost (INV-5). */
   userVersion: number;
   currentJobTitleId: string;
@@ -33,7 +32,7 @@ interface Props {
  * `draft` (docs/product/01-business-logic.md §8), so the warning is on the dialog and the confirm button names it
  * (INV-8): the request carries `confirmReset` only after that click.
  */
-export function ChangeJobTitleButton({ employeeId, periodId, userVersion, currentJobTitleId, onConflict }: Props) {
+export function ChangeJobTitleButton({ employeeId, userVersion, currentJobTitleId, onConflict }: Props) {
   const { t } = useTranslation('employeeReview');
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState(currentJobTitleId);
@@ -43,7 +42,11 @@ export function ChangeJobTitleButton({ employeeId, periodId, userVersion, curren
 
   const confirm = async () => {
     try {
-      await run({ userId: employeeId, jobTitleId: selected, version: userVersion, confirmReset: true, periodId }).unwrap();
+      await run({
+        id: employeeId,
+        confirmReset: 'true',
+        userJobTitleBodyInput: { jobTitleId: selected, version: userVersion },
+      }).unwrap();
       toast.success(t('jobTitle.changed'));
       setOpen(false);
     } catch (error) {

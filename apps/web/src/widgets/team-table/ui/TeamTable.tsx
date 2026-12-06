@@ -29,7 +29,7 @@ interface Props {
 export function TeamTable({ periodId }: Props) {
   const { t, i18n } = useTranslation('team');
   const [params, setParams] = useSearchParams();
-  const query = useReviewsListQuery(periodId);
+  const query = useReviewsListQuery({ periodId });
   // The whole team of a quarter is one list, no paging (docs/backend/04-contracts.md §1).
   const members = query.data;
 

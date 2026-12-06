@@ -1,90 +1,41 @@
-// DEFERRED: заменить типами из сгенерированного клиента (npm run codegen-api), когда api отдаст эти операции.
-//
-// Оценка глазами СОТРУДНИКА (`reviewsMine`, docs/backend/04-contracts.md «reviews»). Баллов руководителя,
-// его комментария и процента премии здесь нет вообще: сервер не кладёт их в ответ до публикации (INV-3).
-// Поэтому в типе их нет, а экран рисует «после публикации» по самому факту отсутствия поля, а не прячет
-// присутствующее. Итог опубликованного квартала сотрудник читает из `entities/result`.
+import type {
+  OwnFixedCriterion,
+  OwnManualCriterion,
+  OwnReview,
+  OwnReviewItem,
+  ReviewSelfSaveBodyInput,
+} from '@/shared/api/generated/reviews';
 
-export type ReviewStatus = 'draft' | 'submitted' | 'reviewed';
-export type ItemSize = 'S' | 'M' | 'L';
-export type ManualSource = 'free' | 'projects';
+// The review as the EMPLOYEE sees it (`reviewsMine`, docs/backend/04-contracts.md «reviews»). It has no manager
+// scores, comment or percent: the server leaves them out until publication (INV-3). So the type has none, and the
+// screen draws «after publication» from the field's absence instead of hiding a present value. The published
+// quarter's result is read from `entities/result`.
 
-/** Веса позиции ручного критерия по размеру: копия шкалы на момент создания критерия. */
-export interface SizeWeights {
-  s: number;
-  m: number;
-  l: number;
-}
+export type { OwnReview };
+export type ReviewStatus = OwnReview['status'];
+export type ItemSize = NonNullable<OwnReviewItem['size']>;
+export type ManualSource = OwnManualCriterion['source'];
 
-/** Позиция ответа: одна на заданный критерий; на ручной критерий — сколько внёс сотрудник. */
-export interface ReviewItem {
-  /** Постоянный UUID: у ручной позиции его выдаёт клиент и он переживает сохранения. */
-  id: string;
-  /** Название работы (`source: 'free'`). */
-  title: string | null;
-  /** Проект из справочника (`source: 'projects'`). */
-  projectId: string | null;
-  size: ItemSize | null;
-  /** 0–100; `null` — не заполнено. Ноль — заполненный балл (INV-4). */
-  selfScore: number | null;
-}
+/** Weights of a manual criterion's position by size: the scale copied when the criterion was created. */
+export type SizeWeights = OwnManualCriterion['weights'];
 
-interface CriterionBase {
-  id: string;
-  title: string;
-  description: string;
-}
+/**
+ * An answer position: one per fixed criterion; for a manual one — what the employee added. `id` is a permanent
+ * UUID (for a manual position the client issues it and it survives saves); `selfScore` is 0–100, `null` — not
+ * filled; zero is a filled score (INV-4).
+ */
+export type ReviewItem = OwnReviewItem;
 
-/** Заданный руководителем: вес и позиция фиксированы, сотрудник ставит только балл. */
-export interface FixedCriterion extends CriterionBase {
-  kind: 'fixed';
-  /** Вес, % (1–100). */
-  weight: number;
-  projectName: string | null;
-  item: ReviewItem;
-}
+/** Set by the manager: weight and position are fixed, the employee only scores. */
+export type FixedCriterion = OwnFixedCriterion;
 
-/** Ручное заполнение: сотрудник сам добавляет позиции; вес берётся из шкалы по размеру. */
-export interface ManualCriterion extends CriterionBase {
-  kind: 'manual';
-  source: ManualSource;
-  weights: SizeWeights;
-  items: ReviewItem[];
-}
+/** Manual filling: the employee adds positions; the weight comes from the S/M/L scale by size. */
+export type ManualCriterion = OwnManualCriterion;
 
 export type ReviewCriterion = FixedCriterion | ManualCriterion;
+export type ReviewMetric = OwnReview['metrics'][number];
 
-export interface ReviewMetric {
-  id: string;
-  title: string;
-  description: string;
-  criteria: ReviewCriterion[];
-}
+/** A row of `reviewsSelfSave`: full replacement of positions; an incomplete draft is allowed. */
+export type SelfItemInput = ReviewSelfSaveBodyInput['items'][number];
 
-export interface OwnReview {
-  id: string;
-  periodId: string;
-  status: ReviewStatus;
-  /** Опубликован ли квартал: форма блокируется по этому флагу из ответа (FE-INV-8). */
-  periodStatus: 'active' | 'published';
-  version: number;
-  /** Причина возврата на доработку; `null`, если не возвращали или самооценку уже отправили заново. */
-  returnReason: string | null;
-  selfComment: string;
-  metrics: ReviewMetric[];
-}
-
-/** Строка тела `reviewsSelfSave`: полная замена позиций; неполный черновик допустим. */
-export interface SelfItemInput {
-  id: string;
-  criterionId: string;
-  title: string | null;
-  projectId: string | null;
-  size: ItemSize | null;
-  selfScore: number | null;
-}
-
-export interface SelfSaveInput {
-  selfComment: string;
-  items: SelfItemInput[];
-}
+export type SelfSaveInput = Omit<ReviewSelfSaveBodyInput, 'version'>;

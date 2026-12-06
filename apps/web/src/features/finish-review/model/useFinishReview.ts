@@ -18,7 +18,7 @@ export function useFinishReview() {
 
   async function finish(input: VersionedReview): Promise<FinishOutcome> {
     try {
-      const review = await run(input).unwrap();
+      const review = await run({ id: input.reviewId, reviewVersionBodyInput: { version: input.version } }).unwrap();
       toast.success(t('toast.finished'));
       return { ok: true, review };
     } catch (error) {

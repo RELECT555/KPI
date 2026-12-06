@@ -78,7 +78,7 @@ function FormBody({ review, busy, refetch }: BodyProps) {
     },
     onStale: refetch,
   };
-  const { save: saveMine, isSaving } = useSaveSelfAssessment(review.id, review.periodId, handlers);
+  const { save: saveMine, isSaving } = useSaveSelfAssessment(review.id, handlers);
 
   const published = review.periodStatus === 'published';
   // Блокировка — по статусу и флагу квартала из ответа (FE-INV-8), а не по догадке.
@@ -161,7 +161,6 @@ function FormBody({ review, busy, refetch }: BodyProps) {
             <>
               <SaveSelfAssessmentButton
                 reviewId={review.id}
-                periodId={review.periodId}
                 version={review.version}
                 input={input}
                 disabled={!form.dirty || saveReason !== null || busy}
@@ -169,7 +168,6 @@ function FormBody({ review, busy, refetch }: BodyProps) {
               />
               <SubmitSelfAssessmentButton
                 reviewId={review.id}
-                periodId={review.periodId}
                 version={review.version}
                 dirtyInput={form.dirty ? input : null}
                 disabled={submitReason !== null || busy}

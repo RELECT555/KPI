@@ -1,11 +1,12 @@
 export {
+  isManagerReview,
   managerReviewApi,
   reviewTag,
   useReviewsFinishMutation,
   useReviewsGetQuery,
   useReviewsReturnMutation,
   useReviewsScoresSaveMutation,
-} from './api/endpoints';
+} from './api';
 export type {
   CriterionKind,
   ItemSize,

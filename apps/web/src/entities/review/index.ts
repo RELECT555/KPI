@@ -1,4 +1,4 @@
-export { reviewApi, useReviewsMineQuery, useReviewsSelfSaveMutation, useReviewsSelfSubmitMutation } from './api/endpoints';
+export { reviewApi, useReviewsMineQuery, useReviewsSelfSaveMutation, useReviewsSelfSubmitMutation } from './api';
 export { classifyFailure, type SelfAssessmentFailure } from './lib/failure';
 export { useSaveSelfAssessment, type SelfAssessmentFailureHandlers } from './model/useSaveSelfAssessment';
 export { useSubmitSelfAssessment } from './model/useSubmitSelfAssessment';

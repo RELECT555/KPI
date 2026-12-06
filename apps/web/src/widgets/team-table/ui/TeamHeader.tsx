@@ -31,7 +31,7 @@ export function TeamHeader({ period, actions }: Props) {
   const [, setParams] = useSearchParams();
   const periods = usePeriodsListQuery();
   const current = usePeriodsCurrentQuery();
-  const team = useReviewsListQuery(period.id);
+  const team = useReviewsListQuery({ periodId: period.id });
 
   const reviewed = team.data?.filter((m) => m.status === 'reviewed').length ?? 0;
   const total = team.data?.length ?? 0;

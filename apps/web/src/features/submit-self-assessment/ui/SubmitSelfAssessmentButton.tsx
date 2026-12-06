@@ -7,7 +7,6 @@ import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogH
 
 interface Props extends SelfAssessmentFailureHandlers {
   reviewId: string;
-  periodId: string;
   version: number;
   /** Несохранённый ввод; `null` — форма совпадает с сервером, сохранять нечего. */
   dirtyInput: SelfSaveInput | null;
@@ -20,10 +19,10 @@ interface Props extends SelfAssessmentFailureHandlers {
  * «Отправить»: необратимо для сотрудника, пока руководитель не вернёт, поэтому через подтверждение.
  * Основное действие экрана: единственная кнопка с акцентом.
  */
-export function SubmitSelfAssessmentButton({ reviewId, periodId, version, dirtyInput, disabled, onSubmitted, ...handlers }: Props) {
+export function SubmitSelfAssessmentButton({ reviewId, version, dirtyInput, disabled, onSubmitted, ...handlers }: Props) {
   const { t } = useTranslation('selfAssessment');
   const [open, setOpen] = useState(false);
-  const { submit, isSubmitting } = useSubmitSelfAssessment({ reviewId, periodId, ...handlers });
+  const { submit, isSubmitting } = useSubmitSelfAssessment({ reviewId, ...handlers });
 
   const confirm = async () => {
     const done = await submit(version, dirtyInput);

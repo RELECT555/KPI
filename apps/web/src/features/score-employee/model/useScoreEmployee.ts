@@ -21,7 +21,8 @@ export function useScoreEmployee() {
 
   async function save(patch: ScoresPatch, options: { silent?: boolean } = {}): Promise<SaveOutcome> {
     try {
-      const review = await run(patch).unwrap();
+      const { reviewId, ...body } = patch;
+      const review = await run({ id: reviewId, reviewScoresBodyInput: body }).unwrap();
       if (!options.silent) toast.success(t('toast.saved'));
       return { ok: true, review };
     } catch (error) {

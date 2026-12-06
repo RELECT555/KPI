@@ -1,4 +1,4 @@
-import { useReviewsSelfSaveMutation } from '../api/endpoints';
+import { useReviewsSelfSaveMutation } from '../api';
 import { classifyFailure } from '../lib/failure';
 import type { OwnReview, SelfSaveInput } from './types';
 import { useErrorToast } from '@/shared/lib';
@@ -14,13 +14,13 @@ export interface SelfAssessmentFailureHandlers {
  * Сохранить черновик. Пессимистично: `undefined` — запись отклонена (причина уже показана), иначе —
  * ответ сервера с новой `version`.
  */
-export function useSaveSelfAssessment(reviewId: string, periodId: string, handlers: SelfAssessmentFailureHandlers) {
+export function useSaveSelfAssessment(reviewId: string, handlers: SelfAssessmentFailureHandlers) {
   const [run, { isLoading }] = useReviewsSelfSaveMutation();
   const notifyError = useErrorToast();
 
   const save = async (version: number, input: SelfSaveInput): Promise<OwnReview | undefined> => {
     try {
-      return await run({ reviewId, periodId, version, ...input }).unwrap();
+      return await run({ id: reviewId, reviewSelfSaveBodyInput: { version, ...input } }).unwrap();
     } catch (error) {
       const failure = classifyFailure(error);
       if (failure === 'conflict') {

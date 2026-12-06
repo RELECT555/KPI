@@ -54,7 +54,7 @@ export function ReturnReviewButton({ reviewId, version, onReturned, onConflict }
 
   const submit = handleSubmit(async ({ reason }) => {
     try {
-      const review = await run({ reviewId, version, reason: reason.trim() }).unwrap();
+      const review = await run({ id: reviewId, reviewReturnBodyInput: { version, reason: reason.trim() } }).unwrap();
       toast.success(t('toast.returned'));
       setOpen(false);
       reset();

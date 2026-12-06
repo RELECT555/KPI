@@ -1,8 +1,7 @@
-export { teamMemberApi, useReviewsListQuery, useUsersJobTitleSetMutation } from './api/endpoints';
+export { useReviewsListQuery, useUsersJobTitleSetMutation } from './api';
 export { countByStatus, filterMembers, initialsOf, jobTitlesOf, parseStatus } from './lib/filters';
 export { MemberStatusBadge } from './ui/MemberStatusBadge';
 export type {
-  JobTitleChange,
   JobTitleRef,
   ReviewStatus,
   StatusFilter,

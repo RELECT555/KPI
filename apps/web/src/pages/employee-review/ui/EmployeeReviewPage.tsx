@@ -21,9 +21,9 @@ export function EmployeeReviewPage() {
   const [params] = useSearchParams();
   const periodParam = params.get('period');
   const period = useSelectedPeriod(periodParam);
-  const team = useReviewsListQuery(period.data?.id ?? skipToken);
+  const team = useReviewsListQuery(period.data ? { periodId: period.data.id } : skipToken);
   const member = team.data?.find((m) => m.employeeId === employeeId);
-  const review = useReviewsGetQuery(member?.reviewId ?? skipToken);
+  const review = useReviewsGetQuery(member ? { id: member.reviewId } : skipToken);
   const [userConflict, setUserConflict] = useState(false);
 
   const back = `/team${periodParam ? `?period=${encodeURIComponent(periodParam)}` : ''}`;
@@ -87,7 +87,6 @@ export function EmployeeReviewPage() {
             {live && writable ? (
               <ChangeJobTitleButton
                 employeeId={member.employeeId}
-                periodId={period.data.id}
                 userVersion={live.employee.version}
                 currentJobTitleId={live.employee.jobTitle.id}
                 onConflict={() => {

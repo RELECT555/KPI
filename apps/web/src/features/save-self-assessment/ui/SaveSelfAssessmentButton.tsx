@@ -6,7 +6,6 @@ import { Button } from '@/shared/ui';
 
 interface Props extends SelfAssessmentFailureHandlers {
   reviewId: string;
-  periodId: string;
   /** Версия, прочитанная вместе с формой. */
   version: number;
   /** Введённое сейчас: несохранённый ввод, не копия серверного значения. */
@@ -21,7 +20,6 @@ interface Props extends SelfAssessmentFailureHandlers {
 /** «Сохранить черновик»: неполный допустим. Без права `review.self.write` кнопки в DOM нет. */
 export function SaveSelfAssessmentButton({
   reviewId,
-  periodId,
   version,
   input,
   disabled,
@@ -31,7 +29,7 @@ export function SaveSelfAssessmentButton({
   ...handlers
 }: Props) {
   const { t } = useTranslation('selfAssessment');
-  const { save, isSaving } = useSaveSelfAssessment(reviewId, periodId, handlers);
+  const { save, isSaving } = useSaveSelfAssessment(reviewId, handlers);
 
   const run = async () => {
     const saved = await save(version, input);
