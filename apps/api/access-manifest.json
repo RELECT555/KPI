@@ -1,0 +1,25 @@
+{
+  "actions": [
+    {
+      "key": "directory.manage",
+      "name": {
+        "ru": "Вести справочники: должности, шкала весов, проекты",
+        "en": "Manage directories: job titles, weight scale, projects"
+      }
+    },
+    {
+      "key": "directory.read",
+      "name": {
+        "ru": "Читать справочники",
+        "en": "Read directories"
+      }
+    },
+    {
+      "key": "user.manage",
+      "name": {
+        "ru": "Управлять учётными записями и подразделениями",
+        "en": "Manage accounts and departments"
+      }
+    }
+  ]
+}

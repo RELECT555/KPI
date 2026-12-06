@@ -8,6 +8,20 @@
       "when": 1796589443526,
       "tag": "0000_platform_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796590471378,
+      "tag": "0001_slippery_cerise",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796590484699,
+      "tag": "0002_record_changes_append_only",
+      "breakpoints": true
     }
   ]
 }

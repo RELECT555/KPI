@@ -1,10 +1,33 @@
 import type { FastifyInstance } from 'fastify';
+import { buildAccessModule, registerAccessRoutes } from '../../modules/access/access-module.js';
+import { buildActivityModule } from '../../modules/activity/activity-module.js';
+import {
+  buildDepartmentsModule,
+  DrizzleDepartmentRepository,
+  registerDepartmentRoutes,
+} from '../../modules/departments/departments-module.js';
+import {
+  buildDirectoriesModule,
+  DrizzleJobTitleRepository,
+  DrizzleProjectRepository,
+  DrizzleWeightScaleRepository,
+  registerDirectoryRoutes,
+} from '../../modules/directories/directories-module.js';
+import {
+  buildAuthIdentity,
+  buildUsersModule,
+  DrizzleUserRepository,
+  registerUserRoutes,
+} from '../../modules/users/users-module.js';
+import { brand, type UserId } from '../../shared/ids/index.js';
+import { buildProviderRegistry, createSessionTokens, makeAuthenticate, type SessionTokens } from '../auth/index.js';
+import { makeResolveViewer } from '../auth/viewer.js';
+import { randomIds, systemClock, type Clock, type IdGenerator } from '../clock/index.js';
 import { config } from '../config/index.js';
-import { systemClock, type Clock } from '../clock/index.js';
-import { createSessionTokens, type SessionTokens } from '../auth/index.js';
 import { assertActionDeclarations } from '../extensions/index.js';
 import { DrizzleIdempotencyStore, type IdempotencyStore } from '../idempotency/index.js';
 import { PostgresRateLimiter, type RateLimiter } from '../rate-limit/index.js';
+import { rateLimit } from '../rate-limit/pre-handler.js';
 import { withUnitOfWork, type TxRunner } from '../unit-of-work/index.js';
 import { actionDeclarations } from './actions.js';
 
@@ -15,6 +38,7 @@ import { actionDeclarations } from './actions.js';
 
 export interface Infra {
   clock: Clock;
+  ids: IdGenerator;
   runInTx: TxRunner;
   tokens: SessionTokens;
   rateLimiter: RateLimiter;
@@ -25,6 +49,7 @@ export function buildInfra(): Infra {
   const clock = systemClock;
   return {
     clock,
+    ids: randomIds,
     runInTx: withUnitOfWork,
     tokens: createSessionTokens({
       secret: config.AUTH_JWT_SECRET,
@@ -43,10 +68,81 @@ export interface Container {
 
 export async function buildContainer(): Promise<Container> {
   assertActionDeclarations(actionDeclarations);
-  buildInfra();
+
+  // --- 1. infrastructure ---------------------------------------------------
+  const { clock, ids, runInTx, tokens, rateLimiter, idempotency } = buildInfra();
+
+  // --- 2. repositories -------------------------------------------------------
+  const userRepo = new DrizzleUserRepository();
+  const departmentRepo = new DrizzleDepartmentRepository();
+  const jobTitleRepo = new DrizzleJobTitleRepository();
+  const projectRepo = new DrizzleProjectRepository();
+  const weightScaleRepo = new DrizzleWeightScaleRepository();
+
+  // --- 3. sign-in -------------------------------------------------------------
+  // Nothing here holds state that is the only copy (INV-9): the session secret is
+  // config, the limiter's counters live in Postgres.
+  const identity = buildAuthIdentity(userRepo);
+  const providers = buildProviderRegistry(config.AUTH_PROVIDERS, identity);
+  const authenticate = makeAuthenticate({ tokens, identity });
+  const window = config.AUTH_LOGIN_WINDOW_SECONDS;
+  const limitLogin = rateLimit(rateLimiter, 'auth.rate_limited', [
+    {
+      key: (req) => {
+        const email = (req.body as { email?: unknown } | undefined)?.email;
+        return typeof email === 'string' ? `login:email:${email.trim().toLowerCase()}` : null;
+      },
+      rule: { max: config.AUTH_LOGIN_MAX_PER_EMAIL, windowSeconds: window },
+    },
+    { key: (req) => `login:ip:${req.ip}`, rule: { max: config.AUTH_LOGIN_MAX_PER_IP, windowSeconds: window } },
+  ]);
+
+  // --- 4. modules, along the graph ----------------------------------------------
+  const activity = buildActivityModule();
+  const users = buildUsersModule({
+    users: userRepo,
+    departments: departmentRepo,
+    jobTitles: jobTitleRepo,
+    providers,
+    sessions: tokens,
+  });
+  const access = buildAccessModule({ accounts: users.readViewerAccount, declarations: actionDeclarations });
+  const checker = access.checker;
+  const directories = buildDirectoriesModule({
+    jobTitles: jobTitleRepo,
+    projects: projectRepo,
+    weightScales: weightScaleRepo,
+    departments: departmentRepo,
+    checker,
+    recorder: activity.recorder,
+    // DEFERRED: `periods` registers its guard here in phase 5 (INV-2).
+    guards: [],
+    idempotency,
+    runInTx,
+    clock,
+    ids,
+  });
+  const departments = buildDepartmentsModule({
+    departments: departmentRepo,
+    checker,
+    recorder: activity.recorder,
+    listeners: [directories.departmentDefaults],
+    idempotency,
+    runInTx,
+    clock,
+    ids,
+  });
+
+  // The `Viewer` of a use-case, read fresh on every request.
+  const resolveViewer = makeResolveViewer({ find: (id) => users.readViewerAccount.find(brand<UserId>(id)) });
+
+  // --- 5. inbound -----------------------------------------------------------------
   return {
-    registerRoutes: () => {
-      // Module routes are registered here, each behind the auth hook.
+    registerRoutes: (app) => {
+      registerUserRoutes(app, { authenticate, limitLogin, providers, ...users });
+      registerAccessRoutes(app, { authenticate, ...access });
+      registerDepartmentRoutes(app, { authenticate, resolveViewer, ...departments });
+      registerDirectoryRoutes(app, { authenticate, resolveViewer, ...directories });
     },
     close: async () => {},
   };

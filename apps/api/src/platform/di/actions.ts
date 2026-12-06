@@ -1,6 +1,10 @@
+// Every module's `ActionDeclaration`s, collected in one place: the registry in
+// `access`, `access-manifest.json` and its freeze test all read this list. A
+// module with actions adds one line here (docs/backend/05-access.md §3). Imported
+// from the declaration files directly, not the module barrels, so the manifest
+// script and its test need no database configuration.
+import { departmentsActions } from '../../modules/departments/application/extensions/actions.js';
+import { directoriesActions } from '../../modules/directories/application/extensions/actions.js';
 import type { ActionDeclaration } from '../extensions/index.js';
 
-// Every module's declared actions, handed to `access` (docs/backend/05-access.md §3).
-// Modules append here as they appear; a forgotten one is a boot error
-// (assertActionDeclarations), not a silent gap.
-export const actionDeclarations: readonly ActionDeclaration[] = [];
+export const actionDeclarations: readonly ActionDeclaration[] = [...departmentsActions, ...directoriesActions];
