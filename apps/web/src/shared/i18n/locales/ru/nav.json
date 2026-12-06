@@ -12,9 +12,9 @@
   "self_assessment": "Самооценка",
   "result": "Мой результат",
   "directories": "Справочники",
-  "profile": "Профиль",
-  "language": "Switch to English",
-  "admin_group": "Администрирование",
-  "sign_out": "Выйти"
   "users": "Пользователи",
+  "profile": "Профиль",
+  "admin_group": "Администрирование",
+  "language": "Switch to English",
+  "sign_out": "Выйти"
 }

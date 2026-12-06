@@ -12,9 +12,9 @@
   "self_assessment": "Self-assessment",
   "result": "My result",
   "directories": "Directories",
-  "profile": "Profile",
-  "language": "Переключить на русский",
-  "admin_group": "Administration",
-  "sign_out": "Sign out"
   "users": "Users",
+  "profile": "Profile",
+  "admin_group": "Administration",
+  "language": "Переключить на русский",
+  "sign_out": "Sign out"
 }
