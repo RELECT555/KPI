@@ -84,6 +84,14 @@ function samples(w: World): Record<string, Sample> {
     criteriaUpdate: { url: `/criteria/${randomUUID()}`, payload: { version: stale, title: 'Matrix' } },
     criteriaDelete: { url: `/criteria/${randomUUID()}?version=${stale}` },
     criteriaReorder: { url: `/metrics/${randomUUID()}/criteria/reorder`, payload: { ids: [], version: stale } },
+    reviewsList: { url: `/periods/${randomUUID()}/reviews` },
+    reviewsMine: { url: `/periods/${randomUUID()}/reviews/me` },
+    reviewsGet: { url: `/reviews/${randomUUID()}` },
+    reviewsSelfSave: { url: `/reviews/${randomUUID()}/self`, payload: { version: stale, items: [] } },
+    reviewsSelfSubmit: { url: `/reviews/${randomUUID()}/self/submit`, payload: { version: stale } },
+    reviewsScoresSave: { url: `/reviews/${randomUUID()}/scores`, payload: { version: stale, scores: [] } },
+    reviewsFinish: { url: `/reviews/${randomUUID()}/finish`, payload: { version: stale } },
+    reviewsReturn: { url: `/reviews/${randomUUID()}/return`, payload: { version: stale, reason: 'Matrix' } },
   };
 }
 
