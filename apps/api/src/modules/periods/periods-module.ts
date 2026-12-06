@@ -6,6 +6,7 @@ import type { ChangeRecorder } from '../activity/ports/index.js';
 import type { ReadDepartmentEmployees } from '../users/ports/index.js';
 import { makeCreatePeriod } from './application/create-period.js';
 import { makeCurrentPeriodReader } from './application/extensions/current-period-reader.js';
+import { makeJobTitleChangeListener } from './application/extensions/job-title-change.js';
 import { makeGetCurrentPeriod } from './application/get-current-period.js';
 import { makeGetPeriod } from './application/get-period.js';
 import { makeListPeriods } from './application/list-periods.js';
@@ -48,5 +49,7 @@ export function buildPeriodsModule(deps: {
     writes: makePeriodWrites(deps),
     /** Port `ReadPeriods` for `reviews` and `publications`. */
     reader: makeReadPeriods(deps),
+    /** Registered with `users`: the participant of the active quarter follows a job title change. */
+    jobTitleListener: makeJobTitleChangeListener(deps),
   };
 }

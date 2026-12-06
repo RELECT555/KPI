@@ -168,4 +168,24 @@ export class DrizzlePeriodRepository implements PeriodRepository {
     const [current] = await this.exec.select({ version: periods.version }).from(periods).where(eq(periods.id, id)).limit(1);
     return { kind: 'stale', currentVersion: current?.version ?? input.version };
   }
+
+  async lockActive(departmentId: DepartmentId): Promise<Period | null> {
+    const [row] = await this.exec
+      .select()
+      .from(periods)
+      .where(and(departmentFilter(periods.departmentId, { departmentId }), eq(periods.status, 'active')))
+      .limit(1)
+      .for('share');
+    return row ? toDomain(row) : null;
+  }
+
+  async setParticipantJobTitle(periodId: PeriodId, employeeId: UserId, jobTitleId: JobTitleId): Promise<boolean> {
+    // The quarter row is the caller's lock, taken in `lockActive`: the roster of a published quarter is never touched.
+    const rows = await this.exec
+      .update(periodParticipants)
+      .set({ jobTitleId })
+      .where(and(eq(periodParticipants.periodId, periodId), eq(periodParticipants.employeeId, employeeId)))
+      .returning({ employeeId: periodParticipants.employeeId });
+    return rows.length > 0;
+  }
 }

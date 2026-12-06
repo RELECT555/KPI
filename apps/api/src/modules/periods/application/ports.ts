@@ -1,5 +1,5 @@
 import type { TxScoped } from '../../../platform/unit-of-work/index.js';
-import type { DepartmentId, PeriodId, UserId } from '../../../shared/ids/index.js';
+import type { DepartmentId, JobTitleId, PeriodId, UserId } from '../../../shared/ids/index.js';
 import type { Period, PeriodParticipant, PeriodPlan } from '../domain/period.js';
 
 export type PublishOutcome = { kind: 'published'; period: Period } | { kind: 'stale'; currentVersion: number };
@@ -24,4 +24,11 @@ export interface PeriodRepository extends TxScoped<PeriodRepository> {
   /** Locks the row (`share` for a write into it, `update` for its publication). */
   lockInDepartment(departmentId: DepartmentId, id: PeriodId, mode: 'share' | 'update'): Promise<Period | null>;
   markPublished(id: PeriodId, input: { version: number; publishedBy: UserId; now: Date }): Promise<PublishOutcome>;
+  /**
+   * The department's active quarter under a shared lock (it waits for a publication in flight, and
+   * then no longer sees the quarter as active); `null` when there is none.
+   */
+  lockActive(departmentId: DepartmentId): Promise<Period | null>;
+  /** Moves a participant of the quarter to another job title; `false` = the employee is not a participant. */
+  setParticipantJobTitle(periodId: PeriodId, employeeId: UserId, jobTitleId: JobTitleId): Promise<boolean>;
 }
