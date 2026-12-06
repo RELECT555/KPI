@@ -7,6 +7,7 @@ import { departmentsActions } from '../../modules/departments/application/extens
 import { directoriesActions } from '../../modules/directories/application/extensions/actions.js';
 import { metricsActions } from '../../modules/metrics/application/extensions/actions.js';
 import { periodsActions } from '../../modules/periods/application/extensions/actions.js';
+import { usersActions } from '../../modules/users/application/extensions/actions.js';
 import type { ActionDeclaration } from '../extensions/index.js';
 
-export const actionDeclarations: readonly ActionDeclaration[] = [...departmentsActions, ...directoriesActions, ...periodsActions, ...metricsActions];
+export const actionDeclarations: readonly ActionDeclaration[] = [...departmentsActions, ...directoriesActions, ...periodsActions, ...metricsActions, ...usersActions];

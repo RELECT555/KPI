@@ -36,6 +36,41 @@
       }
     },
     {
+      "key": "results.read.department",
+      "name": {
+        "ru": "Видеть команду и итоги подразделения",
+        "en": "See the team and the results of the department"
+      }
+    },
+    {
+      "key": "review.return",
+      "name": {
+        "ru": "Возвращать самооценку на доработку",
+        "en": "Return a self-assessment for rework"
+      }
+    },
+    {
+      "key": "review.score",
+      "name": {
+        "ru": "Ставить баллы и завершать оценку",
+        "en": "Score and finish an assessment"
+      }
+    },
+    {
+      "key": "review.self.write",
+      "name": {
+        "ru": "Заполнять и отправлять свою самооценку",
+        "en": "Fill in and submit own self-assessment"
+      }
+    },
+    {
+      "key": "user.job_title.change",
+      "name": {
+        "ru": "Менять должность сотрудника",
+        "en": "Change the job title of an employee"
+      }
+    },
+    {
       "key": "user.manage",
       "name": {
         "ru": "Управлять учётными записями и подразделениями",

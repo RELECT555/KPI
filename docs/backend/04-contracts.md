@@ -166,11 +166,11 @@
 | --- | --- | --- | --- | --- |
 | `usersMe` | GET `/users/me` | self | | профиль, роль (для показа: клиент решает по `accessMe`), подразделение, должность, текущий квартал; `currentPeriod` приходит через `CurrentPeriodReader` и `null`, пока `periods` не зарегистрирован |
 | `accessMe` | GET `/access/me` | self | | `{ actions[] }` |
-| `usersList` | GET `/users` | `results.read.department` | | сотрудники подразделения; `?role=` |
-| `usersCreate` | POST `/users` | `user.manage` | I | `local`: возвращает одноразовый пароль один раз |
-| `usersUpdate` | PATCH `/users/:id` | `user.manage` | V | имя, роль, `isAdmin`, подразделение, деактивация |
-| `usersPasswordReset` | POST `/users/:id/password-reset` | `user.manage` | I | новый одноразовый пароль |
-| `usersJobTitleSet` | PUT `/users/:id/job-title` | `user.job_title.change` | V R | `{ jobTitleId }`; сброс баллов в активном квартале |
+| `usersList` | GET `/users` | `results.read.department` | | люди подразделения зрителя: руководитель, сотрудники, ожидающие и деактивированные (`status` = `active` | `pending` | `deactivated`); `?role=employee|manager`; без пагинации |
+| `usersCreate` | POST `/users` | `user.manage` | I | `{ email, displayName, role, isAdmin?, departmentId, jobTitleId? }`; `departmentId` явный, `null` — администратор вне подразделения; `local`: `→ { user, oneTimePassword }`, пароль один раз; повтор с тем же ключом отдаёт `oneTimePassword: null`; 409 `user.email_taken`, `user.manager_exists` |
+| `usersUpdate` | PATCH `/users/:id` | `user.manage` | V | `{ version, displayName?, role?, isAdmin?, departmentId?, jobTitleId?, deactivated? }`; пользователь по id любого подразделения (§7). Подразделение — только тому, у кого его нет; перевод между подразделениями не поддерживается (Q-K6): 422 `validation.invalid`, `meta.rule = transfer_not_supported`. Должность сотрудника — только `usersJobTitleSet` (`meta.rule = use_job_title_set`); `jobTitleId` здесь нужен при назначении подразделения или роли `employee`. 409 `user.last_admin`, `user.manager_exists`. Деактивация завершает сессии; запрос без изменений ничего не пишет |
+| `usersPasswordReset` | POST `/users/:id/password-reset` | `user.manage` | I | `→ { oneTimePassword }`, пароль один раз; завершает сессии пользователя; повтор с тем же ключом — `oneTimePassword: null`; ключ закреплён за пользователем из пути |
+| `usersJobTitleSet` | PUT `/users/:id/job-title` | `user.job_title.change` | V R | `{ jobTitleId, version }`, `?confirmReset=true`; → пользователь. Своё подразделение, только сотрудник (`user.not_employee`). Участник активного квартала переходит на новую должность, баллы сбрасывают слушатели (`reviews`, INV-8); без активного квартала должность меняется без сброса (Q-K15); та же должность — без записи |
 | `departmentsMe` | GET `/departments/me` | self | | |
 | `departmentsList` | GET `/departments` | `user.manage` | | все подразделения |
 | `departmentsCreate` | POST `/departments` | `user.manage` | I | создаёт и шкалу 10/15/20 |
@@ -261,7 +261,7 @@
 
 ## 7. Исключения из INV-1
 
-`departmentId` в запросе принимают только маршруты администратора: `departmentsList/Create/Update`, `usersCreate/Update/PasswordReset` (поле тела) и справочники (`jobTitlesList`, `projectsList`, `weightScaleGet/Set`) с `?departmentId=` **для `is_admin`**. У остальных зрителей параметр игнорируется. Содержимое подразделения (метрики, кварталы, оценки, итоги) администратору не открывается.
+`departmentId` в запросе принимают только маршруты администратора: `departmentsList/Create/Update`, `usersCreate/Update` (поле тела; `usersUpdate` и `usersPasswordReset` адресуют пользователя по id в любом подразделении) и справочники (`jobTitlesList`, `projectsList`, `weightScaleGet/Set`) с `?departmentId=` **для `is_admin`**. У остальных зрителей параметр игнорируется. Содержимое подразделения (метрики, кварталы, оценки, итоги) администратору не открывается.
 Так же, только для `is_admin` (у остальных игнорируется): `departmentId` в теле `teamMemberAdd`, `jobTitlesCreate` и `projectsAttach`, `?departmentId=` в `invitesList`. У `jobTitlesUpdate/Delete` и `projectsDetach` параметра нет: id строки однозначен. Руководитель добавляет людей, должности и приглашения только в своём подразделении.
 
 ## 8. Совместимость

@@ -22,3 +22,17 @@ export const isActive = (user: User): boolean => user.deactivatedAt === null;
 
 /** Emails compare case-insensitively everywhere; the unique index is on lower(email). */
 export const normalizeEmail = (email: string): string => email.trim().toLowerCase();
+
+export type AccountStatus = 'active' | 'pending' | 'deactivated';
+
+/** Deactivated wins over pending: a person who was switched off is not "waiting for an invitation". */
+export const accountStatus = (user: User): AccountStatus =>
+  user.deactivatedAt !== null ? 'deactivated' : user.hasPassword ? 'active' : 'pending';
+
+/**
+ * Someone who is assessed: an employee of a department. The administrator outside
+ * any department formally stores the role `employee` too, but is no one's employee.
+ * The only place that reads the role of the SUBJECT of an operation; rights are
+ * `PermissionChecker`'s business, not this.
+ */
+export const isEmployee = (user: User): boolean => user.role === 'employee' && user.departmentId !== null;

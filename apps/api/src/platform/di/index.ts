@@ -27,10 +27,14 @@ import {
 } from '../../modules/periods/periods-module.js';
 import {
   buildAuthIdentity,
+  buildUserAccountsModule,
   buildUsersModule,
+  DrizzleAccountRepository,
   DrizzleDepartmentEmployees,
   DrizzleUserRepository,
+  registerAccountRoutes,
   registerUserRoutes,
+  scryptPasswordIssuer,
 } from '../../modules/users/users-module.js';
 import { brand, type UserId } from '../../shared/ids/index.js';
 import { buildProviderRegistry, createSessionTokens, makeAuthenticate, type SessionTokens } from '../auth/index.js';
@@ -87,6 +91,7 @@ export async function buildContainer(): Promise<Container> {
 
   // --- 2. repositories -------------------------------------------------------
   const userRepo = new DrizzleUserRepository();
+  const accountRepo = new DrizzleAccountRepository();
   const departmentRepo = new DrizzleDepartmentRepository();
   const jobTitleRepo = new DrizzleJobTitleRepository();
   const projectRepo = new DrizzleProjectRepository();
@@ -169,6 +174,20 @@ export async function buildContainer(): Promise<Container> {
     clock,
     ids,
   });
+  const userAccounts = buildUserAccountsModule({
+    accounts: accountRepo,
+    departments: departmentRepo,
+    jobTitles: jobTitleRepo,
+    passwords: scryptPasswordIssuer,
+    // In order: `periods` takes the lock of the quarter first. DEFERRED: `reviews` registers after it (phase 6, scores back to draft).
+    listeners: [periods.jobTitleListener],
+    checker,
+    recorder: activity.recorder,
+    idempotency,
+    runInTx,
+    clock,
+    ids,
+  });
   const departments = buildDepartmentsModule({
     departments: departmentRepo,
     checker,
@@ -187,6 +206,7 @@ export async function buildContainer(): Promise<Container> {
   return {
     registerRoutes: (app) => {
       registerUserRoutes(app, { authenticate, limitLogin, providers, ...users });
+      registerAccountRoutes(app, { authenticate, resolveViewer, ...userAccounts });
       registerAccessRoutes(app, { authenticate, ...access });
       registerDepartmentRoutes(app, { authenticate, resolveViewer, ...departments });
       registerDirectoryRoutes(app, { authenticate, resolveViewer, ...directories });

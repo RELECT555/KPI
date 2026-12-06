@@ -49,7 +49,7 @@
 
 ## Фаза 2. Подразделения, справочники, пользователи, доступ
 
-- [x] `departments`, `directories` (`job_titles`, `projects`, `weight_scales`; шкала по умолчанию 10/15/20), `users`, `access` (реестр действий, `role-actions.ts`, `access-manifest.json`), `activity` (`record_changes`) — пакет E; `usersList/Create/Update/PasswordReset/JobTitleSet` ещё не реализованы
+- [x] `departments`, `directories` (`job_titles`, `projects`, `weight_scales`; шкала по умолчанию 10/15/20), `users`, `access` (реестр действий, `role-actions.ts`, `access-manifest.json`), `activity` (`record_changes`) — пакет E; `usersList/Create/Update/PasswordReset/JobTitleSet` реализованы позже (пакет users); `JobTitleChangeListener` — у `periods`, слушатель `reviews` подключается в фазе 6
 - [x] Вход: `authLogin`, `authLogout`, `usersMe`, `accessMe`; фильтр подразделения `departmentFilter`
 - [x] `seed-dev`: подразделение, руководитель, 3 сотрудника с разными должностями, администратор — [ ] `invite-admin` (пакет L)
 - [x] Матрица прав: тест падает на маршруте без строки каталога (`platform/di/route-contracts.test.ts`; роли × маршруты — `test/integration/permission-matrix.test.ts`, нужен Postgres)

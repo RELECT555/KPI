@@ -1,5 +1,7 @@
-import type { UserId } from '../../../shared/ids/index.js';
-import type { User } from '../domain/user.js';
+import type { TxScoped } from '../../../platform/unit-of-work/index.js';
+import type { DepartmentId, JobTitleId, UserId } from '../../../shared/ids/index.js';
+import type { AccountShape } from '../domain/account.js';
+import type { Role, User } from '../domain/user.js';
 
 export interface UserRepository {
   /** By id, for `self` reads, sessions and sign-in: never a way to browse people. */
@@ -8,4 +10,60 @@ export interface UserRepository {
   findLocalCredentials(email: string): Promise<{ id: UserId; passwordHash: string } | null>;
   /** "Sign out everywhere": every issued token stops verifying at once. */
   bumpSessionEpoch(id: UserId): Promise<void>;
+}
+
+/** What an account administrator may write; every field is already checked by the domain. */
+export interface AccountWrite {
+  displayName: string;
+  role: Role;
+  isAdmin: boolean;
+  departmentId: DepartmentId | null;
+  jobTitleId: JobTitleId | null;
+  /** The moment of deactivation, kept as it was while it lasts; `null` = active. */
+  deactivatedAt: Date | null;
+  /** Sign out everywhere: a deactivated person must not come back with an old token. */
+  bumpSession: boolean;
+}
+
+export interface NewAccount extends AccountShape {
+  id: UserId;
+  email: string;
+  displayName: string;
+  passwordHash: string;
+  now: Date;
+}
+
+export type AccountInsert = { kind: 'created'; user: User } | { kind: 'email_taken' } | { kind: 'manager_exists' };
+
+export type AccountUpdate =
+  | { kind: 'updated'; user: User }
+  | { kind: 'stale'; currentVersion: number }
+  | { kind: 'missing' }
+  | { kind: 'manager_exists' };
+
+/**
+ * Account administration (`usersList`, `usersCreate`, `usersUpdate`,
+ * `usersPasswordReset`, `usersJobTitleSet`). Kept apart from `UserRepository`,
+ * which sign-in and the session use: those reads must stay narrow.
+ */
+export interface AccountRepository extends TxScoped<AccountRepository> {
+  /** Everyone of the department, deactivated and pending included; `role` narrows. INV-1: the department is the first argument. */
+  listInDepartment(departmentId: DepartmentId, filter: { role?: Role }): Promise<User[]>;
+  /** INV-1 exception: the by-id routes of an administrator (04-contracts §7). Locks the row. */
+  lockAnyDepartment(id: UserId): Promise<User | null>;
+  /** The by-id route of a manager: a user of another department is as missing as an unknown one. Locks the row. */
+  lockInDepartment(departmentId: DepartmentId, id: UserId): Promise<User | null>;
+  /** Locks every active administrator, in id order, and returns their ids: the guard of `user.last_admin`. */
+  lockActiveAdmins(): Promise<UserId[]>;
+  insert(account: NewAccount): Promise<AccountInsert>;
+  /** `UPDATE … WHERE version = $expected`; the outcome tells why nothing was written. */
+  update(id: UserId, expectedVersion: number, write: AccountWrite, now: Date): Promise<AccountUpdate>;
+  /** The password hash only; also signs the person out everywhere. `null` = no such user. */
+  setPasswordHash(id: UserId, passwordHash: string, now: Date): Promise<User | null>;
+}
+
+/** The one-time password of an account: made and hashed outside the transaction, shown once. */
+export interface PasswordIssuer {
+  /** A fresh random password and its hash. The plain text leaves the process once, in the response. */
+  issue(): Promise<{ plain: string; hash: string }>;
 }
