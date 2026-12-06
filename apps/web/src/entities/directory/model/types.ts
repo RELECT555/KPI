@@ -1,6 +1,7 @@
 // DEFERRED: hand-written until the api serves these operations; then the types
 // come from `shared/api/generated/directories`. Shapes follow
 // docs/backend/04-contracts.md (§6 directories) and 02-data-model.md §2.
+// Lists are plain arrays (directories are not paginated).
 
 export interface JobTitle {
   id: string;
@@ -8,21 +9,13 @@ export interface JobTitle {
   version: number;
 }
 
-export interface JobTitlesList {
-  items: JobTitle[];
-}
-
 export interface Project {
   id: string;
   name: string;
   /** CSS colour chosen by the server from a fixed palette. */
-  color: string;
+  color?: string;
   /** Id in Azure DevOps. */
-  externalId: string | null;
-}
-
-export interface ProjectsList {
-  items: Project[];
+  externalId?: string | null;
 }
 
 export interface WeightScale {
@@ -30,6 +23,4 @@ export interface WeightScale {
   m: number;
   l: number;
   version: number;
-  /** The last quarter is published and none is active: the scale cannot change. */
-  locked: boolean;
 }
