@@ -26,6 +26,7 @@ import type { ReadUserJobTitle, ReadViewerAccount } from './ports/index.js';
 export { DrizzleAzurePeopleRepository } from './adapters/outbound/drizzle-azure-people-repository.js';
 export { makeAzurePeopleSource } from './adapters/outbound/azure-people-source.js';
 export { DrizzleAccountRepository } from './adapters/outbound/drizzle-account-repository.js';
+export { DrizzleInviteeAccounts } from './adapters/outbound/drizzle-invitee-accounts.js';
 export { scryptPasswordIssuer } from './adapters/outbound/scrypt-password-issuer.js';
 export { registerAccountRoutes } from './adapters/inbound/account-routes.js';
 export { registerAzureRoutes } from './adapters/inbound/azure-routes.js';

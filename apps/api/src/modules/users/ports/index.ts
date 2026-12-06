@@ -1,3 +1,4 @@
+import type { Viewer } from '../../../platform/extensions/index.js';
 import type { Tx } from '../../../platform/unit-of-work/index.js';
 import type { DepartmentId, JobTitleId, UserId } from '../../../shared/ids/index.js';
 
@@ -63,3 +64,29 @@ export interface ReadUserJobTitle {
 }
 
 export type { AzurePersonDto } from '../domain/azure-person.js';
+
+/** An account as the invitation flow sees it: enough to decide whether it may be invited and to sign it in. */
+export interface InviteeDto {
+  id: UserId;
+  email: string;
+  displayName: string;
+  departmentId: DepartmentId | null;
+  isAdmin: boolean;
+  /** Not deactivated. */
+  active: boolean;
+  /** `false` = still waiting for the invitation. */
+  hasPassword: boolean;
+  sessionEpoch: number;
+}
+
+/**
+ * The accounts `invites` works with. `setPasswordInTx` is the one write: it sets the
+ * password of an account that has none, in the transaction of the acceptance, and
+ * answers `false` (nothing written) when someone got there first.
+ */
+export interface InviteeAccounts {
+  find(id: UserId): Promise<InviteeDto | null>;
+  /** The caller as a use-case sees them, read fresh; `null` = unknown user. */
+  viewerOf(id: UserId): Promise<Viewer | null>;
+  setPasswordInTx(tx: Tx, id: UserId, passwordHash: string): Promise<boolean>;
+}
