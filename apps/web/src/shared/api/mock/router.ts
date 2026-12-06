@@ -82,7 +82,9 @@ export function createMockFetch(handlers: MockHandlers, realFetch: typeof fetch,
 
     if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
     const { status = 200, body: out, headers = {} } = response;
-    return new Response(out === undefined || status === 204 ? null : JSON.stringify(out), {
+    // A handler may answer a text body (CSV export) by setting a `text/*` content-type: it goes out as is.
+    const asText = typeof out === 'string' && headers['content-type']?.startsWith('text/');
+    return new Response(out === undefined || status === 204 ? null : asText ? out : JSON.stringify(out), {
       status,
       headers: { 'content-type': 'application/json', 'x-request-id': crypto.randomUUID(), ...headers },
     });

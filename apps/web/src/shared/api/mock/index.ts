@@ -11,6 +11,9 @@ import type { MockHandlerModule, MockHandlers } from './types';
 // (envelope, session) - `http.ts`; contract - `types.ts`.
 const sources: Array<() => Promise<MockHandlerModule>> = [
   () => import('./handlers/session'),
+  () => import('./handlers/periods'),
+  () => import('./handlers/team'),
+  () => import('./handlers/manager-review'),
   // () => import('./handlers/metrics'),
 ];
 
