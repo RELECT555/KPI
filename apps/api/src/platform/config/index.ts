@@ -83,8 +83,9 @@ const configSchema = z
     AUTH_INVITE_MAX_PER_IP: z.coerce.number().int().positive().default(30),
 
     // --- Azure DevOps (optional) -------------------------------
-    // Unset = the integration is off. With ORG_URL set, either PAT or the full
-    // Entra app triple is required; the Entra app wins when both are present.
+    // Unset = the integration is off. ORG_URL alone is enough: the people sync
+    // uses the PAT its administrator types. PAT or the Entra app triple here are
+    // optional credentials of the server itself (the Entra app wins).
     AZURE_DEVOPS_ORG_URL: optionalString.pipe(z.url().optional()),
     AZURE_DEVOPS_PAT: optionalString,
     AZURE_DEVOPS_TENANT_ID: optionalString,
@@ -92,22 +93,6 @@ const configSchema = z
     AZURE_DEVOPS_CLIENT_SECRET: optionalString,
   })
   .superRefine((cfg, ctx) => {
-    if (
-      cfg.AZURE_DEVOPS_ORG_URL &&
-      !cfg.AZURE_DEVOPS_PAT &&
-      !(
-        cfg.AZURE_DEVOPS_TENANT_ID &&
-        cfg.AZURE_DEVOPS_CLIENT_ID &&
-        cfg.AZURE_DEVOPS_CLIENT_SECRET
-      )
-    ) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['AZURE_DEVOPS_PAT'],
-        message:
-          'required with AZURE_DEVOPS_ORG_URL unless AZURE_DEVOPS_TENANT_ID, AZURE_DEVOPS_CLIENT_ID and AZURE_DEVOPS_CLIENT_SECRET are all set',
-      });
-    }
     if (cfg.NODE_ENV === 'production' && !cfg.AUTH_JWT_SECRET) {
       ctx.addIssue({
         code: 'custom',

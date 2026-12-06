@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { DomainError } from '../../shared/errors/index.js';
 import { TransportError } from '../http/transport-error.js';
-import { createAzureClient, getAllPages, type AzureClient } from './index.js';
+import { createAzureClient, createPatClient, getAllPages, type AzureClient } from './index.js';
 
 type Call = { url: string; headers: Record<string, string> };
 
@@ -161,6 +162,66 @@ test('null config: getJson throws azure.not_configured', async () => {
     'azure.not_configured',
   );
   assert.equal(calls.length, 0);
+});
+
+test('typed client: Basic auth with the typed PAT, the organization by NAME, no redirect followed', async () => {
+  let init: RequestInit | undefined;
+  const { fetchFn, calls } = fakeFetch(() => jsonResponse({ ok: 1 }));
+  const spy: typeof fetch = (input, i) => ((init = i), fetchFn(input, i));
+  const client = createPatClient('acme-corp', 'typed-pat', spy);
+  assert.equal(client.organization, 'acme-corp');
+  await client.getJson('https://dev.azure.com/acme-corp/x');
+  assert.equal(calls[0]?.headers['authorization'], `Basic ${Buffer.from(':typed-pat').toString('base64')}`);
+  assert.equal(init?.redirect, 'manual');
+});
+
+test('typed client: 401, 403 and the 302 to the sign-in page are azure.token_rejected (a 422 domain error, never a 401), without the PAT in it', async () => {
+  for (const status of [401, 403, 302]) {
+    const { fetchFn } = fakeFetch(() => new Response(null, { status, headers: status === 302 ? { location: 'https://x/_signin' } : {} }));
+    const client = createPatClient('acme', 'typed-pat', fetchFn);
+    await assert.rejects(client.getJson('https://dev.azure.com/acme/x'), (e: unknown) => {
+      assert.ok(e instanceof DomainError);
+      assert.equal(e.kind, 'Validation');
+      assert.equal(e.code, 'azure.token_rejected');
+      assert.ok(!JSON.stringify(e).includes('typed-pat'));
+      return true;
+    });
+  }
+});
+
+test('typed client: 404 is azure.organization_not_found; 5xx stays azure.unavailable', async () => {
+  const notFound = fakeFetch(() => new Response('<html>404</html>', { status: 404 }));
+  await assert.rejects(createPatClient('no-such-org', 'p', notFound.fetchFn).getJson('https://dev.azure.com/x'), (e: unknown) => {
+    assert.ok(e instanceof DomainError);
+    assert.equal(e.kind, 'Validation');
+    assert.equal(e.code, 'azure.organization_not_found');
+    return true;
+  });
+  const boom = fakeFetch(() => new Response('boom', { status: 500 }));
+  await rejectsWith(createPatClient('acme', 'p', boom.fetchFn).getJson('https://dev.azure.com/x'), 503, 'azure.unavailable');
+});
+
+test('getBinary: the bytes of the answer, asked as an image, with the same Basic auth and no redirect followed', async () => {
+  let init: RequestInit | undefined;
+  const { fetchFn, calls } = fakeFetch(() => new Response(Uint8Array.from([9, 8, 7]), { status: 200, headers: { 'content-type': 'image/png' } }));
+  const spy: typeof fetch = (input, i) => ((init = i), fetchFn(input, i));
+  const client = createPatClient('acme', 'typed-pat', spy);
+  assert.deepEqual([...(await client.getBinary('https://vssps.dev.azure.com/acme/x'))], [9, 8, 7]);
+  assert.equal(calls[0]?.headers['authorization'], `Basic ${Buffer.from(':typed-pat').toString('base64')}`);
+  assert.equal(calls[0]?.headers['accept'], 'image/*');
+  assert.equal(init?.redirect, 'manual');
+});
+
+test('getBinary: 404 keeps its status for the caller (not an unknown organization), a body too large is not read', async () => {
+  const missing = fakeFetch(() => new Response('', { status: 404 }));
+  await assert.rejects(createPatClient('acme', 'p', missing.fetchFn).getBinary('https://x/y'), (e: unknown) => {
+    assert.ok(e instanceof TransportError);
+    assert.equal(e.code, 'azure.unavailable');
+    assert.equal(e.meta['upstreamStatus'], 404);
+    return true;
+  });
+  const huge = fakeFetch(() => new Response('x', { status: 200, headers: { 'content-length': '5000000' } }));
+  await rejectsWith(createPatClient('acme', 'p', huge.fetchFn).getBinary('https://x/y'), 503, 'azure.unavailable');
 });
 
 function pagedClient(pages: { value: number[]; token: string | null }[]): {

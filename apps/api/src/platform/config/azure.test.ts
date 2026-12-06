@@ -33,25 +33,9 @@ test('ORG_URL with PAT: pat is set, entra is not', () => {
   });
 });
 
-test('ORG_URL without PAT and without the full Entra triple fails validation', () => {
-  assert.throws(
-    () =>
-      parseConfig({
-        ...base,
-        AZURE_DEVOPS_ORG_URL: 'https://dev.azure.com/acme',
-      }),
-    /AZURE_DEVOPS_PAT/,
-  );
-  assert.throws(
-    () =>
-      parseConfig({
-        ...base,
-        AZURE_DEVOPS_ORG_URL: 'https://dev.azure.com/acme',
-        AZURE_DEVOPS_TENANT_ID: 't',
-        AZURE_DEVOPS_CLIENT_ID: 'c',
-      }),
-    /AZURE_DEVOPS_PAT/,
-  );
+test('ORG_URL alone is enough: the sync uses the PAT its administrator types', () => {
+  const cfg = parseConfig({ ...base, AZURE_DEVOPS_ORG_URL: 'https://dev.azure.com/acme' });
+  assert.deepEqual(cfg.AZURE, { orgUrl: 'https://dev.azure.com/acme' });
 });
 
 test('ORG_URL with the full Entra triple needs no PAT', () => {

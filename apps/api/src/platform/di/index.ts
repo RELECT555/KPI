@@ -63,7 +63,7 @@ import {
   scryptPasswordIssuer,
 } from '../../modules/users/users-module.js';
 import { brand, type UserId } from '../../shared/ids/index.js';
-import { createAzureClient, type AzureClient } from '../azure/index.js';
+import { createAzureClient, createPatClient, type AzureClient } from '../azure/index.js';
 import {
   buildProviderRegistry,
   createSessionTokens,
@@ -194,7 +194,7 @@ export async function buildContainer(overrides: { azureClient?: AzureClient } = 
   });
   // The readers `reviews` needs for its listeners exist before the modules that call them (`metrics`, `users`).
   const assignedMetrics = buildAssignedMetricsReader(metricRepo);
-  // The organization's own credentials from the environment, shared by the people and projects syncs.
+  // The organization's own credentials from the environment: the projects sync reads Azure with them.
   const azureClient = overrides.azureClient ?? createAzureClient(config.AZURE);
   const directories = buildDirectoriesModule({
     jobTitles: jobTitleRepo,
@@ -276,7 +276,8 @@ export async function buildContainer(overrides: { azureClient?: AzureClient } = 
   const team = buildTeamModule({
     accounts: accountRepo,
     people: new DrizzleAzurePeopleRepository(),
-    source: makeAzurePeopleSource(azureClient),
+    // Organization and PAT are the administrator's own, typed per sync: nothing of this comes from the environment.
+    source: makeAzurePeopleSource(({ organization, pat }) => createPatClient(organization, pat)),
     departments: departmentRepo,
     jobTitles: jobTitleRepo,
     checker,
