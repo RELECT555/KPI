@@ -11,6 +11,7 @@
 // Modules, in graph order (docs/architecture/module-graph.json).
 export * from '../../modules/activity/adapters/outbound/tables.js';
 export * from '../../modules/departments/adapters/outbound/tables.js';
+export * from '../../modules/directories/adapters/outbound/tables.js';
 
 // Platform tables (module-graph.json `platformTables`).
 export * from '../idempotency/tables.js';

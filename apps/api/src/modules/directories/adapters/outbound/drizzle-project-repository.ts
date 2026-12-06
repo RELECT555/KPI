@@ -1,0 +1,27 @@
+import { asc, sql } from 'drizzle-orm';
+import { departmentFilter } from '../../../../platform/db/access-scope.js';
+import { db, type Database } from '../../../../platform/db/index.js';
+import type { Tx } from '../../../../platform/unit-of-work/index.js';
+import { brand, type DepartmentId, type ProjectId } from '../../../../shared/ids/index.js';
+import type { ProjectRepository } from '../../application/ports.js';
+import type { Project } from '../../domain/project.js';
+import { projects } from './tables.js';
+
+export class DrizzleProjectRepository implements ProjectRepository {
+  constructor(private readonly exec: Database | Tx = db) {}
+
+  async listInDepartment(departmentId: DepartmentId): Promise<Project[]> {
+    const rows = await this.exec
+      .select()
+      .from(projects)
+      .where(departmentFilter(projects.departmentId, { departmentId }))
+      .orderBy(asc(sql`lower(${projects.name})`), asc(projects.id));
+    return rows.map((r) => ({
+      id: brand<ProjectId>(r.id),
+      departmentId: brand<DepartmentId>(r.departmentId),
+      name: r.name,
+      color: r.color,
+      externalId: r.externalId,
+    }));
+  }
+}
