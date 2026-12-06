@@ -42,7 +42,7 @@ export function MetricEditor({ metricId, onCreated, onClose }: Props) {
 
   return (
     <Sheet open={metricId !== undefined} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent side="right" title={t('editor.title')} className="w-full overflow-y-auto sm:w-[40rem] sm:max-w-[40rem]">
+      <SheetContent side="right" title={t('editor.title')} className="w-full max-w-full overflow-y-auto sm:w-[40rem] sm:max-w-[40rem]">
         {id === undefined ? null : (
           <div className="flex flex-col gap-6 p-6">
             <Heading metricId={id} />

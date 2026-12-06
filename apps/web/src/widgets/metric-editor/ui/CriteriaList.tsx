@@ -59,11 +59,11 @@ export function CriteriaList({ metricId }: { metricId: string }) {
                 ) : (
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-sm font-medium">{criterion.title}</span>
+                      <span className="text-sm font-medium break-words">{criterion.title}</span>
                       {project ? <span className="truncate text-xs text-muted-foreground">{project.name}</span> : null}
                     </div>
                     <CriterionKindBadge kind={criterion.kind} />
-                    <span className="w-28 text-right text-sm tabular-nums">
+                    <span className="min-w-28 text-right text-sm whitespace-nowrap tabular-nums">
                       <WeightText criterion={criterion} />
                     </span>
                     <div className="flex items-center">

@@ -17,7 +17,7 @@ interface Props {
   icon?: ReactNode;
   title: string;
   children?: ReactNode;
-  /** Buttons that resolve the situation, on the right (below on a narrow screen). */
+  /** Buttons that resolve the situation, below the text on the right: works in a narrow panel too. */
   actions?: ReactNode;
   /** `alert` interrupts assistive tech (a conflict that blocks work); `status` is polite. */
   role?: 'status' | 'alert';
@@ -30,16 +30,15 @@ interface Props {
  */
 export function Banner({ tone = 'info', icon, title, children, actions, role = 'status', className }: Props) {
   return (
-    <div
-      role={role}
-      className={cn('flex flex-col gap-3 rounded-lg border p-3 text-sm sm:flex-row sm:items-start', arriveMotion, TONES[tone], className)}
-    >
-      {icon ? <div className="mt-0.5 shrink-0 [&_svg]:size-[18px]">{icon}</div> : null}
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="font-medium">{title}</p>
-        {children ? <div className="text-muted-foreground">{children}</div> : null}
+    <div role={role} className={cn('flex flex-col gap-3 rounded-lg border p-3 text-sm', arriveMotion, TONES[tone], className)}>
+      <div className="flex items-start gap-3">
+        {icon ? <div className="mt-0.5 shrink-0 [&_svg]:size-[18px]">{icon}</div> : null}
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p className="font-medium">{title}</p>
+          {children ? <div className="text-muted-foreground">{children}</div> : null}
+        </div>
       </div>
-      {actions ? <div className="flex shrink-0 flex-wrap gap-2">{actions}</div> : null}
+      {actions ? <div className="flex flex-wrap justify-end gap-2">{actions}</div> : null}
     </div>
   );
 }

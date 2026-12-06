@@ -60,7 +60,7 @@ export function MetricRow({ metric, jobTitles, projects, selected, onOpen }: Pro
             const project = criterion.projectId ? projects.find((p) => p.id === criterion.projectId) : undefined;
             return (
               <li key={criterion.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
-                <span className="min-w-0 flex-1 truncate">{criterion.title}</span>
+                <span className="min-w-0 flex-1 break-words">{criterion.title}</span>
                 {project ? (
                   <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                     <ProjectDot color={project.color} />
@@ -68,7 +68,7 @@ export function MetricRow({ metric, jobTitles, projects, selected, onOpen }: Pro
                   </span>
                 ) : null}
                 <CriterionKindBadge kind={criterion.kind} />
-                <span className="w-28 text-right tabular-nums">
+                <span className="min-w-28 text-right whitespace-nowrap tabular-nums">
                   <WeightText criterion={criterion} />
                 </span>
               </li>
