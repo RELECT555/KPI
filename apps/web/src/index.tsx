@@ -10,11 +10,18 @@ import '@fontsource/jetbrains-mono/500.css';
 import { StoreProvider } from '@/app/providers/StoreProvider';
 import { I18nProvider } from '@/app/providers/I18nProvider';
 import { ThemeProvider } from '@/app/providers/ThemeProvider';
+import { API_MOCK } from '@/shared/config';
 import App from './App';
 import './App.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element not found');
+
+// Dev-only: answer /api/* from fixtures before the first request is made.
+if (API_MOCK) {
+  const { installApiMock } = await import('@/shared/api/mock');
+  await installApiMock();
+}
 
 createRoot(root).render(
   <StoreProvider>

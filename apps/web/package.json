@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "rsbuild dev",
+    "dev:mock": "node scripts/dev-mock.mjs",
     "build": "rsbuild build",
     "typecheck": "tsc --noEmit",
     "preview": "rsbuild preview",
