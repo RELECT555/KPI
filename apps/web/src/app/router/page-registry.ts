@@ -17,10 +17,10 @@ export type PageKey =
 export type PageLoader = () => Promise<{ Component: ComponentType }>;
 
 export const pageRegistry: Partial<Record<PageKey, PageLoader>> = {
-  // metrics: () => import('@/pages/metrics').then((m) => ({ Component: m.MetricsPage })),
-  // team: () => import('@/pages/team').then((m) => ({ Component: m.TeamPage })),
-  // employeeReview: () => import('@/pages/employee-review').then((m) => ({ Component: m.EmployeeReviewPage })),
-  // selfAssessment: () => import('@/pages/self-assessment').then((m) => ({ Component: m.SelfAssessmentPage })),
-  // myResult: () => import('@/pages/my-result').then((m) => ({ Component: m.MyResultPage })),
-  // directories: () => import('@/pages/directories').then((m) => ({ Component: m.DirectoriesPage })),
+  metrics: () => import('@/pages/metrics').then((m) => ({ Component: m.MetricsPage })),
+  team: () => import('@/pages/team').then((m) => ({ Component: m.TeamPage })),
+  employeeReview: () => import('@/pages/employee-review').then((m) => ({ Component: m.EmployeeReviewPage })),
+  selfAssessment: () => import('@/pages/self-assessment').then((m) => ({ Component: m.SelfAssessmentPage })),
+  myResult: () => import('@/pages/my-result').then((m) => ({ Component: m.MyResultPage })),
+  directories: () => import('@/pages/directories').then((m) => ({ Component: m.DirectoriesPage })),
 };
