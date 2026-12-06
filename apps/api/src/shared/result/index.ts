@@ -1,3 +1,5 @@
+import { DomainError } from '../errors/index.js';
+
 // Result<T, E> — the return type of every use-case.
 //
 // Expected outcomes (not found, forbidden, invalid input, version conflict) are
@@ -33,4 +35,18 @@ export function mapErr<T, E, F>(
   fn: (error: E) => F,
 ): Result<T, F> {
   return result.ok ? result : err(fn(result.error));
+}
+
+/**
+ * Runs a transaction body: a domain error thrown inside it rolls the
+ * transaction back and becomes the `Result`; anything else is infrastructure
+ * and keeps propagating (docs/backend/03-file-structure.md §7.1).
+ */
+export async function asResult<T>(run: () => Promise<T>): Promise<Result<T, DomainError>> {
+  try {
+    return ok(await run());
+  } catch (e) {
+    if (e instanceof DomainError) return err(e);
+    throw e;
+  }
 }

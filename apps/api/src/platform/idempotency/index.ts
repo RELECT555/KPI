@@ -6,6 +6,8 @@ import { db, type Database } from '../db/index.js';
 import type { Tx, TxScoped } from '../unit-of-work/index.js';
 import { idempotencyKeys } from './tables.js';
 
+export { IdempotencyMismatchError, runIdempotent, type IdempotencyInput } from './run-idempotent.js';
+
 // `Idempotency-Key` for creating and applying POSTs
 // (docs/architecture/02-engineering.md). The key and the result are written
 // in ONE transaction with the effect, so a retry either finds both or neither.

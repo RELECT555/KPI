@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { db, type Database } from '../db/index.js';
+import { DEADLOCK_DETECTED, pgErrorCode, SERIALIZATION_FAILURE } from '../db/errors.js';
 
 export type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 
@@ -20,14 +21,8 @@ export type TxRunner = <T>(fn: (tx: Tx) => Promise<T>) => Promise<T>;
 // Deadlock and serialization failure are the database telling us to try again
 // (docs/architecture/02-engineering.md). A use-case body is therefore free of
 // external effects: it may run up to three times.
-const RETRYABLE = new Set(['40001', '40P01']);
+const RETRYABLE = new Set([SERIALIZATION_FAILURE, DEADLOCK_DETECTED]);
 const MAX_ATTEMPTS = 3;
-
-function sqlState(e: unknown): string | undefined {
-  if (typeof e !== 'object' || e === null) return undefined;
-  const code = (e as { code?: unknown }).code;
-  return typeof code === 'string' ? code : undefined;
-}
 
 export const withUnitOfWork: TxRunner = async (fn) => {
   for (let attempt = 1; ; attempt++) {
@@ -40,7 +35,8 @@ export const withUnitOfWork: TxRunner = async (fn) => {
         return fn(tx);
       });
     } catch (e) {
-      const state = sqlState(e);
+      // Drizzle wraps the driver error: the code is on its `cause`.
+      const state = pgErrorCode(e);
       if (state && RETRYABLE.has(state) && attempt < MAX_ATTEMPTS) continue;
       throw e;
     }

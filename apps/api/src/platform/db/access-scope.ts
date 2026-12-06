@@ -1,13 +1,16 @@
-import type { SQL } from 'drizzle-orm';
-import type { UserId } from '../../shared/ids/index.js';
+import { eq, sql, type AnyColumn, type SQL } from 'drizzle-orm';
+import type { DepartmentId } from '../../shared/ids/index.js';
 
-/**
- * Which department a viewer belongs to, as SQL (docs/architecture/03-modularity.md §3).
- * `users` implements it; the composition root hands it to the repositories of
- * other modules, so their reads are filtered IN the query (INV-1) without
- * knowing the users table. Adapters only: SQL never reaches a use-case.
- */
-export interface AccessScope {
-  /** A parenthesised subquery of the viewer's department id, for `column = (…)`. */
-  viewerDepartment(viewer: UserId): SQL;
+// INV-1 in SQL (docs/backend/05-access.md §5): every read for a viewer is
+// filtered by the department IN the query, never over a fetched page. Adapters
+// only — SQL never reaches a use-case. A `Viewer` fits `DepartmentScope`, and so
+// does the `{ departmentId }` an administrator picked explicitly (04-contracts §7).
+export interface DepartmentScope {
+  /** `null` = a viewer outside any department. */
+  departmentId: DepartmentId | null;
+}
+
+/** `column = <department>`, or a predicate that matches nothing when there is none. */
+export function departmentFilter(column: AnyColumn, scope: DepartmentScope): SQL {
+  return scope.departmentId === null ? sql`false` : eq(column, scope.departmentId);
 }

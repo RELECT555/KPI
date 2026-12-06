@@ -8,10 +8,9 @@
 // `db:generate` — its tables will simply never appear in a migration, with no
 // error. Adding a module means adding a line here.
 
-// Modules are added with their phase (docs/implementation-plan.md):
-// export * from '../../modules/activity/adapters/outbound/tables.js';
-// export * from '../../modules/departments/adapters/outbound/tables.js';
-// export * from '../../modules/users/adapters/outbound/tables.js';
+// Modules, in graph order (docs/architecture/module-graph.json).
+export * from '../../modules/activity/adapters/outbound/tables.js';
+export * from '../../modules/departments/adapters/outbound/tables.js';
 
 // Platform tables (module-graph.json `platformTables`).
 export * from '../idempotency/tables.js';
