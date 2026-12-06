@@ -20,7 +20,7 @@ function WeightText({ criterion }: { criterion: Criterion }) {
 export function CriteriaList({ metricId }: { metricId: string }) {
   const { t } = useTranslation('metrics');
   const query = useMetricsGetQuery(metricId);
-  const projects = useProjectsListQuery();
+  const projects = useProjectsListQuery({});
   const locked = useSettingsLocked();
   // 'new' = the add form, an id = that criterion's form, undefined = none.
   const [editing, setEditing] = useState<string | undefined>();

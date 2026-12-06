@@ -17,7 +17,7 @@ export function RenameJobTitle({ jobTitleId }: { jobTitleId: string }) {
   const { t } = useTranslation('directories');
   const notifyError = useErrorToast();
   const canManage = useCan('directory.manage');
-  const list = useJobTitlesListQuery();
+  const list = useJobTitlesListQuery({});
   const [update, { isLoading }] = useJobTitlesUpdateMutation();
   const [draft, setDraft] = useState<string | undefined>();
   const [conflict, setConflict] = useState(false);
@@ -39,7 +39,7 @@ export function RenameJobTitle({ jobTitleId }: { jobTitleId: string }) {
     }
     setConflict(false);
     try {
-      await update({ id: current.id, body: { name, version: current.version } }).unwrap();
+      await update({ id: current.id, jobTitleUpdateBodyInput: { name, version: current.version } }).unwrap();
       setDraft(undefined);
       toast.success(t('job_titles.renamed'));
     } catch (error) {

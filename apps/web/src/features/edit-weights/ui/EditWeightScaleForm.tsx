@@ -38,7 +38,7 @@ function ScaleForm({ scale, reload, reloading }: { scale: WeightScale; reload: (
     if (error) return;
     setConflict(false);
     try {
-      const saved = await set({ body: { ...values, version: scale.version } }).unwrap();
+      const saved = await set({ weightScaleSetBodyInput: { ...values, version: scale.version } }).unwrap();
       setDraft(draftOf(saved));
       toast.success(t('scale.saved'));
     } catch (e) {
@@ -113,7 +113,7 @@ function ScaleForm({ scale, reload, reloading }: { scale: WeightScale; reload: (
 /** The S/M/L weight scale of the department: 1 <= S < M < L <= 100. Edits apply to NEW criteria only. */
 export function EditWeightScaleForm() {
   const { t } = useTranslation('directories');
-  const query = useWeightScaleGetQuery();
+  const query = useWeightScaleGetQuery({});
   if (query.isLoading) return <Skeleton className="h-24 w-full max-w-md" />;
   if (!query.data) {
     return (

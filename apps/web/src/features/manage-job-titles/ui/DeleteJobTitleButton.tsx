@@ -14,7 +14,7 @@ import { useJobTitlesDeleteMutation, useJobTitlesListQuery } from '@/entities/di
 export function DeleteJobTitleButton({ jobTitleId }: { jobTitleId: string }) {
   const { t } = useTranslation('directories');
   const notifyError = useErrorToast();
-  const list = useJobTitlesListQuery();
+  const list = useJobTitlesListQuery({});
   const [remove, { isLoading }] = useJobTitlesDeleteMutation();
   const [open, setOpen] = useState(false);
 

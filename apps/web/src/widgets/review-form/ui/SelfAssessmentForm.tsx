@@ -67,7 +67,7 @@ interface BodyProps {
 function FormBody({ review, busy, refetch }: BodyProps) {
   const { t } = useTranslation('selfAssessment');
   const canWrite = useCan('review.self.write');
-  const projects = useProjectsListQuery();
+  const projects = useProjectsListQuery({});
   const form = useDraft(review);
   const [conflict, setConflict] = useState(false);
 

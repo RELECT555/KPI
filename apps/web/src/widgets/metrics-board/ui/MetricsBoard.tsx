@@ -18,8 +18,8 @@ interface Props {
 export function MetricsBoard({ selectedId, onOpen }: Props) {
   const { t } = useTranslation('metrics');
   const list = useMetricsListQuery();
-  const jobTitles = useJobTitlesListQuery();
-  const projects = useProjectsListQuery();
+  const jobTitles = useJobTitlesListQuery({});
+  const projects = useProjectsListQuery({});
   const locked = useSettingsLocked();
   const canManage = useCan('metric.manage');
 

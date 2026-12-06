@@ -6,7 +6,7 @@ import { AddJobTitleForm, DeleteJobTitleButton, RenameJobTitle } from '@/feature
 /** The job titles of the department: list, add, rename in place, delete with confirmation. */
 export function JobTitlesEditor() {
   const { t } = useTranslation('directories');
-  const query = useJobTitlesListQuery();
+  const query = useJobTitlesListQuery({});
 
   return (
     <div className="flex flex-col gap-4">

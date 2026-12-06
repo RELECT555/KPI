@@ -36,7 +36,7 @@ export function ChangeJobTitleButton({ employeeId, userVersion, currentJobTitleI
   const { t } = useTranslation('employeeReview');
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState(currentJobTitleId);
-  const titles = useJobTitlesListQuery(undefined, { skip: !open });
+  const titles = useJobTitlesListQuery({}, { skip: !open });
   const [run, { isLoading }] = useUsersJobTitleSetMutation();
   const notifyError = useErrorToast();
 

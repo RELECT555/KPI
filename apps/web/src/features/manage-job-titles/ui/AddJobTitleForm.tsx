@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { PlusIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { newIdempotencyKey } from '@/shared/api/idempotency';
 import { Button, Input, Label } from '@/shared/ui';
 import { useErrorToast } from '@/shared/lib';
 import { Can } from '@/entities/permission';
@@ -25,7 +26,7 @@ export function AddJobTitleForm() {
     }
     setInvalid(false);
     try {
-      await create({ body: { name: trimmed } }).unwrap();
+      await create({ 'idempotency-key': newIdempotencyKey(), jobTitleCreateBodyInput: { name: trimmed } }).unwrap();
       setName('');
       toast.success(t('job_titles.added', { name: trimmed }));
     } catch (error) {

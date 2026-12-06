@@ -131,8 +131,8 @@ function CriterionForm({ metricId, criterion, onDone, reload, reloading }: FormP
   const { t } = useTranslation('metrics');
   const notifyError = useErrorToast();
   const locked = useSettingsLocked();
-  const projects = useProjectsListQuery();
-  const scale = useWeightScaleGetQuery(undefined, { skip: criterion?.kind === 'manual' });
+  const projects = useProjectsListQuery({});
+  const scale = useWeightScaleGetQuery({}, { skip: criterion?.kind === 'manual' });
   const summary = useMetricsSummaryQuery();
   const [create, { isLoading: creating }] = useCriteriaCreateMutation();
   const [update, { isLoading: updating }] = useCriteriaUpdateMutation();

@@ -5,7 +5,7 @@ import { ProjectDot, useProjectsListQuery } from '@/entities/directory';
 /** The projects of the department, read-only. Connecting them from Azure DevOps is another widget's job. */
 export function ProjectsSection() {
   const { t } = useTranslation('directories');
-  const query = useProjectsListQuery();
+  const query = useProjectsListQuery({});
 
   if (query.isLoading) {
     return (
