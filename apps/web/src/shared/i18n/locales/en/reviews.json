@@ -1,0 +1,8 @@
+{
+  "status": {
+    "draft": "Awaiting self-assessment",
+    "returned": "Returned for rework",
+    "submitted": "Under review",
+    "reviewed": "Reviewed"
+  }
+}
