@@ -1,0 +1,58 @@
+{
+  "page": {
+    "title": "Team members",
+    "description": "People from Azure DevOps you have added to the team. Send a new employee an invitation link: they set a password with it.",
+    "add": "Add a person"
+  },
+  "picker": {
+    "title": "Add a person from Azure",
+    "description": "Find a person by name or e-mail.",
+    "search": "Name or e-mail",
+    "add_title": "Add: {{name}}",
+    "add_description": "Choose a job title. You can create an invitation after adding.",
+    "empty_title": "The list of people is empty",
+    "empty_description": "Load the people from Azure DevOps with the button below.",
+    "nothing_found": "Nobody found",
+    "not_configured_title": "Azure DevOps is not connected",
+    "load_failed": "Could not load the list",
+    "retry": "Retry"
+  },
+  "add": {
+    "role": "Role",
+    "role_employee": "Employee",
+    "role_manager": "Manager",
+    "department": "Department",
+    "department_placeholder": "Choose a department",
+    "department_required": "Choose a department.",
+    "job_title": "Job title",
+    "job_title_none": "No job title",
+    "back": "Back",
+    "submit": "Add",
+    "done": "The person is added to the team"
+  },
+  "members": {
+    "label": "Team members",
+    "columns": { "name": "Name", "job_title": "Job title", "status": "Status", "actions": "Actions" },
+    "no_job_title": "Not set",
+    "status": { "pending": "Pending", "active": "Active" },
+    "empty_title": "Nobody in the team yet",
+    "empty_description": "Press “Add a person” and pick someone from Azure DevOps.",
+    "load_failed": "Could not load the team",
+    "retry": "Retry"
+  },
+  "invite": {
+    "create": "Create invitation",
+    "copied": "Invitation link copied",
+    "copy_failed": "Copy the link by hand: it is shown once.",
+    "revoke": "Revoke",
+    "revoked": "Invitation revoked"
+  },
+  "remove": {
+    "action": "Remove",
+    "title": "Remove this person from the team?",
+    "description": "They will leave the team. If they already have reviews, the system refuses.",
+    "confirm": "Remove",
+    "cancel": "Cancel",
+    "done": "The person is removed from the team"
+  }
+}

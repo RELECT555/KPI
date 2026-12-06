@@ -1,0 +1,1 @@
+export { useDepartmentsListQuery } from './api';

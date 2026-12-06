@@ -54,6 +54,28 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    teamMemberAdd: build.mutation<
+      TeamMemberAddApiResponse,
+      TeamMemberAddApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/team/members`,
+        method: 'POST',
+        body: queryArg.teamMemberAddBodyInput,
+        headers: {
+          'idempotency-key': queryArg['idempotency-key'],
+        },
+      }),
+    }),
+    teamMemberRemove: build.mutation<
+      TeamMemberRemoveApiResponse,
+      TeamMemberRemoveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/team/members/${queryArg.id}`,
+        method: 'DELETE',
+      }),
+    }),
   }),
   overrideExisting: false,
 });
@@ -87,6 +109,15 @@ export type UsersJobTitleSetApiArg = {
   confirmReset?: 'true' | 'false';
   id: string;
   userJobTitleBodyInput: UserJobTitleBodyInput;
+};
+export type TeamMemberAddApiResponse = /** status 201 Default Response */ User;
+export type TeamMemberAddApiArg = {
+  'idempotency-key': string;
+  teamMemberAddBodyInput: TeamMemberAddBodyInput;
+};
+export type TeamMemberRemoveApiResponse = unknown;
+export type TeamMemberRemoveApiArg = {
+  id: string;
 };
 export type UserMe = {
   id: string;
@@ -152,6 +183,12 @@ export type UserJobTitleBodyInput = {
   jobTitleId: string;
   version: number;
 };
+export type TeamMemberAddBodyInput = {
+  azurePersonId: string;
+  role: 'employee' | 'manager';
+  jobTitleId?: string;
+  departmentId?: string;
+};
 export const {
   useUsersMeQuery,
   useUsersListQuery,
@@ -159,4 +196,6 @@ export const {
   useUsersUpdateMutation,
   useUsersPasswordResetMutation,
   useUsersJobTitleSetMutation,
+  useTeamMemberAddMutation,
+  useTeamMemberRemoveMutation,
 } = injectedRtkApi;

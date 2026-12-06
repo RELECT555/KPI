@@ -67,6 +67,7 @@ export const appRoutes: RouteObject[] = [
             { path: 'job-titles', lazy: pageRegistry.directoriesJobTitles },
             { path: 'projects', lazy: pageRegistry.directoriesProjects },
           ]),
+          guarded('admin/team', 'teamAdmin', 'team.member.add'),
           guarded('admin/users', 'users', 'team.member.add'),
           { path: 'profile', element: <ProfilePage /> },
           { path: '*', element: <NotFoundPage /> },

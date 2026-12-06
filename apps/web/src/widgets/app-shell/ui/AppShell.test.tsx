@@ -144,7 +144,7 @@ test('metrics, directories and users sit together under «Администрир
   shellWith(['period.read', 'results.read.department', 'metric.manage', 'directory.manage', 'team.member.add']);
   const group = await screen.findByRole('group', { name: 'Администрирование' });
   const hrefs = [...group.querySelectorAll('a')].map((a) => a.getAttribute('href'));
-  expect(hrefs).toEqual(['/admin/metrics', '/admin/directories', '/admin/users']);
+  expect(hrefs).toEqual(['/admin/metrics', '/admin/directories', '/admin/team', '/admin/users']);
   expect(document.querySelector('nav a[href="/metrics"]')).toBeNull();
 });
 

@@ -16,7 +16,8 @@ export type PageKey =
   | 'directoriesScale'
   | 'directoriesJobTitles'
   | 'directoriesProjects'
-  | 'users';
+  | 'users'
+  | 'teamAdmin';
 
 export type PageLoader = () => Promise<{ Component: ComponentType }>;
 
@@ -28,6 +29,7 @@ export const pageRegistry: Partial<Record<PageKey, PageLoader>> = {
   myResult: () => import('@/pages/my-result').then((m) => ({ Component: m.MyResultPage })),
   directories: () => import('@/pages/directories').then((m) => ({ Component: m.DirectoriesPage })),
   users: () => import('@/pages/users').then((m) => ({ Component: m.UsersPage })),
+  teamAdmin: () => import('@/pages/team-admin').then((m) => ({ Component: m.TeamAdminPage })),
   directoriesScale: () => import('@/pages/directories').then((m) => ({ Component: m.ScaleTab })),
   directoriesJobTitles: () => import('@/pages/directories').then((m) => ({ Component: m.JobTitlesTab })),
   directoriesProjects: () => import('@/pages/directories').then((m) => ({ Component: m.ProjectsTab })),

@@ -26,6 +26,12 @@
     "token_rejected": "Azure DevOps did not accept the token. Check its expiry and read access to “Graph”.",
     "rate_limited": "Too many loads in a row. Wait a minute and try again."
   },
+  "azure_person": {
+    "not_found": "This person is not in the Azure DevOps list. Refresh the list."
+  },
+  "team_member": {
+    "in_use": "This person already has reviews, so they cannot be removed from the team."
+  },
   "invite": {
     "invalid": "The invite link is not valid: it has expired, was used or was revoked.",
     "user_active": "This person has already signed in: no invite is needed."
@@ -55,7 +61,8 @@
   "user": {
     "version_conflict": "Somebody else changed this employee.",
     "not_employee": "Only an employee’s job title can be changed.",
-    "reset_confirmation_required": "Changing the job title resets scores. Confirm the reset."
+    "reset_confirmation_required": "Changing the job title resets scores. Confirm the reset.",
+    "manager_exists": "This department already has a manager."
   },
   "job_title": {
     "not_found": "There is no such job title.",
