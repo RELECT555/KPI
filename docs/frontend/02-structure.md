@@ -65,9 +65,9 @@ src/
 │              RootErrorBoundary · store.ts
 ├─ pages/      login  overview  metrics  team  employee-review  self-assessment  my-result
 │              directories  profile  not-found  ui-catalog (dev)  invite  team-admin
-├─ widgets/    app-shell  metric-list  team-table  review-form  result-breakdown  directories-admin
+├─ widgets/    app-shell  metrics-board  metric-editor  team-table  review-form  result-breakdown  directories-admin
 │              team-members  azure-people-picker  job-titles-editor  projects-picker
-├─ features/   auth-login  edit-metric  delete-metric  create-period  publish-period
+├─ features/   auth-login  save-metric  delete-metric  save-criterion  delete-criterion  reorder-criteria  create-period  publish-period
 │              save-self-assessment  submit-self-assessment  score-employee  finish-review  return-review
 │              change-job-title  edit-weights  export-results
 │              accept-invite  manage-invites  add-team-member  manage-job-titles  attach-projects
@@ -100,8 +100,11 @@ src/
 | Срез | Действие | Право | Мутации и теги |
 | --- | --- | --- | --- |
 | `auth-login` | вход, `safeNextPath` | — | `authLogin`; кладёт `kpi_token` |
-| `edit-metric` | создать/изменить метрику с критериями; подтверждение сброса | `metric.manage` | `metrics*` → [01, §5](01-overview.md) |
-| `delete-metric` | удалить с подтверждением | `metric.manage` | `metricsDelete` |
+| `save-metric` | создать/изменить метрику (название, описание, назначение по должностям); подтверждение сброса; конфликт версий — баннер | `metric.manage` | `metricsCreate/Update` → [01, §5](01-overview.md) |
+| `save-criterion` | создать/изменить критерий обоих типов (заданный вес; ручное заполнение со шкалой S/M/L); смена типа — с подтверждением сброса | `metric.manage` | `criteriaCreate/Update` |
+| `delete-criterion` | удалить критерий с подтверждением (и вопросом о сбросе) | `metric.manage` | `criteriaDelete` |
+| `reorder-criteria` | порядок критериев (вверх/вниз), оптимистично в кэше | `metric.manage` | `criteriaReorder` |
+| `delete-metric` | удалить с подтверждением и вопросом о сбросе | `metric.manage` | `metricsDelete` |
 | `create-period` | создать следующий квартал (год+квартал) | `period.create` | `periodsCreate` |
 | `publish-period` | проверка готовности, подтверждение, публикация | `period.publish` | `periodsPublish` |
 | `save-self-assessment` | черновик самооценки (кнопка; хук записи — в `entities/review`) | `review.self.write` | `reviewsSelfSave` |
@@ -123,7 +126,8 @@ src/
 | Срез | Состав |
 | --- | --- |
 | `app-shell` | боковая навигация по правам, верхняя панель (хлебные крошки, меню профиля), контейнер страницы |
-| `metric-list` | аккордеон метрик, полоса распределения весов, строка критерия |
+| `metrics-board` | список метрик с критериями, полоса распределения заданных весов (`metricsSummary`), состояния экрана |
+| `metric-editor` | панель-оверлей `?metric=<id>\|new` (`Sheet` справа): поля метрики, список критериев, удаление |
 | `team-table` | таблица/карточки команды, фильтры статуса, панель «причина, почему нельзя опубликовать» |
 | `manager-review-form` | оценка сотрудника руководителем: самооценка рядом с баллами 0–100, комментарий, **предпросмотр** процента через `@kpi/scoring`, сохранить/завершить/вернуть, баннер конфликта версий. Отдельно от `review-form` (самооценка сотрудника): у руководителя свой DTO с баллами, у сотрудника их нет (INV-3). `@kpi/scoring` импортируется и отсюда |
 | `review-form` | форма **самооценки сотрудника** по метрикам обоих типов критериев: балл 0–100 по заданному критерию, позиции ручного (название или проект из справочника, размер S/M/L, балл), комментарий; черновик живёт в `useDraft`, а не в кэше; **предпросмотр «Итог по вашей самооценке»** через `@kpi/scoring`, помечен «предварительно»; вместо баллов руководителя — «после публикации»; блокировка по статусу и `periodStatus` из ответа; баннеры возврата и конфликта версий |
