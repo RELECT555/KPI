@@ -263,7 +263,11 @@ const config: ConfigFile = {
     './src/shared/api/generated/departments.ts': { filterEndpoints: [/^departments/], exportName: 'departmentsApi' },
     './src/shared/api/generated/directories.ts': { filterEndpoints: [/^(projects|jobTitles|weightScale)/], exportName: 'directoriesApi' },
     './src/shared/api/generated/metrics.ts':     { filterEndpoints: [/^(metrics|criteria)/], exportName: 'metricsApi' },
-    './src/shared/api/generated/periods.ts':     { filterEndpoints: [/^periods/], exportName: 'periodsApi' },
+    './src/shared/api/generated/periods.ts':     {
+      // до перевода публикации на сгенерированный клиент эти два — вручную (entities/readiness, entities/period/api/publish)
+      filterEndpoints: [/^periods(?!Readiness|Publish)/],
+      exportName: 'periodsApi',
+    },
     './src/shared/api/generated/reviews.ts':     { filterEndpoints: [/^reviews/], exportName: 'reviewsApi' },
     './src/shared/api/generated/results.ts':     {
       // выгрузка CSV — бинарный ответ, пишется вручную в entities/result/api
@@ -274,6 +278,10 @@ const config: ConfigFile = {
 };
 module.exports = config;
 ```
+
+Записи `invites`, `azure`, `results` и `teamMember` из блока выше в `openapi-config.cts` появляются вместе со своими
+модулями api (на 2026-12-07 в файле только `auth`, `users`, `access`, `departments`, `directories`, `metrics`, `periods`,
+`reviews`; `users` пока `/^users/`). `generated/coverage.test.ts` ещё не написан.
 
 `health*` в клиент не попадает. Операции справочников (`projects*`, `jobTitles*`, `weightScale*`) лежат в одном файле
 `directories.ts`; разрастутся — разнести тем же приёмом. Список команды отдаёт `reviewsList` (ресурса `team*` нет). Перечень операций и права — в

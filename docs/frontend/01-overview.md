@@ -72,6 +72,21 @@ shared/    api, ui, lib, i18n, config, types — без предметных з�
 - Один модуль API — один `entities/*/api`; `filterEndpoints` каждого нового ресурса добавляется в том же PR.
 - `POST`, который читает, генератор превращает в mutation: исправляется `endpointOverrides` (`type: 'query'`).
 - Мультипарт и бинарные ответы (CSV-выгрузка) пишутся вручную в `entities/*/api`.
+- **Аргументы хуков — форма генератора.** Путь и запрос плоско, тело — отдельным полем `<тип>BodyInput`:
+  `update({ id, metricUpdateBodyInput: { version, … } })`. Чтение с одними необязательными параметрами принимает `{}`,
+  а не `undefined` (`useJobTitlesListQuery({})`). Ответ DTO бэка — истина: типы срезов (`entities/*/model/types.ts`)
+  собираются из `shared/api/generated/*`, а не пишутся рядом.
+- **`Idempotency-Key`** создающего `POST` — аргумент `'idempotency-key': newIdempotencyKey()` (`shared/api/idempotency`),
+  новый на каждое действие. Тот же ключ с другим телом отвечает `idempotency.mismatch`, поэтому повтор после
+  подтверждения сброса идёт с новым ключом.
+- **`confirmReset`**: в теле у `PATCH` и создающих `POST`; в query строкой `'true'` — у `DELETE` и у
+  `PUT /users/:id/job-title`.
+- **Теги берутся из ответа.** Мутация, чей ответ несёт `periodId` или `metricId` (оценки, критерии), строит
+  `invalidatesTags` по результату — вызывающий называет только id строки. Ответ без тела (`criteriaDelete`, 204) и ответ
+  другого ресурса (`usersJobTitleSet` отдаёт пользователя) сбрасывают тип целиком.
+- **Переходный остаток.** Ручной эндпоинт, пока его не заменил сгенерированный, лежит в `entities/*/api` с пометкой
+  `DEFERRED` и исключён из `filterEndpoints` (иначе два определения одного имени). Сейчас это `periodsReadiness`,
+  `periodsPublish`, `resultsMe`, `resultsExport`: их переводит задача публикации итогов.
 
 ### Теги
 
