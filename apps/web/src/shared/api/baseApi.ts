@@ -30,6 +30,7 @@ export const baseApi = createApi({
     'Review',
     'Results',
     'Readiness',
+    'AzurePeople',
   ],
   endpoints: () => ({}),
 });

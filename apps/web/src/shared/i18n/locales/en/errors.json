@@ -19,6 +19,13 @@
   "access": {
     "forbidden": "You do not have access to this action."
   },
+  "azure": {
+    "not_configured": "Azure DevOps is not connected: the organization address is not set. Ask the server administrator.",
+    "unavailable": "Azure DevOps is unavailable or returned an empty list. Try again later.",
+    "organization_not_found": "There is no such organization in Azure DevOps. Check the name.",
+    "token_rejected": "Azure DevOps did not accept the token. Check its expiry and read access to “Graph”.",
+    "rate_limited": "Too many loads in a row. Wait a minute and try again."
+  },
   "invite": {
     "invalid": "The invite link is not valid: it has expired, was used or was revoked.",
     "user_active": "This person has already signed in: no invite is needed."

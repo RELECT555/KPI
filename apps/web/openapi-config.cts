@@ -37,8 +37,10 @@ const config: ConfigFile = {
     './src/shared/api/generated/reviews.ts': { filterEndpoints: [/^reviews/], exportName: 'reviewsApi' },
     // `resultsExport` answers text/csv, which the generator cannot type: it is hand-written in entities/result/api.
     './src/shared/api/generated/results.ts': { filterEndpoints: [/^results(?!Export)/], exportName: 'resultsApi' },
+    // Only the people of the directory: the projects of Azure DevOps come with `directories`.
+    './src/shared/api/generated/azure.ts': { filterEndpoints: [/^azurePeople/], exportName: 'azureApi' },
     './src/shared/api/generated/invites.ts': { filterEndpoints: [/^invites/], exportName: 'invitesApi' },
-    // Added with their api modules: azure, teamMember
+    // Added with their api modules: teamMember
     // (docs/frontend/02-structure.md §5).
   },
 };

@@ -1,0 +1,37 @@
+{
+  "page": {
+    "title": "Users",
+    "description": "People from Azure DevOps saved here. The list is refreshed on demand, with your own access token."
+  },
+  "sync": {
+    "action": "Load from Azure",
+    "title": "Load people from Azure DevOps",
+    "description": "The app reads the people of the organization and saves them. The token is used once.",
+    "organization_label": "Azure DevOps organization",
+    "organization_hint": "The name or the address of the organization, e.g. dev.azure.com/name.",
+    "organization_invalid": "Could not recognize the organization. Enter its name or an address like dev.azure.com/name.",
+    "pat_label": "Personal access token (PAT)",
+    "pat_hint": "It needs read access to “Graph”. The token is stored neither on the server nor in the browser.",
+    "pat_invalid": "Paste the token, no longer than {{max}} characters.",
+    "submit": "Load",
+    "loading": "Loading…",
+    "cancel": "Cancel",
+    "done": "People loaded: {{count}}",
+    "avatars": "New avatars: {{count}}"
+  },
+  "list": {
+    "label": "People from Azure DevOps",
+    "columns": {
+      "name": "Name",
+      "email": "E-mail"
+    },
+    "search_label": "Search by name or e-mail",
+    "more": "Show more",
+    "retry": "Retry",
+    "load_failed": "Could not load the list",
+    "empty_title": "Nobody here yet",
+    "empty_description": "Press “Load from Azure” and paste your token: people will appear here.",
+    "nothing_found_title": "Nobody found",
+    "nothing_found_description": "Try another name or part of the e-mail."
+  }
+}
