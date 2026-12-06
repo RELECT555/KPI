@@ -14,6 +14,12 @@ import {
   registerDirectoryRoutes,
 } from '../../modules/directories/directories-module.js';
 import {
+  buildMetricsModule,
+  DrizzleCriterionRepository,
+  DrizzleMetricRepository,
+  registerMetricRoutes,
+} from '../../modules/metrics/metrics-module.js';
+import {
   buildCurrentPeriodReader,
   buildPeriodsModule,
   DrizzlePeriodRepository,
@@ -86,6 +92,8 @@ export async function buildContainer(): Promise<Container> {
   const projectRepo = new DrizzleProjectRepository();
   const weightScaleRepo = new DrizzleWeightScaleRepository();
   const periodRepo = new DrizzlePeriodRepository();
+  const metricRepo = new DrizzleMetricRepository();
+  const criterionRepo = new DrizzleCriterionRepository();
   const employeeReader = new DrizzleDepartmentEmployees();
 
   // --- 3. sign-in -------------------------------------------------------------
@@ -145,6 +153,22 @@ export async function buildContainer(): Promise<Container> {
     clock,
     ids,
   });
+  const metrics = buildMetricsModule({
+    metrics: metricRepo,
+    criteria: criterionRepo,
+    jobTitles: jobTitleRepo,
+    projects: projectRepo,
+    weightScales: weightScaleRepo,
+    periodGate: periods.gate,
+    // DEFERRED: `reviews` registers here in phase 6 (reset of answers, INV-8).
+    listeners: [],
+    checker,
+    recorder: activity.recorder,
+    idempotency,
+    runInTx,
+    clock,
+    ids,
+  });
   const departments = buildDepartmentsModule({
     departments: departmentRepo,
     checker,
@@ -167,6 +191,7 @@ export async function buildContainer(): Promise<Container> {
       registerDepartmentRoutes(app, { authenticate, resolveViewer, ...departments });
       registerDirectoryRoutes(app, { authenticate, resolveViewer, ...directories });
       registerPeriodRoutes(app, { authenticate, resolveViewer, ...periods });
+      registerMetricRoutes(app, { authenticate, resolveViewer, ...metrics });
     },
     close: async () => {},
   };

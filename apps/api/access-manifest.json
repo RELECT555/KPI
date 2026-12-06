@@ -15,6 +15,13 @@
       }
     },
     {
+      "key": "metric.manage",
+      "name": {
+        "ru": "Вести метрики и критерии",
+        "en": "Manage metrics and criteria"
+      }
+    },
+    {
       "key": "period.create",
       "name": {
         "ru": "Создавать кварталы",

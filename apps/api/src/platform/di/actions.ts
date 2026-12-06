@@ -5,7 +5,8 @@
 // script and its test need no database configuration.
 import { departmentsActions } from '../../modules/departments/application/extensions/actions.js';
 import { directoriesActions } from '../../modules/directories/application/extensions/actions.js';
+import { metricsActions } from '../../modules/metrics/application/extensions/actions.js';
 import { periodsActions } from '../../modules/periods/application/extensions/actions.js';
 import type { ActionDeclaration } from '../extensions/index.js';
 
-export const actionDeclarations: readonly ActionDeclaration[] = [...departmentsActions, ...directoriesActions, ...periodsActions];
+export const actionDeclarations: readonly ActionDeclaration[] = [...departmentsActions, ...directoriesActions, ...periodsActions, ...metricsActions];
