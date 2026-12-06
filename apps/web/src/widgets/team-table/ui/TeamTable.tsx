@@ -12,6 +12,7 @@ import {
   type TeamFilters as Filters,
   type TeamMember,
 } from '@/entities/team-member';
+import { useResultsTeamQuery } from '@/entities/result';
 import { formatPercent } from '@/shared/lib/format';
 import { isNotFoundError } from '@/shared/lib/not-found';
 import { Avatar, AvatarFallback, Button, Skeleton, StateMessage } from '@/shared/ui';
@@ -19,6 +20,8 @@ import { TeamFilters } from './TeamFilters';
 
 interface Props {
   periodId: string;
+  /** A published quarter shows the percent of its snapshot (`resultsTeam`), not the live one of the list. */
+  published?: boolean;
 }
 
 /**
@@ -26,12 +29,17 @@ interface Props {
  * Filters live in search params (`status`, `q`, `jobTitle`); the `period` param is kept so a row opens the same quarter.
  * Below 768 px the grid collapses into cards: the same markup, no second list.
  */
-export function TeamTable({ periodId }: Props) {
+export function TeamTable({ periodId, published = false }: Props) {
   const { t, i18n } = useTranslation('team');
   const [params, setParams] = useSearchParams();
   const query = useReviewsListQuery({ periodId });
   // The whole team of a quarter is one list, no paging (docs/backend/04-contracts.md §1).
   const members = query.data;
+  const snapshot = useResultsTeamQuery({ periodId }, { skip: !published });
+  const snapshotPercent = useMemo(
+    () => new Map(snapshot.data?.members.map((m) => [m.employeeId, m.percent])),
+    [snapshot.data],
+  );
 
   const filters: Filters = {
     status: parseStatus(params.get('status')),
@@ -131,7 +139,12 @@ export function TeamTable({ periodId }: Props) {
           <ul className="divide-y rounded-xl border bg-background" aria-label={t('list_label')}>
             {rows.map((member) => (
               <li key={member.employeeId}>
-                <MemberRow member={member} to={`/team/${member.employeeId}${suffix}`} language={i18n.language} />
+                <MemberRow
+                  member={member}
+                  percent={snapshotPercent.has(member.employeeId) ? (snapshotPercent.get(member.employeeId) ?? null) : member.percent}
+                  to={`/team/${member.employeeId}${suffix}`}
+                  language={i18n.language}
+                />
               </li>
             ))}
           </ul>
@@ -141,7 +154,7 @@ export function TeamTable({ periodId }: Props) {
   );
 }
 
-function MemberRow({ member, to, language }: { member: TeamMember; to: string; language: string }) {
+function MemberRow({ member, percent, to, language }: { member: TeamMember; percent: number | null; to: string; language: string }) {
   const { t } = useTranslation('team');
   const share = member.total === 0 ? 0 : Math.round((member.scored / member.total) * 100);
   return (
@@ -176,7 +189,7 @@ function MemberRow({ member, to, language }: { member: TeamMember; to: string; l
       </span>
       <span className="text-sm font-medium tabular-nums md:text-right">
         <span className="text-xs font-normal text-muted-foreground md:hidden">{t('columns.bonus')}: </span>
-        {member.percent === null ? '—' : formatPercent(member.percent, language)}
+        {percent === null ? '—' : formatPercent(percent, language)}
       </span>
     </Link>
   );

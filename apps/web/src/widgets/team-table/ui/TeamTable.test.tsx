@@ -130,3 +130,30 @@ test('an empty quarter, a failing server and a foreign quarter are three differe
   mount('/team');
   expect(await screen.findByText('Квартал не найден')).toBeInTheDocument();
 });
+
+test('a published quarter shows the percent of the snapshot, not the live one of the list', async () => {
+  stubApi({
+    'GET /periods/p1/reviews': { body: TEAM },
+    'GET /periods/p1/results': {
+      body: {
+        periodId: 'p1',
+        status: 'published',
+        formulaVersion: 'weighted-v1',
+        publishedAt: '2026-10-02T09:30:00.000Z',
+        members: [
+          { reviewId: 'r1', employeeId: 'e1', displayName: 'Алексей Громов', jobTitle: { id: 'dev', name: 'Разработчик' }, status: 'reviewed', percent: 70.1 },
+        ],
+      },
+    },
+  });
+  renderApp(
+    <MemoryRouter initialEntries={['/team']}>
+      <TeamTable periodId="p1" published />
+    </MemoryRouter>,
+  );
+
+  expect(await screen.findByText('70,1%')).toBeInTheDocument();
+  expect(screen.queryByText('76,7%')).not.toBeInTheDocument();
+  // Someone absent from the snapshot keeps the list's figure.
+  expect(screen.getByText('84,2%')).toBeInTheDocument();
+});

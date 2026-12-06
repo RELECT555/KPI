@@ -106,7 +106,7 @@ export function TeamPage() {
         ) : (
           <ReadinessPanel periodId={period.id} />
         )}
-        <TeamTable periodId={period.id} />
+        <TeamTable periodId={period.id} published={published} />
       </div>
     );
   }
