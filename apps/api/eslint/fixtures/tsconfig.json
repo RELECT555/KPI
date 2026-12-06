@@ -1,0 +1,15 @@
+{
+  "//": "Mirrors the paths of apps/api/tsconfig.json so alias imports resolve as in src/.",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true,
+    "paths": {
+      "@shared/*": ["./src/shared/*"],
+      "@platform/*": ["./src/platform/*"],
+      "@modules/*": ["./src/modules/*"]
+    }
+  },
+  "include": ["src/**/*"]
+}
