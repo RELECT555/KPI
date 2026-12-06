@@ -1,0 +1,80 @@
+{
+  "loading": "Loading the review",
+  "back": "Back to the team",
+  "not_found": {
+    "title": "Employee not found",
+    "description": "There is no such employee in this quarter, or you do not have access to them."
+  },
+  "error": {
+    "title": "Could not load the review",
+    "description": "The server did not answer. Try again.",
+    "retry": "Retry"
+  },
+  "banner": {
+    "published": "The period is published: the review is read-only.",
+    "waiting": "The employee has not submitted the self-assessment yet. Scores for the positions they fill in themselves can be set after they submit.",
+    "returned": "Sent back for rework:"
+  },
+  "conflict": {
+    "title": "Somebody else changed this review",
+    "description": "We refreshed the data and kept your input in the form. Apply your scores on top, or accept the other values.",
+    "keep_mine": "Save my scores",
+    "accept_theirs": "Accept theirs"
+  },
+  "empty": {
+    "title": "No metrics are assigned to this employee",
+    "description": "Assign metrics to their job title on the metrics page: positions to score will appear here."
+  },
+  "comment": {
+    "self": "Employee's comment",
+    "manager": "Your comment"
+  },
+  "score": {
+    "label": "Manager's score: {{title}}",
+    "self": "Self-assessment",
+    "manager": "Your score",
+    "weight": "weight {{weight}}",
+    "weight_head": "Weight",
+    "size": "size {{size}}",
+    "none": "none"
+  },
+  "summary": {
+    "progress": "Scored {{done}} of {{total}}",
+    "bonus": "Bonus estimate",
+    "preliminary": "preliminary",
+    "missing": "Scores missing: {{missing}}. Fill them in to finish the review.",
+    "invalid": "A score is a number from 0 to 100. Fix the highlighted fields."
+  },
+  "actions": {
+    "save": "Save changes",
+    "save_draft": "Save draft",
+    "finish": "Finish review"
+  },
+  "toast": {
+    "saved": "Scores saved",
+    "finished": "Review finished",
+    "returned": "Review sent back for rework"
+  },
+  "return": {
+    "action": "Send back for rework",
+    "title": "Send back for rework",
+    "description": "The manager's scores and comment will be cleared; the employee's answers stay. The employee will see the reason.",
+    "reason_label": "Reason",
+    "reason_required": "Write a reason: the employee will see it.",
+    "reason_too_long": "No longer than {{max}} characters.",
+    "cancel": "Cancel",
+    "confirm": "Send back"
+  },
+  "jobTitle": {
+    "action": "Change job title",
+    "title": "Change job title",
+    "description": "The job title decides which metrics the employee is scored on.",
+    "load_failed": "Could not load job titles. Close the window and try again.",
+    "warning": "This quarter's scores of the employee will be reset and the review goes back to “Awaiting self-assessment”. Comments stay.",
+    "cancel": "Cancel",
+    "confirm": "Change and reset scores",
+    "changed": "Job title changed, scores reset",
+    "conflict": "Somebody else changed this employee. We refreshed the data: check it and change the job title again.",
+    "dismiss": "Dismiss"
+  }
+}

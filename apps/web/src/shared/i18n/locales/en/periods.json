@@ -1,0 +1,46 @@
+{
+  "status": {
+    "active": "Review in progress",
+    "published": "Results published"
+  },
+  "create": {
+    "title": "Create quarter",
+    "description": "Choose a year and a quarter. The server works out the title, dates and deadline; current employees join the quarter.",
+    "year": "Year",
+    "year_invalid": "Enter a year from 2000 to 2100.",
+    "quarter": "Quarter",
+    "quarter_short": "Q{{n}}",
+    "cancel": "Cancel",
+    "submit": "Create quarter",
+    "created": "Quarter {{title}} created"
+  },
+  "publish": {
+    "action": "Publish",
+    "published": "Results of {{title}} published",
+    "confirm_title": "Publish the results of {{title}}?",
+    "confirm_description": "Scores, metrics and job titles will be frozen and employees will see their result. Publishing cannot be undone.",
+    "cancel": "Cancel",
+    "confirm": "Publish results"
+  },
+  "export": {
+    "action": "Export CSV"
+  },
+  "readiness": {
+    "title": "Readiness to publish",
+    "error": "Could not check readiness to publish.",
+    "retry": "Retry",
+    "ready_title": "Ready to publish",
+    "ready_hint": "All reviews are finished and every score is filled in.",
+    "not_ready_title": "Cannot publish yet",
+    "unknown": "Check the metrics and the employees' reviews.",
+    "open_review": "Open the review",
+    "open_metrics": "Go to metrics",
+    "no_employees": "The department has no employees. Add people and create the quarter again.",
+    "no_metrics": "Create at least one metric.",
+    "metric_title_empty": "A metric or criterion has no title. Fill it in.",
+    "weights_sum": "Criteria weights must add up to 100%, now {{sum}}%. Adjust the weights.",
+    "employee_without_metrics": "An employee has no metrics assigned. Assign a metric to their job title.",
+    "review_not_reviewed": "Finish the review of {{employee}}.",
+    "scores_incomplete": "Fill in all scores of {{employee}}."
+  }
+}

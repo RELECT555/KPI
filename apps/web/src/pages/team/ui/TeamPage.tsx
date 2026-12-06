@@ -1,0 +1,122 @@
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { CalendarPlus, SearchX } from 'lucide-react';
+import { Can, useAccessMe, useCan } from '@/entities/permission';
+import { usePeriodsCurrentQuery, useSelectedPeriod } from '@/entities/period';
+import { CreatePeriodDialog } from '@/features/create-period';
+import { ExportResultsButton } from '@/features/export-results';
+import { ReadinessPanel, TeamHeader, TeamTable } from '@/widgets/team-table';
+import { isNotFoundError } from '@/shared/lib/not-found';
+import { Button, Skeleton, StateMessage } from '@/shared/ui';
+
+/**
+ * `/team`: the team of a quarter with statuses, progress and the publication panel. A thin composition:
+ * `?period=` picks a past quarter (read-only), `?create=period` is a one-shot intent that opens the create dialog.
+ */
+export function TeamPage() {
+  const { t } = useTranslation('team');
+  const [params, setParams] = useSearchParams();
+  const periodParam = params.get('period');
+  const selected = useSelectedPeriod(periodParam);
+  const current = usePeriodsCurrentQuery();
+  const access = useAccessMe();
+  const canCreate = useCan('period.create');
+  const [createOpen, setCreateOpen] = useState(false);
+
+  // The intent is consumed once, after the answer about access is known: asking early would drop it.
+  const wantsCreate = params.get('create') === 'period';
+  useEffect(() => {
+    if (!wantsCreate || !access.data) return;
+    if (canCreate) setCreateOpen(true);
+    setParams(
+      (prev) => {
+        const out = new URLSearchParams(prev);
+        out.delete('create');
+        return out;
+      },
+      { replace: true },
+    );
+  }, [wantsCreate, access.data, canCreate, setParams]);
+
+  const period = selected.data;
+  // A new quarter can be created only when none is active: the current one is then the last published (or there is none).
+  const noActive = current.isSuccess ? current.data.status === 'published' : current.isError && isNotFoundError(current.error);
+
+  const createButton = (
+    <Can action="period.create">
+      <Button onClick={() => setCreateOpen(true)}>
+        <CalendarPlus aria-hidden />
+        {t('actions.create_period')}
+      </Button>
+    </Can>
+  );
+
+  let body;
+  if (selected.isLoading) {
+    body = (
+      <div role="status" aria-label={t('loading')} className="flex flex-col gap-4">
+        <Skeleton className="h-9 w-48" />
+        <Skeleton className="h-5 w-72" />
+        <Skeleton className="h-16" />
+        <Skeleton className="h-16" />
+      </div>
+    );
+  } else if (!period) {
+    body = isNotFoundError(selected.error) ? (
+      periodParam ? (
+        <StateMessage icon={<SearchX />} title={t('not_found.title')} description={t('not_found.description')} />
+      ) : (
+        <StateMessage
+          icon={<CalendarPlus />}
+          title={t('no_periods.title')}
+          description={t('no_periods.description')}
+          action={createButton}
+        />
+      )
+    ) : (
+      <StateMessage
+        role="alert"
+        title={t('error.title')}
+        description={t('error.description')}
+        action={
+          <Button variant="outline" onClick={() => void selected.refetch()}>
+            {t('error.retry')}
+          </Button>
+        }
+      />
+    );
+  } else {
+    const published = period.status === 'published';
+    body = (
+      <div className="flex flex-col gap-6">
+        <TeamHeader
+          period={period}
+          actions={
+            <>
+              {published ? <ExportResultsButton periodId={period.id} fileName={`kpi-${period.title}`} /> : null}
+              {published && noActive ? createButton : null}
+            </>
+          }
+        />
+        {published ? (
+          <p role="status" className="rounded-lg bg-surface-hover p-3 text-sm">
+            {t('banner.published')}
+          </p>
+        ) : (
+          <ReadinessPanel periodId={period.id} />
+        )}
+        <TeamTable periodId={period.id} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6 pt-4">
+      {body}
+      <Can action="period.create">
+        <CreatePeriodDialog open={createOpen} onOpenChange={setCreateOpen} />
+      </Can>
+    </div>
+  );
+}

@@ -1,0 +1,183 @@
+import { useCallback, useMemo } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { SearchX, Users } from 'lucide-react';
+import {
+  filterMembers,
+  initialsOf,
+  jobTitlesOf,
+  MemberStatusBadge,
+  parseStatus,
+  useReviewsListQuery,
+  type TeamFilters as Filters,
+  type TeamMember,
+} from '@/entities/team-member';
+import { formatPercent } from '@/shared/lib/format';
+import { isNotFoundError } from '@/shared/lib/not-found';
+import { Avatar, AvatarFallback, Button, Skeleton, StateMessage } from '@/shared/ui';
+import { TeamFilters } from './TeamFilters';
+
+interface Props {
+  periodId: string;
+}
+
+/**
+ * The team of a quarter: one row per employee with status, progress and the preliminary percent.
+ * Filters live in search params (`status`, `q`, `jobTitle`); the `period` param is kept so a row opens the same quarter.
+ * Below 768 px the grid collapses into cards: the same markup, no second list.
+ */
+export function TeamTable({ periodId }: Props) {
+  const { t, i18n } = useTranslation('team');
+  const [params, setParams] = useSearchParams();
+  const query = useReviewsListQuery(periodId);
+  // The whole team of a quarter is one list, no paging (docs/backend/04-contracts.md §1).
+  const members = query.data;
+
+  const filters: Filters = {
+    status: parseStatus(params.get('status')),
+    q: params.get('q') ?? '',
+    jobTitle: params.get('jobTitle') ?? '',
+  };
+
+  const change = useCallback(
+    (next: Partial<Filters>) => {
+      setParams(
+        (prev) => {
+          const out = new URLSearchParams(prev);
+          const merged = {
+            status: parseStatus(prev.get('status')),
+            q: prev.get('q') ?? '',
+            jobTitle: prev.get('jobTitle') ?? '',
+            ...next,
+          };
+          // Defaults stay out of the URL: a clean link is the unfiltered list.
+          const put = (key: string, value: string, empty: string) => (value === empty ? out.delete(key) : out.set(key, value));
+          put('status', merged.status, 'all');
+          put('q', merged.q, '');
+          put('jobTitle', merged.jobTitle, '');
+          return out;
+        },
+        { replace: true },
+      );
+    },
+    [setParams],
+  );
+
+  const rows = members ? filterMembers(members, filters) : [];
+  const jobTitles = useMemo(() => (members ? jobTitlesOf(members) : []), [members]);
+
+  if (query.isLoading) {
+    return (
+      <div className="flex flex-col gap-3" role="status" aria-label={t('loading')}>
+        <Skeleton className="h-9 w-2/3" />
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-16" />
+        ))}
+      </div>
+    );
+  }
+
+  if (!members) {
+    return isNotFoundError(query.error) ? (
+      <StateMessage icon={<SearchX />} title={t('not_found.title')} description={t('not_found.description')} />
+    ) : (
+      <StateMessage
+        role="alert"
+        title={t('error.title')}
+        description={t('error.description')}
+        action={
+          <Button variant="outline" onClick={() => void query.refetch()}>
+            {t('error.retry')}
+          </Button>
+        }
+      />
+    );
+  }
+
+  if (members.length === 0) {
+    return <StateMessage icon={<Users />} title={t('empty.title')} description={t('empty.description')} />;
+  }
+
+  const historical = params.get('period');
+  const suffix = historical ? `?period=${encodeURIComponent(historical)}` : '';
+
+  return (
+    <div className="flex flex-col gap-4">
+      <TeamFilters members={members} filters={filters} jobTitles={jobTitles} onChange={change} />
+
+      {rows.length === 0 ? (
+        <StateMessage
+          icon={<SearchX />}
+          title={t('no_match.title')}
+          description={t('no_match.description')}
+          action={
+            <Button variant="outline" onClick={() => change({ status: 'all', q: '', jobTitle: '' })}>
+              {t('no_match.reset')}
+            </Button>
+          }
+        />
+      ) : (
+        <div>
+          <div
+            aria-hidden
+            className="hidden gap-4 px-4 pb-2 text-xs font-medium text-muted-foreground md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_9rem_8rem_5rem]"
+          >
+            <span>{t('columns.employee')}</span>
+            <span>{t('columns.job_title')}</span>
+            <span>{t('columns.status')}</span>
+            <span>{t('columns.progress')}</span>
+            <span className="text-right">{t('columns.bonus')}</span>
+          </div>
+          <ul className="divide-y rounded-xl border bg-background" aria-label={t('list_label')}>
+            {rows.map((member) => (
+              <li key={member.employeeId}>
+                <MemberRow member={member} to={`/team/${member.employeeId}${suffix}`} language={i18n.language} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MemberRow({ member, to, language }: { member: TeamMember; to: string; language: string }) {
+  const { t } = useTranslation('team');
+  const share = member.total === 0 ? 0 : Math.round((member.scored / member.total) * 100);
+  return (
+    <Link
+      to={to}
+      className="grid gap-x-4 gap-y-2 p-4 outline-none transition-colors duration-(--motion-fast) first:rounded-t-xl last:rounded-b-xl hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_9rem_8rem_5rem] md:items-center"
+    >
+      <span className="flex min-w-0 items-center gap-3">
+        <Avatar>
+          <AvatarFallback>{initialsOf(member.displayName)}</AvatarFallback>
+        </Avatar>
+        <span className="truncate text-sm font-medium">{member.displayName}</span>
+      </span>
+      <span className="truncate text-sm text-muted-foreground">{member.jobTitle.name}</span>
+      <span>
+        <MemberStatusBadge status={member.status} returned={member.returned} />
+      </span>
+      <span className="flex flex-col gap-1">
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {t('row.scored', { done: member.scored, total: member.total })}
+        </span>
+        <span
+          role="progressbar"
+          aria-label={t('row.progress_label', { name: member.displayName })}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={share}
+          className="h-1 overflow-hidden rounded-full bg-border"
+        >
+          <span className="block h-full origin-left bg-primary" style={{ transform: `scaleX(${share / 100})` }} />
+        </span>
+      </span>
+      <span className="text-sm font-medium tabular-nums md:text-right">
+        <span className="text-xs font-normal text-muted-foreground md:hidden">{t('columns.bonus')}: </span>
+        {member.percent === null ? '—' : formatPercent(member.percent, language)}
+      </span>
+    </Link>
+  );
+}

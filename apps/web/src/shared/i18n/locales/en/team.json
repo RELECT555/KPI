@@ -1,0 +1,72 @@
+{
+  "title": "Team",
+  "loading": "Loading the team",
+  "list_label": "Employees of the quarter",
+  "actions": {
+    "create_period": "Create quarter"
+  },
+  "filters": {
+    "status": "Review status",
+    "all": "All",
+    "draft": "Awaiting self-assessment",
+    "submitted": "In review",
+    "reviewed": "Reviewed",
+    "search": "Search by name",
+    "search_placeholder": "Find an employee",
+    "all_job_titles": "All job titles"
+  },
+  "columns": {
+    "employee": "Employee",
+    "job_title": "Job title",
+    "status": "Status",
+    "progress": "Scores",
+    "bonus": "Bonus"
+  },
+  "row": {
+    "scored": "Scored {{done}} of {{total}}",
+    "progress_label": "Scored by the manager: {{name}}"
+  },
+  "status": {
+    "draft": "Awaiting self-assessment",
+    "returned": "Sent back",
+    "submitted": "In review",
+    "reviewed": "Reviewed"
+  },
+  "period": {
+    "choose": "Choose quarter",
+    "deadline": "due {{date}}",
+    "status": {
+      "active": "Review in progress",
+      "published": "Results published"
+    }
+  },
+  "progress": {
+    "label": "Share of reviewed assessments",
+    "reviewed": "Reviewed {{done}} of {{total}}"
+  },
+  "banner": {
+    "published": "This quarter is published: assessments are read-only. You can export the results as CSV."
+  },
+  "empty": {
+    "title": "There are no employees in this quarter",
+    "description": "A quarter's roster is fixed when it is created. Add people to the team: they join the next quarter."
+  },
+  "no_match": {
+    "title": "Nobody found",
+    "description": "Change the search or clear the filters.",
+    "reset": "Clear filters"
+  },
+  "no_periods": {
+    "title": "No quarters yet",
+    "description": "Create the first quarter: current employees join it and the review can start."
+  },
+  "not_found": {
+    "title": "Quarter not found",
+    "description": "There is no such quarter, or you do not have access to it."
+  },
+  "error": {
+    "title": "Could not load the team",
+    "description": "The server did not answer. Try again.",
+    "retry": "Retry"
+  }
+}
