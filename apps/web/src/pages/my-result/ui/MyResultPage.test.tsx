@@ -40,7 +40,7 @@ const published: PublishedResult = {
 
 const stub = (extra: Stub): Stub => ({
   'GET /periods/current': { body: period('p4', 'Q4 2026', 'active') },
-  'GET /periods': { body: { items: [period('p4', 'Q4 2026', 'active'), period('p3', 'Q3 2026', 'published')], nextCursor: null } },
+  'GET /periods': { body: [period('p4', 'Q4 2026', 'active'), period('p3', 'Q3 2026', 'published')] },
   'GET /periods/p3': { body: period('p3', 'Q3 2026', 'published') },
   ...extra,
 });
@@ -110,7 +110,7 @@ test('the quarter picker switches to a past quarter through ?period=', async () 
 
 test('no quarters, not a participant and a failing server are three different states', async () => {
   await useRussian();
-  stubApi({ 'GET /periods/current': { status: 404, body: { error: 'NotFound', code: 'period.not_found', message: 'x', meta: {} } }, 'GET /periods': { body: { items: [], nextCursor: null } } });
+  stubApi({ 'GET /periods/current': { status: 404, body: { error: 'NotFound', code: 'period.not_found', message: 'x', meta: {} } }, 'GET /periods': { body: [] } });
   renderAt('/result');
   expect(await screen.findByText('Кварталов пока нет')).toBeInTheDocument();
   cleanup();

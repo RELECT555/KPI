@@ -4,6 +4,7 @@ import type { Period } from '../model/types';
 
 const period = (year: number, quarter: 1 | 2 | 3 | 4): Period => ({
   id: `${year}-${quarter}`,
+  departmentId: 'd1',
   year,
   quarter,
   title: `Q${quarter} ${year}`,

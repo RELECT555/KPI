@@ -38,8 +38,8 @@ export function MyResultPage() {
             </p>
           ) : null}
         </div>
-        {periods.data && periods.data.items.length > 1 ? (
-          <PeriodPicker periods={periods.data.items} value={requested ?? ''} currentId={period.data?.id} onChange={choose} />
+        {periods.data && periods.data.length > 1 ? (
+          <PeriodPicker periods={periods.data} value={requested ?? ''} currentId={period.data?.id} onChange={choose} />
         ) : null}
       </header>
 

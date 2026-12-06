@@ -36,7 +36,7 @@ export function TeamHeader({ period, actions }: Props) {
   const reviewed = team.data?.filter((m) => m.status === 'reviewed').length ?? 0;
   const total = team.data?.length ?? 0;
   const share = total === 0 ? 0 : Math.round((reviewed / total) * 100);
-  const choices = periods.data?.items ?? [];
+  const choices = periods.data ?? [];
 
   const choose = (id: string) =>
     setParams(

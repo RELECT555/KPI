@@ -16,6 +16,7 @@ import type { MockHandlers } from '../types';
 
 const toDto = (p: MockPeriod) => ({
   id: p.id,
+  departmentId: p.departmentId,
   year: p.year,
   quarter: p.quarter,
   title: p.title,
@@ -32,7 +33,7 @@ const ofDepartment = (departmentId: string | null) => periods.filter((p) => p.de
 const periodNotFound = () => notFound('period.not_found');
 
 export const handlers: MockHandlers = {
-  'GET /periods': withViewer((viewer) => ok({ items: ofDepartment(viewer.departmentId).map(toDto), nextCursor: null }), 'period.read'),
+  'GET /periods': withViewer((viewer) => ok(ofDepartment(viewer.departmentId).map(toDto)), 'period.read'),
 
   // The active period, else the last published one; 404 means «no quarters yet».
   'GET /periods/current': withViewer((viewer) => {

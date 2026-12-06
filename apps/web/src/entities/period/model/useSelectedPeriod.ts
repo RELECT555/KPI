@@ -1,6 +1,5 @@
 import { skipToken } from '@reduxjs/toolkit/query';
-import { usePeriodsCurrentQuery } from '../api/endpoints';
-import { usePeriodsGetQuery } from '../api/manage';
+import { usePeriodsCurrentQuery, usePeriodsGetQuery } from '../api';
 
 /**
  * The period a screen shows: the one named by `?period=` (history, read-only),
@@ -8,6 +7,6 @@ import { usePeriodsGetQuery } from '../api/manage';
  */
 export function useSelectedPeriod(periodId: string | null) {
   const current = usePeriodsCurrentQuery(undefined, { skip: periodId !== null });
-  const chosen = usePeriodsGetQuery(periodId ?? skipToken);
+  const chosen = usePeriodsGetQuery(periodId === null ? skipToken : { id: periodId });
   return periodId !== null ? chosen : current;
 }

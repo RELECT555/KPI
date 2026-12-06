@@ -26,7 +26,7 @@ afterEach(() => {
 
 test('suggests the quarter after the newest one and sends year and quarter', async () => {
   const calls = stubApi({
-    'GET /periods': { body: { items: [published(2026, 4)], nextCursor: null } },
+    'GET /periods': { body: [published(2026, 4)] },
     'POST /periods': { status: 201, body: { ...published(2027, 1), status: 'active' } },
   });
   renderApp(<CreatePeriodDialog open onOpenChange={() => {}} />);
@@ -42,7 +42,7 @@ test('suggests the quarter after the newest one and sends year and quarter', asy
 
 test('a server refusal is shown inside the dialog in words', async () => {
   stubApi({
-    'GET /periods': { body: { items: [], nextCursor: null } },
+    'GET /periods': { body: [] },
     'POST /periods': { status: 409, body: { error: 'Conflict', code: 'period.active_exists', message: 'x', meta: {} } },
   });
   renderApp(<CreatePeriodDialog open onOpenChange={() => {}} />);
@@ -52,7 +52,7 @@ test('a server refusal is shown inside the dialog in words', async () => {
 });
 
 test('a year out of range is flagged and nothing is sent', async () => {
-  const calls = stubApi({ 'GET /periods': { body: { items: [], nextCursor: null } } });
+  const calls = stubApi({ 'GET /periods': { body: [] } });
   renderApp(<CreatePeriodDialog open onOpenChange={() => {}} />);
 
   fireEvent.change(await screen.findByLabelText('Год'), { target: { value: '1850' } });

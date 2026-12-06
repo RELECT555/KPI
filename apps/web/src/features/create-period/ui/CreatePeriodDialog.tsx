@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { nextQuarter, usePeriodsCreateMutation, usePeriodsListQuery } from '@/entities/period';
+import { newIdempotencyKey } from '@/shared/api/idempotency';
 import { errorMessage } from '@/shared/lib';
 import {
   Button,
@@ -42,7 +43,7 @@ export function CreatePeriodDialog({ open, onOpenChange }: Props) {
   // The form starts from the quarter after the newest one, so it is mounted once that is known (the list answered
   // or failed) and again on every open: a person's own input is never overwritten by a late answer.
   const known = !periods.isLoading;
-  const suggested = useMemo(() => nextQuarter(periods.data?.items ?? [], new Date()), [periods.data]);
+  const suggested = useMemo(() => nextQuarter(periods.data ?? [], new Date()), [periods.data]);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -86,7 +87,7 @@ function CreatePeriodForm({ initial, onOpenChange }: { initial: Values; onOpenCh
   const submit = handleSubmit(async (values) => {
     setServerError(null);
     try {
-      const period = await create(values).unwrap();
+      const period = await create({ 'idempotency-key': newIdempotencyKey(), periodCreateBodyInput: values }).unwrap();
       toast.success(t('create.created', { title: period.title }));
       onOpenChange(false);
     } catch (error) {

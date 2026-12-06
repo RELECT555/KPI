@@ -29,7 +29,7 @@ interface Props {
 export function PublishPeriodButton({ periodId, reasonId }: Props) {
   const { t } = useTranslation('periods');
   const [open, setOpen] = useState(false);
-  const period = usePeriodsGetQuery(periodId);
+  const period = usePeriodsGetQuery({ id: periodId });
   const readiness = usePeriodsReadinessQuery(periodId);
   const [publish, { isLoading }] = usePeriodsPublishMutation();
   const notifyError = useErrorToast();
