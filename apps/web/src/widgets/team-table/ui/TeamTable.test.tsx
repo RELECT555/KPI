@@ -153,7 +153,7 @@ test('a published quarter shows the percent of the snapshot, not the live one of
   );
 
   expect(await screen.findByText('70,1%')).toBeInTheDocument();
-  expect(screen.queryByText('76,7%')).not.toBeInTheDocument();
+  expect(screen.queryByText('76,7%')).toBeNull();
   // Someone absent from the snapshot keeps the list's figure.
   expect(screen.getByText('84,2%')).toBeInTheDocument();
 });

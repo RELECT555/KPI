@@ -2,6 +2,7 @@ import { periods } from '../fixtures';
 import { fail, ok, withViewer } from '../http';
 import type { MockHandlers } from '../types';
 import { publishedResult } from './employee-seed';
+import { periodById, publishedAtOf, reviewsOfPeriod, teamRow } from '../reviews-state';
 import { reviewOf } from './self-assessment';
 
 // "My result". Scenarios are chosen in `self-assessment.ts` (CURRENT_PERIOD_PUBLISHED and the
@@ -20,5 +21,24 @@ export const handlers: MockHandlers = {
     const review = reviewOf(viewer, period);
     return review ? ok({ published: false, reviewStatus: review.status }) : fail(404, 'NotFound', 'results.not_found');
   }, 'results.read.own'),
-};
 
+  // The team of a quarter: the live calculation while active, the snapshot once published (docs/backend/04-contracts.md §6).
+  'GET /periods/:periodId/results': withViewer((viewer, _request, { params }) => {
+    const period = periodById(params['periodId'] ?? '');
+    if (!period || period.departmentId !== viewer.departmentId) return fail(404, 'NotFound', 'results.not_found');
+    return ok({
+      periodId: period.id,
+      status: period.status,
+      formulaVersion: 'weighted-v1',
+      publishedAt: publishedAtOf(period.id),
+      members: reviewsOfPeriod(period.id).map(teamRow).map((m) => ({
+        reviewId: m.reviewId,
+        employeeId: m.employeeId,
+        displayName: m.displayName,
+        jobTitle: m.jobTitle,
+        status: m.status,
+        percent: m.percent,
+      })),
+    });
+  }, 'results.read.department'),
+};
