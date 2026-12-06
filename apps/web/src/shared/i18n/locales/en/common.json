@@ -1,0 +1,19 @@
+{
+  "app": {
+    "title": "KPI",
+    "tagline": "Quarterly bonus planning"
+  },
+  "actions": {
+    "close": "Close",
+    "reload": "Reload the page"
+  },
+  "route_error": {
+    "title": "Something went wrong",
+    "app_description": "The app could not load. Reload the page.",
+    "reload": "Reload the page"
+  },
+  "home": {
+    "status_title": "Scaffold is ready",
+    "status_description": "Screens will appear following the work plan."
+  }
+}

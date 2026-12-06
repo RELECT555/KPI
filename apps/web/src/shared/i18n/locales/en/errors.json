@@ -1,0 +1,9 @@
+{
+  "generic": "Something went wrong.",
+  "internal": "Something went wrong. Please try again.",
+  "network": "Can't reach the server. Check your connection and retry.",
+  "request_id": "Request code: {{requestId}}",
+  "validation": {
+    "invalid": "Check the values you entered."
+  }
+}
