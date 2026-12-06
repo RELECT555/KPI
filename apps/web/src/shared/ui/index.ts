@@ -3,6 +3,7 @@
 // outside shared/ui imports from here. A component that is not in the kit is
 // built here from the same Radix primitives and tokens: no second kit.
 export { Avatar, AvatarFallback, AvatarImage } from './avatar';
+export { Banner } from './banner';
 export { Button, buttonVariants } from './button';
 export { Checkbox } from './checkbox';
 export { ConfirmDialog } from './confirm-dialog';
@@ -58,6 +59,7 @@ export { StateMessage } from './state-message';
 export { Textarea } from './textarea';
 export { Toaster } from './sonner';
 export { Toggle, toggleVariants } from './toggle';
+export { VersionConflictBanner } from './version-conflict-banner';
 export {
   Tooltip,
   TooltipContent,

@@ -25,10 +25,10 @@ export function VersionConflictBanner({ onKeepMine, onTakeTheirs, busy }: Props)
       title={t('conflict.title')}
       actions={
         <>
-          <Button size="sm" variant="outline" disabled={busy} onClick={onTakeTheirs}>
+          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onTakeTheirs}>
             {t('conflict.take_theirs')}
           </Button>
-          <Button size="sm" disabled={busy} onClick={onKeepMine}>
+          <Button type="button" size="sm" disabled={busy} onClick={onKeepMine}>
             {t('conflict.keep_mine')}
           </Button>
         </>
