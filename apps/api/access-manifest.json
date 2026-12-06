@@ -85,6 +85,20 @@
       }
     },
     {
+      "key": "team.member.add",
+      "name": {
+        "ru": "Добавлять людей в команду из Azure DevOps",
+        "en": "Add people to the team from Azure DevOps"
+      }
+    },
+    {
+      "key": "team.member.remove",
+      "name": {
+        "ru": "Убирать ожидающих из команды",
+        "en": "Remove pending members from the team"
+      }
+    },
+    {
       "key": "user.job_title.change",
       "name": {
         "ru": "Менять должность сотрудника",

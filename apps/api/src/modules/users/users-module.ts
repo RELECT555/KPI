@@ -6,19 +6,25 @@ import type { TxRunner } from '../../platform/unit-of-work/index.js';
 import type { ChangeRecorder } from '../activity/ports/index.js';
 import type { ReadDepartment } from '../departments/ports/index.js';
 import type { ReadJobTitles } from '../directories/ports/index.js';
+import { makeAddTeamMember } from './application/add-team-member.js';
 import { makeCreateUser } from './application/create-user.js';
 import { makeGetMe } from './application/get-me.js';
 import { makeAuthIdentity, makeReadViewerAccount } from './application/identity.js';
+import { makeListAzurePeople } from './application/list-azure-people.js';
 import { makeListUsers } from './application/list-users.js';
 import { makeLogIn } from './application/log-in.js';
-import type { AccountRepository, PasswordIssuer, UserRepository } from './application/ports.js';
+import type { AccountRepository, AzurePeopleRepository, AzurePeopleSource, PasswordIssuer, UserRepository } from './application/ports.js';
 import { makeReadUserJobTitle } from './application/read-user-job-title.js';
+import { makeRemoveTeamMember } from './application/remove-team-member.js';
 import { makeResetUserPassword } from './application/reset-user-password.js';
 import { makeSetJobTitle } from './application/set-job-title.js';
 import { makeSignOut } from './application/sign-out.js';
+import { makeSyncAzurePeople } from './application/sync-azure-people.js';
 import { makeUpdateUser } from './application/update-user.js';
 import type { ReadUserJobTitle, ReadViewerAccount } from './ports/index.js';
 
+export { DrizzleAzurePeopleRepository } from './adapters/outbound/drizzle-azure-people-repository.js';
+export { makeAzurePeopleSource } from './adapters/outbound/azure-people-source.js';
 export { DrizzleAccountRepository } from './adapters/outbound/drizzle-account-repository.js';
 export { scryptPasswordIssuer } from './adapters/outbound/scrypt-password-issuer.js';
 export { registerAccountRoutes } from './adapters/inbound/account-routes.js';
@@ -73,5 +79,31 @@ export function buildUserAccountsModule(deps: {
     updateUser: makeUpdateUser(deps),
     resetUserPassword: makeResetUserPassword(deps),
     setJobTitle: makeSetJobTitle(deps),
+  };
+}
+
+/**
+ * People from the Azure directory and the team made of them (`azurePeopleSync`,
+ * `azurePeopleList`, `teamMemberAdd`, `teamMemberRemove`). `source` is the only part
+ * that touches the network and is called outside every transaction.
+ */
+export function buildTeamModule(deps: {
+  accounts: AccountRepository;
+  people: AzurePeopleRepository;
+  source: AzurePeopleSource;
+  departments: ReadDepartment;
+  jobTitles: ReadJobTitles;
+  checker: PermissionChecker;
+  recorder: ChangeRecorder;
+  idempotency: IdempotencyStore;
+  runInTx: TxRunner;
+  clock: Clock;
+  ids: IdGenerator;
+}) {
+  return {
+    syncAzurePeople: makeSyncAzurePeople(deps),
+    listAzurePeople: makeListAzurePeople(deps),
+    addTeamMember: makeAddTeamMember(deps),
+    removeTeamMember: makeRemoveTeamMember(deps),
   };
 }

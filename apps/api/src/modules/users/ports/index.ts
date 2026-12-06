@@ -61,3 +61,5 @@ export interface ReadEmployeeProfiles {
 export interface ReadUserJobTitle {
   find(departmentId: DepartmentId, userId: UserId): Promise<JobTitleId | null>;
 }
+
+export type { AzurePersonDto } from '../domain/azure-person.js';

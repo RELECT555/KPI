@@ -1,6 +1,7 @@
 import type { TxScoped } from '../../../platform/unit-of-work/index.js';
 import type { DepartmentId, JobTitleId, UserId } from '../../../shared/ids/index.js';
 import type { AccountShape } from '../domain/account.js';
+import type { AzurePersonDto, AzurePersonRecord, GraphUser } from '../domain/azure-person.js';
 import type { Role, User } from '../domain/user.js';
 
 export interface UserRepository {
@@ -35,6 +36,21 @@ export interface NewAccount extends AccountShape {
 
 export type AccountInsert = { kind: 'created'; user: User } | { kind: 'email_taken' } | { kind: 'manager_exists' };
 
+/** A person from the directory becoming a pending member of a department (`teamMemberAdd`). */
+export interface NewPendingAccount {
+  id: UserId;
+  email: string;
+  displayName: string;
+  role: Role;
+  departmentId: DepartmentId;
+  jobTitleId: JobTitleId | null;
+  azurePersonId: string;
+  now: Date;
+}
+
+/** `email_taken` also covers a person linked meanwhile: both are "not available" (INV-1). */
+export type PendingInsert = { kind: 'created'; user: User } | { kind: 'email_taken' } | { kind: 'manager_exists' };
+
 export type AccountUpdate =
   | { kind: 'updated'; user: User }
   | { kind: 'stale'; currentVersion: number }
@@ -58,6 +74,10 @@ export interface AccountRepository extends TxScoped<AccountRepository> {
   /** Locks every active administrator, in id order, and returns their ids: the guard of `user.last_admin`. */
   lockActiveAdmins(): Promise<UserId[]>;
   insert(account: NewAccount): Promise<AccountInsert>;
+  /** A team member added from the directory: no password yet (pending), linked to the person. */
+  insertPending(account: NewPendingAccount): Promise<PendingInsert>;
+  /** Deletes a user who has no password; `in_use` = something still refers to the row (FK). */
+  deletePending(id: UserId): Promise<'deleted' | 'in_use'>;
   /** `UPDATE … WHERE version = $expected`; the outcome tells why nothing was written. */
   update(id: UserId, expectedVersion: number, write: AccountWrite, now: Date): Promise<AccountUpdate>;
   /** The password hash only; also signs the person out everywhere. `null` = no such user. */
@@ -68,4 +88,24 @@ export interface AccountRepository extends TxScoped<AccountRepository> {
 export interface PasswordIssuer {
   /** A fresh random password and its hash. The plain text leaves the process once, in the response. */
   issue(): Promise<{ plain: string; hash: string }>;
+}
+
+/** The people of the Azure directory, straight from the network: the only thing here that is slow and may fail. */
+export interface AzurePeopleSource {
+  fetchPeople(): Promise<readonly GraphUser[]>;
+}
+
+/** The cache of Azure people (`azure_people`). */
+export interface AzurePeopleRepository extends TxScoped<AzurePeopleRepository> {
+  upsertAll(people: AzurePersonRecord[], at: Date): Promise<void>;
+  /** People not in `descriptors` stop being offered; the rows stay for their links. */
+  deactivateMissing(descriptors: string[], at: Date): Promise<void>;
+  /**
+   * Active people not yet linked to an account AND whose e-mail is not any
+   * user's, in any department (INV-1): hidden ones are not in the list at all.
+   * Keyset by `(lower(name), id)`.
+   */
+  listAddable(q: { search: string | null; limit: number; cursor: string | null }): Promise<{ items: AzurePersonDto[]; nextCursor: string | null }>;
+  /** One addable person by id; `null` = unknown, linked, inactive or hidden: all the same. */
+  findAddable(id: string): Promise<AzurePersonDto | null>;
 }

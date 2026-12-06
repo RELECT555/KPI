@@ -1,7 +1,7 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { departmentFilter } from '../../../../platform/db/access-scope.js';
 import { db, type Database } from '../../../../platform/db/index.js';
-import { pgConstraint, pgErrorCode, UNIQUE_VIOLATION } from '../../../../platform/db/errors.js';
+import { FOREIGN_KEY_VIOLATION, pgConstraint, pgErrorCode, UNIQUE_VIOLATION } from '../../../../platform/db/errors.js';
 import type { Tx } from '../../../../platform/unit-of-work/index.js';
 import { brand, type DepartmentId, type JobTitleId, type UserId } from '../../../../shared/ids/index.js';
 import type {
@@ -10,6 +10,8 @@ import type {
   AccountUpdate,
   AccountWrite,
   NewAccount,
+  NewPendingAccount,
+  PendingInsert,
 } from '../../application/ports.js';
 import type { Role, User } from '../../domain/user.js';
 import { toDomain } from './drizzle-user-repository.js';
@@ -17,13 +19,15 @@ import { users } from './tables.js';
 
 const MANAGER_UNIQUE = 'users_one_manager_per_department_uq';
 const EMAIL_UNIQUE = 'users_email_lower_uq';
+const AZURE_PERSON_UNIQUE = 'users_azure_person_uq';
 
 /** The unique index that refused a write, as the outcome the use-case speaks. */
 function refusal(e: unknown): 'manager_exists' | 'email_taken' | null {
   if (pgErrorCode(e) !== UNIQUE_VIOLATION) return null;
   const constraint = pgConstraint(e);
   if (constraint === MANAGER_UNIQUE) return 'manager_exists';
-  if (constraint === EMAIL_UNIQUE) return 'email_taken';
+  // A person linked meanwhile is as unavailable as an e-mail that is taken.
+  if (constraint === EMAIL_UNIQUE || constraint === AZURE_PERSON_UNIQUE) return 'email_taken';
   return null;
 }
 
@@ -103,6 +107,45 @@ export class DrizzleAccountRepository implements AccountRepository {
       // The caller rolls the whole transaction back on this answer.
       const why = refusal(e);
       if (why) return { kind: why };
+      throw e;
+    }
+  }
+
+  async insertPending(account: NewPendingAccount): Promise<PendingInsert> {
+    try {
+      const [row] = await this.exec
+        .insert(users)
+        .values({
+          id: account.id,
+          email: account.email,
+          displayName: account.displayName,
+          role: account.role,
+          isAdmin: false,
+          departmentId: account.departmentId,
+          jobTitleId: account.jobTitleId,
+          authProvider: 'local',
+          azurePersonId: account.azurePersonId,
+          passwordHash: null,
+          createdAt: account.now,
+          updatedAt: account.now,
+        })
+        .returning();
+      if (!row) throw new Error('insert into users returned no row');
+      return { kind: 'created', user: toDomain(row) };
+    } catch (e) {
+      const why = refusal(e);
+      if (why) return { kind: why };
+      throw e;
+    }
+  }
+
+  async deletePending(id: UserId): Promise<'deleted' | 'in_use'> {
+    try {
+      await this.exec.delete(users).where(and(eq(users.id, id), sql`${users.passwordHash} is null`));
+      return 'deleted';
+    } catch (e) {
+      // The caller rolls the transaction back on this answer.
+      if (pgErrorCode(e) === FOREIGN_KEY_VIOLATION) return 'in_use';
       throw e;
     }
   }

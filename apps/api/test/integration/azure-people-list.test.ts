@@ -1,0 +1,165 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { after, before, test } from 'node:test';
+import { eq } from 'drizzle-orm';
+import { addUser, startTestApp, type TestApp } from './app.js';
+
+// The Azure people picker and the team add/remove on a real database. The routes
+// belong to a later task, so the real use-cases are composed here over the real
+// repositories; only the Azure network source is a literal fake.
+let t: TestApp;
+let team: Awaited<ReturnType<typeof compose>>;
+let a: { id: string; developer: string; manager: string };
+let b: { id: string; developer: string; employee: string };
+
+type Graph = { descriptor: string; subjectKind: string; displayName: string; mailAddress: string };
+let directory: Graph[] = [];
+
+async function compose() {
+  const users = await import('../../src/modules/users/users-module.js');
+  const { DrizzleDepartmentRepository } = await import('../../src/modules/departments/departments-module.js');
+  const { DrizzleJobTitleRepository } = await import('../../src/modules/directories/directories-module.js');
+  const { buildActivityModule } = await import('../../src/modules/activity/activity-module.js');
+  const { DrizzleIdempotencyStore } = await import('../../src/platform/idempotency/index.js');
+  const { withUnitOfWork } = await import('../../src/platform/unit-of-work/index.js');
+  const { systemClock, randomIds } = await import('../../src/platform/clock/index.js');
+  return users.buildTeamModule({
+    accounts: new users.DrizzleAccountRepository(),
+    people: new users.DrizzleAzurePeopleRepository(),
+    source: { fetchPeople: async () => directory },
+    departments: new DrizzleDepartmentRepository(),
+    jobTitles: new DrizzleJobTitleRepository(),
+    checker: { can: async () => true },
+    recorder: buildActivityModule().recorder,
+    idempotency: new DrizzleIdempotencyStore(systemClock),
+    runInTx: withUnitOfWork,
+    clock: systemClock,
+    ids: randomIds,
+  });
+}
+
+async function department(name: string) {
+  const [dep] = await t.db.insert(t.schema.departments).values({ name }).returning();
+  const [title] = await t.db.insert(t.schema.jobTitles).values({ departmentId: dep?.id ?? '', name: 'Разработчик' }).returning();
+  if (!dep || !title) throw new Error('fixture not created');
+  return { id: dep.id, developer: title.id };
+}
+
+const key = () => ({ key: randomUUID(), requestHash: 'h' });
+
+before(async () => {
+  t = await startTestApp();
+  team = await compose();
+  const depA = await department('Dept A');
+  const depB = await department('Dept B');
+  const manager = await addUser(t, { email: 'manager-a@example.test', role: 'manager', departmentId: depA.id });
+  const employee = await addUser(t, { email: 'employee-b@example.test', role: 'employee', departmentId: depB.id, jobTitleId: depB.developer });
+  a = { ...depA, manager };
+  b = { ...depB, employee };
+});
+
+after(async () => {
+  await t?.stop();
+});
+
+const viewerA = () => ({ id: a.manager as never, departmentId: a.id as never, isAdmin: false });
+const person = async (name: string, email: string) => {
+  const [row] = await t.db.insert(t.schema.azurePeople).values({ externalId: `ext-${name}`, name, email, syncedAt: new Date() }).returning();
+  if (!row) throw new Error('person not created');
+  return row;
+};
+
+test('INV-1: azure people list hides a person whose email matches a user in another department, response identical to a missing one', async () => {
+  const hidden = await person('Hidden Hannah', 'Employee-B@Example.test');
+  const visible = await person('Visible Victor', 'victor@example.test');
+
+  const listed = await team.listAzurePeople(viewerA(), {});
+  assert.ok(listed.ok);
+  assert.deepEqual(listed.value.items.map((p) => p.id), [visible.id]);
+
+  const input = { role: 'employee' as const, jobTitleId: a.developer };
+  const forHidden = await team.addTeamMember(viewerA(), { ...input, azurePersonId: hidden.id }, key());
+  const forMissing = await team.addTeamMember(viewerA(), { ...input, azurePersonId: randomUUID() }, key());
+  const forGarbage = await team.addTeamMember(viewerA(), { ...input, azurePersonId: 'not-a-uuid' }, key());
+  for (const res of [forHidden, forMissing, forGarbage]) {
+    assert.ok(!res.ok);
+    assert.equal(res.error.code, 'azure_person.not_found');
+  }
+  const body = (r: typeof forHidden) => JSON.stringify(r.ok ? null : { kind: r.error.kind, code: r.error.code, message: r.error.message, context: r.error.context });
+  assert.equal(body(forHidden), body(forMissing));
+  assert.equal(body(forHidden), body(forGarbage));
+});
+
+test('add makes a pending user linked to the person, who then leaves the list; remove takes it back', async () => {
+  const p = await person('Pending Pete', 'Pete@Example.test');
+  const added = await team.addTeamMember(viewerA(), { azurePersonId: p.id, role: 'employee', jobTitleId: a.developer }, key());
+  assert.ok(added.ok);
+  assert.equal(added.value.email, 'pete@example.test');
+  assert.equal(added.value.displayName, 'Pending Pete');
+  assert.equal(added.value.hasPassword, false);
+  assert.equal(added.value.departmentId, a.id);
+  const [row] = await t.db.select().from(t.schema.users).where(eq(t.schema.users.id, added.value.id));
+  assert.equal(row?.azurePersonId, p.id);
+  assert.equal(row?.passwordHash, null);
+
+  const changes = await t.db.select().from(t.schema.recordChanges).where(eq(t.schema.recordChanges.recordId, added.value.id));
+  assert.equal(changes.length, 1);
+
+  const again = await team.addTeamMember(viewerA(), { azurePersonId: p.id, role: 'employee', jobTitleId: a.developer }, key());
+  assert.ok(!again.ok);
+  assert.equal(again.error.code, 'azure_person.not_found');
+
+  const foreign = await team.removeTeamMember({ ...viewerA(), id: b.employee as never, departmentId: b.id as never }, added.value.id);
+  assert.ok(!foreign.ok);
+  assert.equal(foreign.error.code, 'user.not_found');
+
+  const removed = await team.removeTeamMember(viewerA(), added.value.id);
+  assert.ok(removed.ok);
+  assert.equal((await t.db.select().from(t.schema.users).where(eq(t.schema.users.id, added.value.id))).length, 0);
+  const back = await team.listAzurePeople(viewerA(), { search: 'pete' });
+  assert.ok(back.ok);
+  assert.deepEqual(back.value.items.map((x) => x.id), [p.id]);
+});
+
+test('remove refuses a member who already has a password', async () => {
+  const res = await team.removeTeamMember(viewerA(), a.manager as never);
+  assert.ok(!res.ok);
+  assert.equal(res.error.code, 'team_member.in_use');
+});
+
+test('the list pages by (lower(name), id), searches name and e-mail, and treats % literally', async () => {
+  for (const n of ['Page Alpha', 'page bravo', 'Page Charlie']) await person(n, `${n.replace(' ', '.')}@page.test`);
+  const first = await team.listAzurePeople(viewerA(), { search: 'page', limit: 2 });
+  assert.ok(first.ok);
+  assert.deepEqual(first.value.items.map((p) => p.name), ['Page Alpha', 'page bravo']);
+  assert.ok(first.value.nextCursor);
+  const second = await team.listAzurePeople(viewerA(), { search: 'page', limit: 2, cursor: first.value.nextCursor ?? '' });
+  assert.ok(second.ok);
+  assert.deepEqual(second.value.items.map((p) => p.name), ['Page Charlie']);
+  assert.equal(second.value.nextCursor, null);
+
+  const byEmail = await team.listAzurePeople(viewerA(), { search: 'charlie@page' });
+  assert.ok(byEmail.ok);
+  assert.deepEqual(byEmail.value.items.map((p) => p.name), ['Page Charlie']);
+  const wildcard = await team.listAzurePeople(viewerA(), { search: '%' });
+  assert.ok(wildcard.ok);
+  assert.equal(wildcard.value.items.length, 0);
+});
+
+test('sync upserts the directory and switches the missing people off; an empty answer changes nothing', async () => {
+  directory = [
+    { descriptor: 'ext-sync-1', subjectKind: 'user', displayName: 'Sync One', mailAddress: 'one@sync.test' },
+    { descriptor: 'ext-sync-2', subjectKind: 'user', displayName: 'Sync Two', mailAddress: 'two@sync.test' },
+  ];
+  const res = await team.syncAzurePeople(viewerA());
+  assert.ok(res.ok);
+  assert.deepEqual(res.value, { synced: 2, ignored: 0 });
+  const rows = await t.db.select().from(t.schema.azurePeople);
+  assert.equal(rows.find((r) => r.externalId === 'ext-sync-1')?.isActive, true);
+  assert.equal(rows.find((r) => r.externalId === 'ext-Page Alpha')?.isActive, false, 'not in the answer: switched off');
+
+  directory = [];
+  await assert.rejects(team.syncAzurePeople(viewerA()), (e: { code?: string }) => e.code === 'azure.unavailable');
+  const after = await t.db.select().from(t.schema.azurePeople).where(eq(t.schema.azurePeople.externalId, 'ext-sync-1'));
+  assert.equal(after[0]?.isActive, true);
+});

@@ -58,3 +58,20 @@ export class DepartmentUnknownError extends NotFoundError {
     super('Department not found', {}, 'department.not_found');
   }
 }
+
+/**
+ * The person of the Azure directory is unknown, already linked, or has the
+ * e-mail of an existing user: all three look the same from outside (INV-1).
+ */
+export class AzurePersonNotFoundError extends NotFoundError {
+  constructor() {
+    super('Azure person not found', {}, 'azure_person.not_found');
+  }
+}
+
+/** Only a person who has not signed in yet and nothing refers to may be removed from the team. */
+export class TeamMemberInUseError extends ConflictError {
+  constructor() {
+    super('The team member has a password or is referenced elsewhere', {}, 'team_member.in_use');
+  }
+}
