@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import type { FastifyInstance } from 'fastify';
+import type { AzureClient } from '../../src/platform/azure/index.js';
 import { createTestDatabase, type TestDatabase } from './harness.js';
 
 // The real composition root on a database of its own (one per test file), built
@@ -29,7 +30,7 @@ export interface NewUser {
   deactivated?: boolean;
 }
 
-export async function startTestApp(): Promise<TestApp & { database: TestDatabase }> {
+export async function startTestApp(options: { azureClient?: AzureClient } = {}): Promise<TestApp & { database: TestDatabase }> {
   const database = await createTestDatabase();
   process.env['DATABASE_URL'] = database.url;
   // High enough for the scenarios, so that only the throttle test reaches the cap.
@@ -43,7 +44,7 @@ export async function startTestApp(): Promise<TestApp & { database: TestDatabase
 
   const { buildApp } = await import('../../src/platform/http/index.js');
   const { buildContainer } = await import('../../src/platform/di/index.js');
-  const app = await buildApp({ registerRoutes: (await buildContainer()).registerRoutes });
+  const app = await buildApp({ registerRoutes: (await buildContainer({ azureClient: options.azureClient })).registerRoutes });
   await app.ready();
 
   return {

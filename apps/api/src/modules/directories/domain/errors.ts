@@ -43,3 +43,16 @@ export class DepartmentRequiredError extends ValidationError {
     super('departmentId is required', { field: 'departmentId' }, 'validation.invalid');
   }
 }
+
+/** A project of another department is as missing as an unknown one (INV-1); so is an Azure project that is unknown or switched off. */
+export class ProjectNotFoundError extends NotFoundError {
+  constructor() {
+    super('Project not found', {}, 'project.not_found');
+  }
+}
+
+export class ProjectInUseError extends ConflictError {
+  constructor() {
+    super('The project is used by a criterion', {}, 'project.in_use');
+  }
+}

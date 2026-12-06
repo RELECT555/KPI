@@ -8,9 +8,12 @@ import {
 } from '../../modules/departments/departments-module.js';
 import {
   buildDirectoriesModule,
+  DrizzleAzureProjectsRepository,
   DrizzleJobTitleRepository,
   DrizzleProjectRepository,
   DrizzleWeightScaleRepository,
+  makeAzureProjectsSource,
+  registerAzureProjectRoutes,
   registerDirectoryRoutes,
 } from '../../modules/directories/directories-module.js';
 import {
@@ -58,7 +61,7 @@ import {
   scryptPasswordIssuer,
 } from '../../modules/users/users-module.js';
 import { brand, type UserId } from '../../shared/ids/index.js';
-import { createAzureClient } from '../azure/index.js';
+import { createAzureClient, type AzureClient } from '../azure/index.js';
 import { buildProviderRegistry, createSessionTokens, makeAuthenticate, requireViewer, type SessionTokens } from '../auth/index.js';
 import { makeResolveViewer } from '../auth/viewer.js';
 import { randomIds, systemClock, type Clock, type IdGenerator } from '../clock/index.js';
@@ -105,7 +108,7 @@ export interface Container {
   close: () => Promise<void>;
 }
 
-export async function buildContainer(): Promise<Container> {
+export async function buildContainer(overrides: { azureClient?: AzureClient } = {}): Promise<Container> {
   assertActionDeclarations(actionDeclarations);
 
   // --- 1. infrastructure ---------------------------------------------------
@@ -176,9 +179,13 @@ export async function buildContainer(): Promise<Container> {
   });
   // The readers `reviews` needs for its listeners exist before the modules that call them (`metrics`, `users`).
   const assignedMetrics = buildAssignedMetricsReader(metricRepo);
+  // The organization's own credentials from the environment, shared by the people and projects syncs.
+  const azureClient = overrides.azureClient ?? createAzureClient(config.AZURE);
   const directories = buildDirectoriesModule({
     jobTitles: jobTitleRepo,
     projects: projectRepo,
+    azureProjects: new DrizzleAzureProjectsRepository(),
+    azureProjectsSource: makeAzureProjectsSource(azureClient),
     weightScales: weightScaleRepo,
     departments: departmentRepo,
     checker,
@@ -254,7 +261,7 @@ export async function buildContainer(): Promise<Container> {
   const team = buildTeamModule({
     accounts: accountRepo,
     people: new DrizzleAzurePeopleRepository(),
-    source: makeAzurePeopleSource(createAzureClient(config.AZURE)),
+    source: makeAzurePeopleSource(azureClient),
     departments: departmentRepo,
     jobTitles: jobTitleRepo,
     checker,
@@ -288,6 +295,7 @@ export async function buildContainer(): Promise<Container> {
       registerAccessRoutes(app, { authenticate, ...access });
       registerDepartmentRoutes(app, { authenticate, resolveViewer, ...departments });
       registerDirectoryRoutes(app, { authenticate, resolveViewer, ...directories });
+      registerAzureProjectRoutes(app, { authenticate, resolveViewer, ...directories });
       registerPeriodRoutes(app, { authenticate, resolveViewer, ...periods });
       registerMetricRoutes(app, { authenticate, resolveViewer, ...metrics });
       registerReviewRoutes(app, { authenticate, resolveViewer, ...reviews });

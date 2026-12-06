@@ -1,6 +1,7 @@
 import type { MetricWeights } from '@kpi/scoring';
 import type { TxScoped } from '../../../platform/unit-of-work/index.js';
-import type { DepartmentId, JobTitleId } from '../../../shared/ids/index.js';
+import type { DepartmentId, JobTitleId, ProjectId } from '../../../shared/ids/index.js';
+import type { AzureProjectDto, AzureProjectRaw, AzureProjectRecord } from '../domain/azure-project.js';
 import type { JobTitle } from '../domain/job-title.js';
 import type { Project } from '../domain/project.js';
 import type { WeightScale } from '../domain/weight-scale.js';
@@ -38,6 +39,49 @@ export interface WeightScaleRepository extends TxScoped<WeightScaleRepository> {
   update(departmentId: DepartmentId, patch: { weights: MetricWeights; version: number; now: Date }): Promise<WeightScaleUpdate>;
 }
 
-export interface ProjectRepository {
+export type ProjectDelete = { kind: 'deleted' } | { kind: 'missing' } | { kind: 'in_use' };
+
+export interface NewProject {
+  id: ProjectId;
+  departmentId: DepartmentId;
+  name: string;
+  color: string;
+  externalId: string;
+  now: Date;
+}
+
+export interface ProjectRepository extends TxScoped<ProjectRepository> {
   listInDepartment(departmentId: DepartmentId): Promise<Project[]>;
+  /** By id inside one department; a foreign project is `null`. */
+  findInDepartment(departmentId: DepartmentId, id: ProjectId): Promise<Project | null>;
+  /** INV-1 exception: the by-id route of an administrator (04-contracts §7). */
+  findAnyDepartment(id: ProjectId): Promise<Project | null>;
+  /** The projects of the department that came from these Azure ids. */
+  listByExternalIds(departmentId: DepartmentId, externalIds: readonly string[]): Promise<Project[]>;
+  /** Idempotent by `(department, external_id)`: returns only the rows it created, an existing one is left as it is. */
+  insertMissing(items: readonly NewProject[]): Promise<Project[]>;
+  /** Refused as `in_use` while a criterion still refers to the project (the foreign key says so). */
+  delete(id: ProjectId): Promise<ProjectDelete>;
+}
+
+/** The projects of the Azure DevOps organization, straight from the network: slow and may fail. */
+export interface AzureProjectsSource {
+  fetchProjects(): Promise<readonly AzureProjectRaw[]>;
+}
+
+export interface CachedAzureProject {
+  id: string;
+  externalId: string;
+  name: string;
+}
+
+/** The cache of Azure projects (`azure_projects`). */
+export interface AzureProjectsRepository extends TxScoped<AzureProjectsRepository> {
+  upsertAll(projects: AzureProjectRecord[], at: Date): Promise<void>;
+  /** Projects not in `externalIds` stop being offered; the rows stay. */
+  deactivateMissing(externalIds: string[], at: Date): Promise<void>;
+  /** Active projects with `attached` computed for one department (`null` = none attached). */
+  listActive(departmentId: DepartmentId | null): Promise<AzureProjectDto[]>;
+  /** The active ones among these cache ids; unknown and switched-off ids are absent. */
+  findActive(ids: readonly string[]): Promise<CachedAzureProject[]>;
 }

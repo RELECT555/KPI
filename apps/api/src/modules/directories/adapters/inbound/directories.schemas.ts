@@ -61,3 +61,29 @@ export const setWeightScaleBodySchema = z
   })
   .strict()
   .register(z.globalRegistry, { id: 'WeightScaleSetBody' });
+
+export const azureProjectSchema = z
+  .object({
+    id: z.uuid(),
+    externalId: z.string(),
+    name: z.string(),
+    url: z.string().nullable(),
+    attached: z.boolean(),
+  })
+  .strict()
+  .register(z.globalRegistry, { id: 'AzureProject' });
+
+export const azureProjectListSchema = z.array(azureProjectSchema).register(z.globalRegistry, { id: 'AzureProjectList' });
+
+export const azureProjectsSyncResultSchema = z
+  .object({ synced: z.number().int().nonnegative() })
+  .strict()
+  .register(z.globalRegistry, { id: 'AzureProjectsSyncResult' });
+
+export const attachProjectsBodySchema = z
+  .object({
+    azureProjectIds: z.array(z.uuid()).min(1).max(100),
+    departmentId: z.uuid().optional(),
+  })
+  .strict()
+  .register(z.globalRegistry, { id: 'ProjectsAttachBody' });

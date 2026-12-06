@@ -1,9 +1,22 @@
 import { sql } from 'drizzle-orm';
-import { check, integer, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, integer, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { departments } from '../../../departments/adapters/outbound/tables.js';
 
-// docs/backend/02-data-model.md §2. `azure_projects` (the Azure DevOps cache)
-// belongs to this module too and arrives with package L.
+// docs/backend/02-data-model.md §2.
+
+// The cache of the organization's Azure DevOps projects: shared by every department,
+// filled by a manual sync. `projects.external_id` equals `external_id` by VALUE (no FK).
+export const azureProjects = pgTable('azure_projects', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  externalId: text('external_id').notNull().unique(),
+  name: text('name').notNull(),
+  url: text('url'),
+  // false = gone from the organization at the last sync; the row stays.
+  isActive: boolean('is_active').notNull().default(true),
+  syncedAt: timestamp('synced_at', { withTimezone: true }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const jobTitles = pgTable(
   'job_titles',
@@ -20,8 +33,7 @@ export const jobTitles = pgTable(
   (t) => [uniqueIndex('job_titles_department_name_lower_uq').on(t.departmentId, sql`lower(${t.name})`)],
 );
 
-// Read-only for the UI: rows come from the dev seed now and from `projectsAttach`
-// (a choice among the cached Azure DevOps projects) with package L.
+// Rows come from `projectsAttach` (a choice among the cached Azure DevOps projects) and the dev seed.
 export const projects = pgTable(
   'projects',
   {
