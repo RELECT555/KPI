@@ -1,0 +1,17 @@
+{
+  "comment": "Единственный источник графа модулей apps/api. Из него генерируются правила линтера (apps/api/eslint/module-graph.js). Описание: 03-modularity.md. Таблица принадлежит ровно одному модулю.",
+  "kernel": ["activity"],
+  "modules": {
+    "activity": { "deps": [], "tables": ["record_changes"] },
+    "departments": { "deps": [], "tables": ["departments"] },
+    "directories": { "deps": ["departments"], "tables": ["job_titles", "projects", "weight_scales", "azure_projects"] },
+    "users": { "deps": ["departments", "directories"], "tables": ["users", "azure_people"] },
+    "access": { "deps": ["users"], "tables": [] },
+    "invites": { "deps": ["users", "access"], "tables": ["invites"] },
+    "periods": { "deps": ["departments", "users"], "tables": ["periods", "period_participants"] },
+    "metrics": { "deps": ["departments", "directories", "periods"], "tables": ["metrics", "metric_job_titles", "criteria"] },
+    "reviews": { "deps": ["periods", "metrics", "users", "directories"], "tables": ["reviews", "review_items"] },
+    "publications": { "deps": ["periods", "metrics", "reviews", "users"], "tables": ["publication_snapshots"] }
+  },
+  "platformTables": ["idempotency_keys", "rate_limit_buckets"]
+}
