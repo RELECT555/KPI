@@ -151,7 +151,7 @@ src/
 | --- | --- |
 | shadcn-конфиг (алиасы `@/shared/ui`, `@/shared/lib`) | `components.json` |
 | Токены и тема Tailwind v4 | `src/App.css` |
-| UI-kit | `src/shared/ui/*`: avatar, button, checkbox, command, confirm-dialog, dialog, dropdown-menu, floating-panel, grainient, input, label, logo, popover, sheet, skeleton, sonner, state-message, textarea, toggle, tooltip, `assets/nothing-found.png`, барель `index.ts` |
+| UI-kit | `src/shared/ui/*`: avatar, button, checkbox, command, confirm-dialog, dialog, dropdown-menu, floating-panel, input, label, line-spiral, logo, popover, sheet, skeleton, sonner, state-message, textarea, toggle, tooltip, `assets/nothing-found.png`, барель `index.ts` |
 | Утилиты kit | `src/shared/lib/{cn,color,index}.ts` |
 
 **Ещё нет** (копировать из `Astra/apps/web` и править по таблице):
@@ -183,8 +183,8 @@ src/
 | `src/App.css:107` | `--shadow-selection` («выбранный объект на холсте») | удалить, либо переименовать в фокус-кольцо, если используется |
 | `src/App.css:186–282` | `.wordmark-*`, `[data-reveal]`, `[data-creature]`, `@keyframes reveal-rise/wordmark-*` — анимация логина Astra (`pages/login/ui/ParticleReveal`, не перенесён) | **удалить** вместе с компонентами логина Astra; оставить блок `prefers-reduced-motion` |
 | `src/App.css:4,12` | «Light only until M4» | заменить на актуальное решение по тёмной теме (по умолчанию — светлая, без `.dark`) |
-| `src/shared/ui/grainient.tsx` | WebGL-фон экрана входа Astra | **удалить**; убрать экспорт `Grainient` в `index.ts` |
-| `src/shared/lib/color.ts` | `tokenRgb` нужен только `Grainient` (canvas/WebGL) | **удалить** вместе с ним; убрать экспорт из `shared/lib/index.ts` |
+| `src/shared/ui/grainient.tsx` | WebGL-фон экрана входа Astra | **заменён** `shared/ui/line-spiral.tsx` (спирали-линии, [D-K14](../decisions.md)); `Grainient` удалён вместе с экспортом |
+| `src/shared/lib/color.ts` | `tokenRgb` — цвета токенов для canvas/WebGL | **оставить**: его читает `LineSpiral` |
 | `src/shared/ui/logo.tsx` | знак Astra (шеврон + орбита); геометрия продублирована в `public/favicon.svg` | **заменить** знаком KPI; экспорт `Logo`, `LogoMark` сохранить; обновить favicon одновременно |
 | `src/shared/ui/floating-panel.tsx` | основа панелей «над холстом» (тулбар, верхняя панель) | **удалить**, если не нужна оболочке KPI; убрать экспорт `FloatingPanel*` |
 | `src/shared/ui/avatar.tsx:5` | комментарий про `bg-presence-N` | править; цвет аватара — нейтральный или из токенов KPI |
@@ -221,14 +221,14 @@ src/
 ### Добавить страницу и маршрут
 
 1. `pages/<name>/` (`ui/<Name>Page.tsx`, `index.ts`), без данных и логики.
-2. Строка в `app/router/routes.tsx`; guard — `canInLoader(me, '<action>')` в `loaders.ts`.
-3. Пункт навигации в `widgets/app-shell`, обёрнутый `<Can>`.
+2. Строка в `app/router/routes.tsx` (`guarded(path, pageKey, action)`: guard — `requireAction(action)` → `canInLoader`); страница подключается одной строкой в `app/router/page-registry.ts` (`import('@/pages/<slice>').then(m => ({ Component: m.<Name>Page }))`), пока строки нет — маршрут показывает «скоро».
+3. Пункт навигации — строка в `widgets/app-shell/model/nav-items.ts` (действие обязательно; список обёрнут в `<Can>`).
 4. Строки локали, состояния экрана ([01, §11](01-overview.md)), строка в таблицу §1.
 
 ### Добавить строку локали
 
-Ключ — в `locales/ru/<ns>.json` **и** `locales/en/<ns>.json`; новое пространство — импорты и `resources` в
-`i18n.ts`. Проверка: `npm run check-locales`. Код ошибки сервера → `errors.json`.
+Ключ — в `locales/ru/<ns>.json` **и** `locales/en/<ns>.json`; новое пространство — просто новый JSON в обеих
+локалях (`i18n.ts` собирает `locales/*/*.json` сам, регистрировать нечего). Проверка: `npm run check-locales`. Код ошибки сервера → `errors.json`.
 
 ### Перегенерировать клиент
 
@@ -281,3 +281,22 @@ module.exports = config;
 - Что покрывать: каждый FE-INV, права (`can`, `<Can>`, guard), ветки конверта ошибок (401, 409, 422), состояния экрана §11, отсутствие баллов до публикации.
 - Чистые функции — рядом, `*.test.ts`. Каждый исправленный дефект получает тест, падавший до исправления.
 - Команды: `npm run test -w @kpi/web`, `npm run test:watch -w @kpi/web`, всё — `npm run check` из корня.
+
+## 7. Мок api для разработки
+
+`npm run dev:mock -w @kpi/web` поднимает web на `http://127.0.0.1:3000` (порт занят — следующий) **без api**:
+`src/shared/api/mock/` подменяет `window.fetch` для `/api/*` обработчиками-фикстурами. Включается только при
+`import.meta.env.DEV && PUBLIC_API_MOCK === '1'` (`API_MOCK` в `shared/config`; скрипт `scripts/dev-mock.mjs`
+выставляет переменную) — в прод-сборку не попадает (проверено: в `dist` нет фикстур).
+
+| Файл | Роль |
+| --- | --- |
+| `mock/index.ts` | `installApiMock()`; реестр `sources` — **одна строка на срез**: `() => import('./handlers/<slice>')` |
+| `mock/handlers/<slice>.ts` | `export const handlers: MockHandlers = { 'GET /metrics': withViewer(...) }`; ключ `'МЕТОД /путь'` без `/api`, `:param` в пути |
+| `mock/fixtures.ts` | общие данные: подразделение, руководитель, сотрудники (Разработчик, Аналитик, Дизайнер), администратор; `actionsFor(user)` — как сервер раскрывает роль в действия |
+| `mock/http.ts` | `ok`, `fail` (конверт ошибки), `notFound`, `withViewer(fn, requires?)`, `viewerOf(request)` |
+| `mock/types.ts` | `MockHandlers`, `MockHandler(request, { params, query, body })` — расширение `Stub` из `tests/harness.tsx` |
+
+Вход в моке: `manager@kpi.local`, `employee@kpi.local`, `admin@kpi.local` (админ без подразделения),
+`analyst@kpi.local`, `designer@kpi.local`; пароль — любой непустой; `disabled@kpi.local` → 403
+`auth.account_disabled`. Маршрутизатор создаётся лениво (`getRouter()`): его loader'ы не должны сработать до подмены `fetch`.

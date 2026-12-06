@@ -28,6 +28,7 @@ KPI — квартальное премирование: руководител�
 Всё из корня, без Docker: `npm install`, `npm run dev`, `npm run check`
 (список — [монорепо, §6](docs/architecture/01-monorepo.md)). `npm install` в `apps/*` не запускать никогда.
 `npm run dev` поднимает web (`http://127.0.0.1:3000`) и две реплики api; Postgres локальный, адрес в `apps/api/.env`.
+Web без api, на фикстурах: `npm run dev:mock -w @kpi/web` ([мок](docs/frontend/02-structure.md#7-мок-api-для-разработки)).
 Каркас и карта копирования из Astra — [04-scaffold](docs/architecture/04-scaffold.md); порядок работ —
 [план](docs/implementation-plan.md).
 

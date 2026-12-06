@@ -168,7 +168,7 @@ shared/    api, ui, lib, i18n, config, types — без предметных з�
 Пространства имён (`src/shared/i18n/locales/{ru,en}/<ns>.json`): `common`, `errors`, `auth`, `metrics`,
 `periods`, `team`, `reviews`, `results`, `directories`, `profile`. Базовая локаль `ru`
 (`fallbackLng: 'ru'`, `supportedLngs: ['ru','en']`), `document.documentElement.lang` следует за языком.
-Ресурсы подключаются статическим импортом. `npm run check-locales` требует одинаковый набор ключей
+Ресурсы собираются при сборке из `locales/*/*.json` (`import.meta.webpackContext`), без сети и без регистрации в коде. `npm run check-locales` требует одинаковый набор ключей
 во всех локалях и пространствах — запускается в `npm run check`. `shared/ui/dialog` использует
 `common:actions.close`: ключ обязателен. Строки с числами — через `t` с `count`, даты — `date-fns` с локалью.
 

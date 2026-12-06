@@ -41,7 +41,7 @@ export const handlers: MockHandlers = {
       return fail(401, 'Unauthorized', 'auth.invalid_credentials');
     }
     if (user.disabled) return fail(403, 'Forbidden', 'auth.account_disabled');
-    return ok({ token: mockToken(user), expiresAt: new Date(Date.now() + SESSION_MS).toISOString(), user: profile(user) });
+    return ok({ token: mockToken(user), expiresAt: new Date(Date.now() + SESSION_MS).toISOString() });
   },
 
   'POST /auth/logout': withViewer(() => ({ status: 204 })),
