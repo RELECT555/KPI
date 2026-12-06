@@ -1,0 +1,13 @@
+// Public barrel for shared/lib. Only the helpers the UI kit needs came over
+// from Astra; hooks, theme and api-error are logic and are not part of it.
+export { cn } from './cn';
+export { tokenRgb, type Rgb } from './color';
+export {
+  arriveMotion,
+  dialogMotion,
+  drawerMotion,
+  hoverMotion,
+  overlayMotion,
+  popupMotion,
+  pressMotion,
+} from './motion';

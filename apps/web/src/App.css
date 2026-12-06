@@ -1,0 +1,357 @@
+@import 'tailwindcss';
+@plugin 'tailwindcss-animate';
+
+/* `dark:` follows the `.dark` class, never the OS media query (light only until M4). */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Tokens. Source of truth: docs/product/04-visual-system.md (the Astra design
+ * system in Claude mirrors it). A one-off colour in a component is forbidden:
+ * add a token here and in the document in the same PR.
+ *
+ * Light only until M4. There is deliberately no `.dark` block and the theme is
+ * pinned to light in shared/lib/theme.ts: tokens are semantic, so the dark
+ * theme is added here later without touching components.
+ */
+:root {
+  --radius: 0.5rem;
+
+  /* Surfaces and text */
+  --background: oklch(1 0 0);
+  --canvas: oklch(0.975 0.003 95);
+  --surface-hover: oklch(0.955 0.004 95);
+  --foreground: oklch(0.23 0.01 270);
+  --muted-foreground: oklch(0.5 0.012 270);
+  --border: oklch(0.91 0.005 95);
+  --input: var(--muted-foreground);
+  --overlay: #1b1d2273;
+
+  /* The one accent — cobalt: primary action, selection and focus, AI proposal */
+  --primary: oklch(0.53 0.21 262);
+  --primary-hover: oklch(0.47 0.19 262);
+  --primary-subtle: oklch(0.955 0.02 262);
+  --primary-foreground: oklch(1 0 0);
+  --ring: var(--primary);
+
+  /* Motion durations: one scale for every component. Colour/hover = fast,
+     a panel entering = base, a large travel (sheet) or a state arriving = slow,
+     anything leaving = exit (leaving is quicker than arriving). */
+  --motion-fast: 80ms;
+  --motion-base: 140ms;
+  --motion-slow: 220ms;
+  --motion-exit: 100ms;
+  /* A pressed control sinks by this much; 1 turns it off. */
+  --press-scale: 0.97;
+
+  /* States */
+  --destructive: oklch(0.55 0.21 27);
+  --success: oklch(0.52 0.13 152);
+  --warning: oklch(0.53 0.11 70);
+
+  /* shadcn names → our tokens. `--accent` is the neutral HOVER surface, not
+     the product accent: the product accent is `--primary`. */
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--surface-hover);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--surface-hover);
+  --accent: var(--surface-hover);
+  --accent-foreground: var(--foreground);
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--surface-hover);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--primary);
+
+  /* Content colours: stickers and shapes. Never UI, never a status. */
+  --sticker-yellow: oklch(0.91 0.07 95);
+  --sticker-orange: oklch(0.91 0.057 60);
+  --sticker-coral: oklch(0.91 0.046 20);
+  --sticker-pink: oklch(0.91 0.054 350);
+  --sticker-violet: oklch(0.91 0.051 300);
+  --sticker-blue: oklch(0.91 0.044 255);
+  --sticker-cyan: oklch(0.91 0.07 200);
+  --sticker-green: oklch(0.91 0.07 150);
+
+  /* Presence: assigned by userId; hues within ±30° of the accent are left out
+     so someone else's selection never looks like yours. */
+  --presence-1: oklch(0.55 0.15 292);
+  --presence-2: oklch(0.55 0.15 319);
+  --presence-3: oklch(0.55 0.15 347);
+  --presence-4: oklch(0.55 0.15 14);
+  --presence-5: oklch(0.55 0.15 41);
+  --presence-6: oklch(0.55 0.12 68);
+  --presence-7: oklch(0.55 0.113 96);
+  --presence-8: oklch(0.55 0.135 123);
+  --presence-9: oklch(0.55 0.15 150);
+  --presence-10: oklch(0.55 0.102 177);
+  --presence-11: oklch(0.55 0.093 205);
+  --presence-12: oklch(0.55 0.112 232);
+}
+
+/*
+ * Radii and shadows are set explicitly, not derived with calc() from --radius:
+ * four radius roles (sticker 4, control 8, card and dialog 12, floating panel
+ * 14) cannot come from one base. With this scale shadcn components land in
+ * their roles without source edits: rounded-md control, rounded-xl Card,
+ * rounded-lg Dialog, rounded-sm menu item and checkbox.
+ */
+@theme {
+  /* `max-w-page`: the one width of a scrolling page (home, a space). */
+  --container-page: 100rem;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 12px;
+  --radius-2xl: 14px;
+
+  /* Two shadows only. Cards at rest have a border and no shadow. */
+  --shadow-float: 0 1px 2px #1b1d220f, 0 4px 16px #1b1d2214;
+  --shadow-drag: 0 4px 8px #1b1d2214, 0 16px 32px #1b1d2229;
+  /* Selected object on the canvas: 2px white underlay, then 2px ring. */
+  --shadow-selection: 0 0 0 2px #ffffff, 0 0 0 4px #1d5fe2;
+
+  /* Motion (docs/product/04-visual-system.md §4, docs/frontend/03-motion.md).
+     `ease-panel` is the one curve of everything that enters; `ease-pop` has a
+     slight overshoot and is only for a small mark that lands (a check). */
+  --ease-panel: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --animate-check-draw: check-draw var(--motion-base) var(--ease-panel) both;
+  --animate-check-pop: check-pop 200ms var(--ease-pop) both;
+  --animate-shake: shake 260ms var(--ease-panel);
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  @keyframes check-draw {
+    from {
+      stroke-dasharray: 24;
+      stroke-dashoffset: 24;
+    }
+    to {
+      stroke-dasharray: 24;
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes check-pop {
+    from {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  @keyframes shake {
+    20%,
+    60% {
+      transform: translateX(-3px);
+    }
+    40%,
+    80% {
+      transform: translateX(3px);
+    }
+    100% {
+      transform: translateX(0);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+}
+
+@theme inline {
+  --font-sans: 'Golos Text', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --color-background: var(--background);
+  --color-canvas: var(--canvas);
+  --color-surface-hover: var(--surface-hover);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-overlay: var(--overlay);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sticker-yellow: var(--sticker-yellow);
+  --color-sticker-orange: var(--sticker-orange);
+  --color-sticker-coral: var(--sticker-coral);
+  --color-sticker-pink: var(--sticker-pink);
+  --color-sticker-violet: var(--sticker-violet);
+  --color-sticker-blue: var(--sticker-blue);
+  --color-sticker-cyan: var(--sticker-cyan);
+  --color-sticker-green: var(--sticker-green);
+  --color-presence-1: var(--presence-1);
+  --color-presence-2: var(--presence-2);
+  --color-presence-3: var(--presence-3);
+  --color-presence-4: var(--presence-4);
+  --color-presence-5: var(--presence-5);
+  --color-presence-6: var(--presence-6);
+  --color-presence-7: var(--presence-7);
+  --color-presence-8: var(--presence-8);
+  --color-presence-9: var(--presence-9);
+  --color-presence-10: var(--presence-10);
+  --color-presence-11: var(--presence-11);
+  --color-presence-12: var(--presence-12);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  /* Icons: lucide, line 1.75 (lucide draws 2 by default). */
+  svg.lucide {
+    stroke-width: 1.75;
+  }
+}
+
+/* Login wordmark: eyes of the creatures on the letters (transform only). */
+.wordmark-eye {
+  display: grid;
+  place-items: center;
+  width: 0.12em;
+  height: 0.16em;
+  border-radius: 50%;
+  background: var(--background);
+  transform-origin: center;
+  animation: wordmark-blink 5s ease-in-out infinite;
+}
+.wordmark-pupil {
+  display: block;
+  width: 0.06em;
+  height: 0.08em;
+  border-radius: 50%;
+  background: var(--foreground);
+  transform: translate(calc(var(--look-x, 0) * 0.02em), calc(var(--look-y, 0) * 0.025em));
+}
+/*
+ * Login entrance (pages/login/ui/ParticleReveal). While the text gathers out of
+ * dust the DOM text is transparent — except in inputs, so typing is never lost —
+ * the inputs and the button rise in one after another, and the heads of the
+ * wordmark are hidden until they pop up out of their letters.
+ */
+[data-reveal='pending'] :not(input, svg, svg *) {
+  color: transparent !important;
+}
+[data-reveal] :is(input, button[type='submit']) {
+  animation: reveal-rise 600ms var(--ease-panel) both;
+  animation-delay: calc(0.3s + var(--reveal-i, 0) * 0.12s);
+}
+@keyframes reveal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] :is(input, button[type='submit']) {
+    animation-delay: 0s;
+  }
+}
+[data-reveal='pending'] [data-creature] {
+  visibility: hidden;
+}
+[data-reveal='pop'] [data-creature] {
+  animation: wordmark-pop 520ms var(--ease-panel) both;
+}
+@keyframes wordmark-pop {
+  0% {
+    transform: scale(0);
+  }
+  60% {
+    transform: scale(1.1, 1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* The heads wobble once when the pointer enters the word; the foot stays put. */
+[data-creature] {
+  transform-origin: 50% 100%;
+}
+.wordmark:hover [data-creature] {
+  animation: wordmark-wobble 560ms var(--ease-panel);
+}
+@keyframes wordmark-wobble {
+  0%,
+  100% {
+    transform: scale(1, 1) rotate(0);
+  }
+  25% {
+    transform: scale(0.94, 1.18) rotate(-7deg);
+  }
+  55% {
+    transform: scale(1.07, 0.92) rotate(5deg);
+  }
+  80% {
+    transform: scale(0.99, 1.03) rotate(-2deg);
+  }
+}
+@keyframes wordmark-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* prefers-reduced-motion turns off panel, camera and rearrangement animations. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    /* No press sink either: with the transition gone it would just be a jump. */
+    --press-scale: 1;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
