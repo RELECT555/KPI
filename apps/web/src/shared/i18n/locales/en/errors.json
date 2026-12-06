@@ -19,6 +19,10 @@
   "access": {
     "forbidden": "You do not have access to this action."
   },
+  "invite": {
+    "invalid": "The invite link is not valid: it has expired, was used or was revoked.",
+    "user_active": "This person has already signed in: no invite is needed."
+  },
   "period": {
     "not_found": "There is no such quarter, or you do not have access to it.",
     "locked": "The quarter is published: it cannot be changed.",

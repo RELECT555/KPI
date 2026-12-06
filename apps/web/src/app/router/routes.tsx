@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router-dom';
 import { AppLayout } from '@/app/layout/AppLayout';
+import { InvitePage } from '@/pages/invite';
 import { LoginPage } from '@/pages/login';
 import { ComingSoonPage, NotFoundPage } from '@/pages/not-found';
 import { OverviewPage } from '@/pages/overview';
@@ -28,6 +29,14 @@ export const appRoutes: RouteObject[] = [
     path: '/login',
     loader: loginLoader,
     element: <LoginPage />,
+    HydrateFallback,
+    errorElement: <RouteError fullScreen />,
+  },
+  {
+    // Public: the invited person has no session yet. A signed-in visitor has no use for it either.
+    path: '/invite',
+    loader: loginLoader,
+    element: <InvitePage />,
     HydrateFallback,
     errorElement: <RouteError fullScreen />,
   },

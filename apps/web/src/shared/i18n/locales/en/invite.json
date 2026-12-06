@@ -1,0 +1,13 @@
+{
+  "title": "Welcome",
+  "subtitle": "Choose a password and you will be signed in.",
+  "checking": "Checking the link…",
+  "invalid_title": "This link is not valid",
+  "invalid_text": "It has expired, was already used or was revoked. Ask an administrator for a new invite link.",
+  "to_login": "Go to sign-in",
+  "password": "Password",
+  "password_hint": "At least {{count}} characters.",
+  "password_short": "The password must be at least {{count}} characters.",
+  "submit": "Set password and sign in",
+  "submitting": "Saving…"
+}
