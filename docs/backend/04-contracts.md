@@ -60,6 +60,7 @@
 | `ReadPeriods` (`find`, `current`, `participants`) | `periods` | чтение кварталов и состава внутри подразделения, для `reviews` и `publications` |
 | `ReadDepartmentEmployees.listActiveEmployeesInTx(tx, departmentId)` | `users` | состав нового квартала: роль `employee`, не деактивированные |
 | `ReadAssignedMetrics` | `metrics` | метрики и критерии, назначенные по должности |
+| `ReadUserJobTitle.find(departmentId, userId)` | `users` | должность человека в подразделении (INV-1); нужна `metricsAssigned`. Ребра `metrics → users` нет: потребность названа в `metrics` (`ViewerJobTitles`), реализацию подставляет composition root |
 | `ReadReviewsForPublication` | `reviews` | оценки с вычисленными весами позиций, для снимка |
 | `PermissionChecker.can(viewer, action)` | `platform/extensions` | единственная проверка прав |
 
