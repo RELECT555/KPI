@@ -120,7 +120,7 @@ export function TeamTable({ periodId }: Props) {
         <div>
           <div
             aria-hidden
-            className="hidden gap-4 px-4 pb-2 text-xs font-medium text-muted-foreground md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_9rem_8rem_5rem]"
+            className="hidden gap-4 px-4 pb-2 text-xs font-medium text-muted-foreground md:grid md:grid-cols-[minmax(11rem,2fr)_minmax(0,1.2fr)_9rem_8rem_5rem]"
           >
             <span>{t('columns.employee')}</span>
             <span>{t('columns.job_title')}</span>
@@ -147,7 +147,7 @@ function MemberRow({ member, to, language }: { member: TeamMember; to: string; l
   return (
     <Link
       to={to}
-      className="grid gap-x-4 gap-y-2 p-4 outline-none transition-colors duration-(--motion-fast) first:rounded-t-xl last:rounded-b-xl hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_9rem_8rem_5rem] md:items-center"
+      className="grid gap-x-4 gap-y-2 p-4 outline-none transition-colors duration-(--motion-fast) first:rounded-t-xl last:rounded-b-xl hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:grid-cols-[minmax(11rem,2fr)_minmax(0,1.2fr)_9rem_8rem_5rem] md:items-center"
     >
       <span className="flex min-w-0 items-center gap-3">
         <Avatar>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
+  Skeleton,
   Label,
   Toggle,
 } from '@/shared/ui';
@@ -37,8 +38,35 @@ const QUARTERS = [1, 2, 3, 4] as const;
  * The component must be gated by `<Can action="period.create">` where it is mounted.
  */
 export function CreatePeriodDialog({ open, onOpenChange }: Props) {
-  const { t } = useTranslation('periods');
   const periods = usePeriodsListQuery(undefined, { skip: !open });
+  // The form starts from the quarter after the newest one, so it is mounted once that is known (the list answered
+  // or failed) and again on every open: a person's own input is never overwritten by a late answer.
+  const known = !periods.isLoading;
+  const suggested = useMemo(() => nextQuarter(periods.data?.items ?? [], new Date()), [periods.data]);
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        {known ? <CreatePeriodForm initial={suggested} onOpenChange={onOpenChange} /> : <FormSkeleton />}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function FormSkeleton() {
+  const { t } = useTranslation('periods');
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{t('create.title')}</DialogTitle>
+        <DialogDescription>{t('create.description')}</DialogDescription>
+      </DialogHeader>
+      <Skeleton className="h-20" />
+    </>
+  );
+}
+
+function CreatePeriodForm({ initial, onOpenChange }: { initial: Values; onOpenChange: (open: boolean) => void }) {
+  const { t } = useTranslation('periods');
   const [create, { isLoading }] = usePeriodsCreateMutation();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -50,19 +78,10 @@ export function CreatePeriodDialog({ open, onOpenChange }: Props) {
       }),
     [t],
   );
-  const { register, handleSubmit, control, reset, formState } = useForm<Values>({
+  const { register, handleSubmit, control, formState } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: nextQuarter([], new Date()),
+    defaultValues: initial,
   });
-
-  // The suggestion follows the newest known period; a person's own choice is never overwritten once the dialog is open.
-  const suggested = useMemo(() => nextQuarter(periods.data?.items ?? [], new Date()), [periods.data]);
-  useEffect(() => {
-    if (open) {
-      reset(suggested);
-      setServerError(null);
-    }
-  }, [open, suggested, reset]);
 
   const submit = handleSubmit(async (values) => {
     setServerError(null);
@@ -76,9 +95,7 @@ export function CreatePeriodDialog({ open, onOpenChange }: Props) {
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
           <DialogHeader>
             <DialogTitle>{t('create.title')}</DialogTitle>
             <DialogDescription>{t('create.description')}</DialogDescription>
@@ -142,7 +159,5 @@ export function CreatePeriodDialog({ open, onOpenChange }: Props) {
             </Button>
           </DialogFooter>
         </form>
-      </DialogContent>
-    </Dialog>
   );
 }
