@@ -1,0 +1,58 @@
+{
+  "retry": "Retry",
+  "page": {
+    "title": "Directories",
+    "description": "The department's weight scale, job titles and projects."
+  },
+  "scale": {
+    "title": "S/M/L weight scale",
+    "description": "The weight of a manual position depends on its size. Edits apply to new criteria only.",
+    "size": {
+      "s": "S",
+      "m": "M",
+      "l": "L"
+    },
+    "hint": "Whole numbers from 1 to 100, strictly S < M < L. Default 10, 15, 20.",
+    "error": {
+      "not_integer": "Enter whole numbers in all three fields.",
+      "range": "Each value must be from 1 to 100.",
+      "order": "Values must strictly increase: S below M, M below L."
+    },
+    "save": "Save scale",
+    "saved": "Scale saved",
+    "load_failed": "Could not load the scale",
+    "locked_title": "The quarter is published",
+    "locked_description": "The scale cannot change until the next quarter is created."
+  },
+  "job_titles": {
+    "title": "Job titles",
+    "description": "The job title decides which metrics an employee gets. Renaming does not reset scores.",
+    "list_label": "Department job titles",
+    "empty_title": "No job titles yet",
+    "empty_description": "Add the first job title below.",
+    "load_failed": "Could not load job titles",
+    "add_label": "New job title",
+    "add": "Add",
+    "added": "Job title \"{{name}}\" added",
+    "name_invalid": "Enter a name of at most {{max}} characters.",
+    "rename_label": "Rename the job title \"{{name}}\"",
+    "rename_field": "New name for the job title \"{{name}}\"",
+    "rename_save": "Save name",
+    "rename_cancel": "Cancel",
+    "renamed": "Job title renamed",
+    "delete_label": "Delete the job title \"{{name}}\"",
+    "delete_title": "Delete the job title \"{{name}}\"?",
+    "delete_description": "A job title assigned to an employee or a metric cannot be deleted. Change the assignment first.",
+    "delete_confirm": "Delete",
+    "delete_cancel": "Cancel",
+    "deleted": "Job title deleted"
+  },
+  "projects": {
+    "title": "Projects",
+    "description": "The department's projects. They can be named in criteria.",
+    "list_label": "Department projects",
+    "empty_title": "No projects yet",
+    "empty_description": "Projects are connected from Azure DevOps.",
+    "load_failed": "Could not load projects"
+  }
+}

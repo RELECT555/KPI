@@ -1,0 +1,135 @@
+{
+  "page": {
+    "title": "Metrics",
+    "description": "What is assessed in a quarter. Each metric has criteria: with a fixed weight or filled in by hand."
+  },
+  "board": {
+    "create": "New metric",
+    "list_label": "Department metrics",
+    "assigned_all": "Whole team",
+    "assigned_to": "Assigned to: {{names}}",
+    "no_criteria": "No criteria yet. Open the metric and add some.",
+    "fixed_total": "Fixed weights of the metric: {{total}}%",
+    "empty_title": "No metrics yet",
+    "empty_description": "Create the first metric and add criteria to it.",
+    "empty_locked": "The quarter is published, so metrics cannot change. You can create new ones in the next quarter.",
+    "locked_title": "The quarter is published",
+    "locked_description": "Metrics and criteria are read-only.",
+    "error_title": "Could not load the metrics",
+    "error_description": "The server did not answer. Try again.",
+    "retry": "Retry",
+    "no_access_title": "This section is unavailable",
+    "no_access_description": "Metrics are set up by the department manager."
+  },
+  "distribution": {
+    "title": "Weight distribution",
+    "of": "{{total}}% of 100%",
+    "exact": "Fixed weights are fully distributed: 100%.",
+    "under": "{{rest}}% left to distribute. Publishing requires exactly 100%.",
+    "over": "Fixed weights exceed 100% by {{over}}%. Lower the weight of some criteria.",
+    "normalised": "There are manual criteria: weights are normalised, exactly 100% is not required."
+  },
+  "editor": {
+    "title": "Metric",
+    "new_title": "New metric",
+    "criteria_after_create": "You can add criteria after the metric is created.",
+    "not_found_title": "Metric not found",
+    "not_found_description": "It may have been deleted. Close the panel and pick another.",
+    "error_title": "Could not load the metric"
+  },
+  "form": {
+    "title": "Title",
+    "description": "Description",
+    "assignment": "Assigned to",
+    "assignment_hint": "If none is selected, the whole team.",
+    "assignment_reset_hint": "Changing the assignment may reset employees' answers: before saving we will show who is affected.",
+    "job_titles_failed": "Could not load job titles",
+    "retry": "Retry",
+    "error": {
+      "title_required": "Enter a title.",
+      "title_too_long": "At most 100 characters.",
+      "description_too_long": "At most 1000 characters.",
+      "weight_required": "Enter the weight as a number.",
+      "weight_range": "Weight from 1 to 100%.",
+      "weight_precision": "At most three decimal places."
+    }
+  },
+  "save": {
+    "create": "Create metric",
+    "update": "Save",
+    "created": "Metric created",
+    "saved": "Metric saved"
+  },
+  "delete": {
+    "action": "Delete metric",
+    "title": "Delete the metric \"{{title}}\"?",
+    "description": "The metric and its criteria will disappear from the department. This cannot be undone.",
+    "confirm": "Delete",
+    "cancel": "Cancel",
+    "deleted": "Metric deleted"
+  },
+  "reset": {
+    "title": "Reset employees' answers?",
+    "description": "This change resets answers and scores. Employees: {{employees}}, reviews: {{reviews}}, answers: {{items}}. Affected reviews go back to draft.",
+    "confirm": "Reset and save",
+    "cancel": "Keep as is"
+  },
+  "conflict": {
+    "delete_title": "Someone else changed this metric",
+    "delete_description": "The data is refreshed. Check it and confirm the deletion again."
+  },
+  "criteria": {
+    "title": "Criteria",
+    "add": "Add criterion",
+    "empty_title": "No criteria yet",
+    "empty_description": "Add a criterion with a fixed weight or a manual one."
+  },
+  "criterion": {
+    "kind": {
+      "fixed": "Fixed weight",
+      "manual": "Manual entry"
+    },
+    "kind_label": "Criterion type",
+    "kind_hint": {
+      "fixed": "You set the weight in percent. The employee gives one score for the criterion.",
+      "manual": "The employee adds positions in the self-assessment and picks a size S, M or L. The weight comes from the scale."
+    },
+    "kind_change_hint": "Changing the type resets the answers to this criterion. We will ask you to confirm before saving.",
+    "title": "Criterion title",
+    "description": "Description",
+    "weight": "Weight",
+    "weight_hint": "Weight from 1 to 100%.",
+    "weight_normalised": "There are manual criteria: weights are normalised.",
+    "weight_total_exact": "After saving, the fixed weights add up to exactly 100%.",
+    "weight_total_under": "After saving, the fixed weights add up to {{total}}%, {{rest}}% will remain.",
+    "weight_total_over": "After saving, the fixed weights add up to {{total}}%: over 100% by {{over}}%.",
+    "project": "Project",
+    "project_none": "No project",
+    "project_hint": "Optional. The project only explains the criterion and does not affect the weight.",
+    "source_label": "What the employee enters in a position",
+    "source": {
+      "free": "Own text",
+      "projects": "Project from the directory"
+    },
+    "source_hint": {
+      "free": "The employee types the name of the work as free text.",
+      "projects": "The employee picks a project from the directory, each project once."
+    },
+    "sizes_label": "Weights by size",
+    "sizes_hint_new": "Taken from the department's scale at creation. Editing the scale later does not change this criterion.",
+    "sizes_hint_saved": "Copied from the scale when the criterion was created and no longer change.",
+    "sizes_inline": "S {{s}} · M {{m}} · L {{l}}",
+    "save": "Save criterion",
+    "add_submit": "Add criterion",
+    "cancel": "Cancel",
+    "saved": "Criterion saved",
+    "deleted": "Criterion deleted",
+    "not_found": "Criterion not found. It may have been deleted.",
+    "edit_label": "Edit the criterion \"{{title}}\"",
+    "delete_label": "Delete the criterion \"{{title}}\"",
+    "delete_title": "Delete the criterion \"{{title}}\"?",
+    "delete_description": "The criterion will disappear from the metric. This cannot be undone.",
+    "move_up": "Move the criterion \"{{title}}\" up",
+    "move_down": "Move the criterion \"{{title}}\" down"
+  }
+}
