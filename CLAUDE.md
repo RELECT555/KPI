@@ -44,6 +44,7 @@ Web без api, на фикстурах: `npm run dev:mock -w @kpi/web` ([мок
 - `TooltipTrigger asChild` перезаписывает `data-state` дочернего элемента: состояние `Toggle` стилизуется по `aria-pressed`.
 - `app.close()` Fastify закрывает только простаивающие keep-alive соединения; запрос в полёте держит сервер до `keepAliveTimeout` (72 с) — поэтому `platform/lifecycle` подметает их.
 - На Windows убийство `scripts/dev.mjs` оставляет дочерние процессы живыми; останавливать `Ctrl+C`.
+- В dev реплики api идут под `tsx watch`: правка файла api перезапускает одну из них, и dev-прокси на миг отвечает текстом «Error occurred while trying to proxy» (не JSON, 5xx) — это не баг приложения, повторите запрос.
 - Изменение `packages/**` обязано запускать CI обоих приложений.
 - `tables.ts` модуля не в `platform/db/schema.ts` → миграция сгенерируется без таблицы, без ошибки.
 - `_journal.json` руками не править; перед `makemigration` — rebase на main. Иначе миграция будет пропущена навсегда с отчётом об успехе.

@@ -78,11 +78,14 @@
 | | `idempotency.mismatch` | Validation | тот же ключ, другое тело |
 | | `internal` | — | 500 |
 | | `service.unavailable` | Unavailable | 503 |
-| | `azure.not_configured` | Unavailable | нет `AZURE_DEVOPS_ORG_URL` и учётных данных; маршруты `azure*Sync` |
+| | `azure.not_configured` | Unavailable | нет `AZURE_DEVOPS_ORG_URL` и учётных данных сервера; маршруты `azureProjects*` (людей `azurePeopleSync` это не касается: организация и токен приходят в теле) |
+| | `azure.token_rejected` | Validation | Azure DevOps отказал по токену из тела (401/403/302 на вход) в `azurePeopleSync` |
+| | `azure.organization_not_found` | Validation | Azure DevOps не знает организацию из тела (404) в `azurePeopleSync` |
 | | `azure.unavailable` | Unavailable | Azure DevOps не ответил, отказал по правам, ответ пустой или целиком отфильтрован; кэш не меняется |
 | auth/users | `auth.required` | Unauthorized | нет/просрочен токен, `epoch` не совпал |
 | | `auth.invalid_credentials` | Unauthorized | неверный email/пароль (одна причина для обоих) |
 | | `auth.rate_limited` | TooManyRequests | лимит входа |
+| | `azure.rate_limited` | TooManyRequests | `azurePeopleSync` чаще 10 раз в минуту на пользователя |
 | | `auth.account_disabled` | Forbidden | деактивирован |
 | | `user.not_found` | NotFound | |
 | | `user.email_taken` | Conflict | |
@@ -179,8 +182,8 @@
 | `departmentsList` | GET `/departments` | `user.manage` | | все подразделения |
 | `departmentsCreate` | POST `/departments` | `user.manage` | I | создаёт и шкалу 10/15/20 |
 | `departmentsUpdate` | PATCH `/departments/:id` | `user.manage` | V | |
-| `azurePeopleList` | GET `/azure/people?q&limit&cursor` | `team.member.add` | | keyset; скрытые не различимы |
-| `azurePeopleSync` | POST `/azure/people/sync` | `team.member.add` | I | → `{ synced, ignored }` |
+| `azurePeopleList` | GET `/azure/people?q&limit&cursor` | `team.member.add` | | keyset; скрытые не различимы; строка `{ id, name, email, avatar }`, `avatar` — `data:` URL картинки из последнего синка или `null` |
+| `azurePeopleSync` | POST `/azure/people/sync` | `team.member.add` | | `{ organization, pat }` — название организации (`^[A-Za-z0-9][A-Za-z0-9-]{0,49}$`) и личный токен пользователя: одноразовые, токен нигде не хранится и не пишется в логи ([D-K13](../decisions.md)); без `Idempotency-Key`. → `{ synced, ignored, avatars }` (`avatars` — сколько картинок получено за этот вызов; список сохраняется до них, и их сбой синк не откатывает); 422 `azure.token_rejected` / `azure.organization_not_found`, 503 `azure.unavailable` |
 | `teamMemberAdd` | POST `/team/members` | `team.member.add` | I | `{ azurePersonId, role, jobTitleId?, departmentId? }`; `role=manager` ещё требует `user.manage`; `departmentId` только у `is_admin` |
 | `teamMemberRemove` | DELETE `/team/members/:id` | `team.member.remove` | | только без пароля; иначе 409 `team_member.in_use` |
 

@@ -168,7 +168,6 @@ metric.reset_confirmation_required` (для должности `user.reset_confi
 | Что | Что заложено | Чего нет |
 | --- | --- | --- |
 | Microsoft Entra вход | `AuthIdentityPort`, `users.auth_provider`, `external_id` | адаптер OIDC |
-| Синхронизация проектов из Azure DevOps | `projects.external_id`, роут `projectsSync` в каталоге | вызов и запись |
 | Роли как данные (таблицы ролей и действий) | реестр действий, `PermissionChecker` | таблицы, UI; пока константа `role-actions.ts` (D-K3) |
 | Фоновые задания, Redis, WebSocket | порядок «эффект после коммита — `// BEST-EFFORT:`» | `jobs`, `RealtimeFanout`, `/ws` |
 | Роли БД (`migrate`/`app`) | — | раздельные подключения |

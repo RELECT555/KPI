@@ -260,7 +260,7 @@ const config: ConfigFile = {
     './src/shared/api/generated/auth.ts':        { filterEndpoints: [/^auth/], exportName: 'authApi' },
     './src/shared/api/generated/users.ts':       { filterEndpoints: [/^(users|teamMember)/], exportName: 'usersApi' },
     './src/shared/api/generated/invites.ts':     { filterEndpoints: [/^invites/], exportName: 'invitesApi' },
-    './src/shared/api/generated/azure.ts':       { filterEndpoints: [/^azure/], exportName: 'azureApi' },
+    './src/shared/api/generated/azure.ts':       { filterEndpoints: [/^azurePeople/], exportName: 'azureApi' },
     './src/shared/api/generated/access.ts':      { filterEndpoints: [/^access/], exportName: 'accessApi' },
     './src/shared/api/generated/departments.ts': { filterEndpoints: [/^departments/], exportName: 'departmentsApi' },
     './src/shared/api/generated/directories.ts': { filterEndpoints: [/^(projects|jobTitles|weightScale)/], exportName: 'directoriesApi' },
