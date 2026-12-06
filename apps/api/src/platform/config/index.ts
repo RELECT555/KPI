@@ -15,6 +15,20 @@ import { z } from 'zod';
 // The only role is `http` (docs/decisions.md D-K2); auth providers return with
 // their phase (docs/implementation-plan.md).
 
+// Azure DevOps access (docs/superpowers/specs/2026-12-06-admin-invites-azure-design.md
+// §5.4). The credentials live in the environment only. An empty value counts
+// as unset, so a blank line in .env does not enable the integration.
+const optionalString = z.preprocess(
+  (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+  z.string().min(1).optional(),
+);
+
+export type AzureConfig = {
+  orgUrl: string;
+  pat?: string;
+  entra?: { tenantId: string; clientId: string; clientSecret: string };
+};
+
 const configSchema = z
   .object({
     DATABASE_URL: z.string().min(1),
@@ -65,8 +79,33 @@ const configSchema = z
     AUTH_LOGIN_MAX_PER_EMAIL: z.coerce.number().int().positive().default(10),
     AUTH_LOGIN_MAX_PER_IP: z.coerce.number().int().positive().default(50),
     AUTH_LOGIN_WINDOW_SECONDS: z.coerce.number().int().positive().default(15 * 60),
+
+    // --- Azure DevOps (optional) -------------------------------
+    // Unset = the integration is off. With ORG_URL set, either PAT or the full
+    // Entra app triple is required; the Entra app wins when both are present.
+    AZURE_DEVOPS_ORG_URL: optionalString.pipe(z.url().optional()),
+    AZURE_DEVOPS_PAT: optionalString,
+    AZURE_DEVOPS_TENANT_ID: optionalString,
+    AZURE_DEVOPS_CLIENT_ID: optionalString,
+    AZURE_DEVOPS_CLIENT_SECRET: optionalString,
   })
   .superRefine((cfg, ctx) => {
+    if (
+      cfg.AZURE_DEVOPS_ORG_URL &&
+      !cfg.AZURE_DEVOPS_PAT &&
+      !(
+        cfg.AZURE_DEVOPS_TENANT_ID &&
+        cfg.AZURE_DEVOPS_CLIENT_ID &&
+        cfg.AZURE_DEVOPS_CLIENT_SECRET
+      )
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['AZURE_DEVOPS_PAT'],
+        message:
+          'required with AZURE_DEVOPS_ORG_URL unless AZURE_DEVOPS_TENANT_ID, AZURE_DEVOPS_CLIENT_ID and AZURE_DEVOPS_CLIENT_SECRET are all set',
+      });
+    }
     if (cfg.NODE_ENV === 'production' && !cfg.AUTH_JWT_SECRET) {
       ctx.addIssue({
         code: 'custom',
@@ -75,16 +114,39 @@ const configSchema = z
       });
     }
   })
-  .transform((cfg) => ({
-    ...cfg,
-    // Never reached in production (superRefine above). Shared by every local
-    // replica because it is a constant, so tokens verify across them.
-    AUTH_JWT_SECRET:
-      cfg.AUTH_JWT_SECRET ?? 'kpi-development-only-session-secret-not-for-prod',
-  }));
+  .transform((cfg) => {
+    const {
+      AZURE_DEVOPS_ORG_URL: orgUrl,
+      AZURE_DEVOPS_PAT: pat,
+      AZURE_DEVOPS_TENANT_ID: tenantId,
+      AZURE_DEVOPS_CLIENT_ID: clientId,
+      AZURE_DEVOPS_CLIENT_SECRET: clientSecret,
+      ...rest
+    } = cfg;
+    const azure: AzureConfig | null = orgUrl
+      ? {
+          orgUrl,
+          ...(pat ? { pat } : {}),
+          ...(tenantId && clientId && clientSecret
+            ? { entra: { tenantId, clientId, clientSecret } }
+            : {}),
+        }
+      : null;
+    return {
+      ...rest,
+      // Never reached in production (superRefine above). Shared by every local
+      // replica because it is a constant, so tokens verify across them.
+      AUTH_JWT_SECRET:
+        rest.AUTH_JWT_SECRET ??
+        'kpi-development-only-session-secret-not-for-prod',
+      AZURE: azure,
+    };
+  });
 
-function loadConfig() {
-  const result = configSchema.safeParse(process.env);
+export type Config = z.infer<typeof configSchema>;
+
+export function parseConfig(env: NodeJS.ProcessEnv): Config {
+  const result = configSchema.safeParse(env);
   if (!result.success) {
     const issues = result.error.issues
       .map((i) => `  ${i.path.join('.')}: ${i.message}`)
@@ -94,5 +156,4 @@ function loadConfig() {
   return result.data;
 }
 
-export type Config = z.infer<typeof configSchema>;
-export const config: Config = loadConfig();
+export const config: Config = parseConfig(process.env);
