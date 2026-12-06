@@ -6,6 +6,7 @@ import type { Tx } from '../../../../platform/unit-of-work/index.js';
 import { brand, type DepartmentId } from '../../../../shared/ids/index.js';
 import type { WeightScaleRepository, WeightScaleUpdate } from '../../application/ports.js';
 import type { WeightScale } from '../../domain/weight-scale.js';
+import type { ReadWeightScale, WeightScaleDto } from '../../ports/index.js';
 import { weightScales } from './tables.js';
 
 type Row = typeof weightScales.$inferSelect;
@@ -20,7 +21,7 @@ const toDomain = (r: Row): WeightScale => ({
   version: r.version,
 });
 
-export class DrizzleWeightScaleRepository implements WeightScaleRepository {
+export class DrizzleWeightScaleRepository implements WeightScaleRepository, ReadWeightScale {
   constructor(private readonly exec: Database | Tx = db) {}
 
   withTx(tx: Tx): WeightScaleRepository {
@@ -34,6 +35,11 @@ export class DrizzleWeightScaleRepository implements WeightScaleRepository {
       .where(departmentFilter(weightScales.departmentId, { departmentId }))
       .limit(1);
     return row ? toDomain(row) : null;
+  }
+
+  async find(departmentId: DepartmentId): Promise<WeightScaleDto | null> {
+    const scale = await this.findInDepartment(departmentId);
+    return scale && { s: scale.s, m: scale.m, l: scale.l };
   }
 
   async insert(input: { id: string; departmentId: DepartmentId; weights: MetricWeights; now: Date }): Promise<void> {
