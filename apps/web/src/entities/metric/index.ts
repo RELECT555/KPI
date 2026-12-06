@@ -6,11 +6,12 @@ export {
   useCriteriaUpdateMutation,
   useMetricsCreateMutation,
   useMetricsDeleteMutation,
+  useMetricsAssignedQuery,
   useMetricsGetQuery,
   useMetricsListQuery,
   useMetricsSummaryQuery,
   useMetricsUpdateMutation,
-} from './api/endpoints';
+} from './api';
 export type {
   Criterion,
   CriterionInput,

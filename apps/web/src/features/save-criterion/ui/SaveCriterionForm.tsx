@@ -15,6 +15,7 @@ import {
   Toggle,
   VersionConflictBanner,
 } from '@/shared/ui';
+import { newIdempotencyKey } from '@/shared/api/idempotency';
 import { cn, isVersionConflict, useErrorToast } from '@/shared/lib';
 import { Can } from '@/entities/permission';
 import { useProjectsListQuery, useWeightScaleGetQuery } from '@/entities/directory';
@@ -158,9 +159,13 @@ function CriterionForm({ metricId, criterion, onDone, reload, reloading }: FormP
     await guard.run(async (confirmReset) => {
       const flag = confirmReset ? { confirmReset: true } : {};
       if (criterion) {
-        await update({ id: criterion.id, metricId, body: { ...input, version: criterion.version, ...flag } }).unwrap();
+        await update({ id: criterion.id, criterionUpdateBodyInput: { ...input, version: criterion.version, ...flag } }).unwrap();
       } else {
-        await create({ id: metricId, body: { ...input, ...flag } }).unwrap();
+        await create({
+          id: metricId,
+          'idempotency-key': newIdempotencyKey(),
+          criterionCreateBodyInput: { ...input, ...flag },
+        }).unwrap();
       }
       toast.success(t('criterion.saved'));
       onDone();
@@ -359,7 +364,7 @@ export function SaveCriterionForm({
   onDone: () => void;
 }) {
   const { t } = useTranslation('metrics');
-  const query = useMetricsGetQuery(metricId);
+  const query = useMetricsGetQuery({ id: metricId });
   if (query.isLoading) return <Skeleton className="h-40 w-full" />;
   const criterion = query.data?.criteria.find((c) => c.id === criterionId);
   if (!query.data || (criterionId !== NEW_CRITERION && !criterion)) {

@@ -9,6 +9,10 @@ const criterion = (over: Partial<Criterion>): Criterion => ({
   title: 'T',
   description: '',
   position: 0,
+  weight: null,
+  source: null,
+  weights: null,
+  projectId: null,
   version: 1,
   ...over,
 });

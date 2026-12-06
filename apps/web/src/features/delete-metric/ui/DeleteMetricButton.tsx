@@ -22,7 +22,7 @@ export function DeleteMetricButton({ metricId, onDeleted }: { metricId: string; 
   const { t } = useTranslation('metrics');
   const notifyError = useErrorToast();
   const locked = useSettingsLocked();
-  const query = useMetricsGetQuery(metricId);
+  const query = useMetricsGetQuery({ id: metricId });
   const [remove, { isLoading }] = useMetricsDeleteMutation();
   const guard = useResetGuard();
   const [open, setOpen] = useState(false);
@@ -41,7 +41,11 @@ export function DeleteMetricButton({ metricId, onDeleted }: { metricId: string; 
     setConflict(false);
     void guard.run(
       async (confirmReset) => {
-        await remove({ id: metric.id, version: metric.version, ...(confirmReset ? { confirmReset: true } : {}) }).unwrap();
+        await remove({
+          id: metric.id,
+          version: metric.version,
+          ...(confirmReset ? { confirmReset: 'true' as const } : {}),
+        }).unwrap();
         setOpen(false);
         toast.success(t('delete.deleted'));
         onDeleted();

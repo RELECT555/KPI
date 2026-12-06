@@ -18,7 +18,7 @@ interface Props {
 
 function Heading({ metricId }: { metricId: string }) {
   const { t } = useTranslation('metrics');
-  const query = useMetricsGetQuery(metricId, { skip: metricId === NEW_METRIC });
+  const query = useMetricsGetQuery({ id: metricId }, { skip: metricId === NEW_METRIC });
   return (
     <h2 className="pr-10 text-xl font-semibold">
       {metricId === NEW_METRIC ? t('editor.new_title') : (query.data?.title ?? t('editor.title'))}

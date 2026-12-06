@@ -19,7 +19,7 @@ function WeightText({ criterion }: { criterion: Criterion }) {
 /** The criteria of one metric: view, add, edit in place, reorder, delete. One form open at a time. */
 export function CriteriaList({ metricId }: { metricId: string }) {
   const { t } = useTranslation('metrics');
-  const query = useMetricsGetQuery(metricId);
+  const query = useMetricsGetQuery({ id: metricId });
   const projects = useProjectsListQuery({});
   const locked = useSettingsLocked();
   // 'new' = the add form, an id = that criterion's form, undefined = none.

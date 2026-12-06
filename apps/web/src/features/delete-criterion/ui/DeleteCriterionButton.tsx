@@ -19,7 +19,7 @@ export function DeleteCriterionButton({ metricId, criterionId }: { metricId: str
   const { t } = useTranslation('metrics');
   const notifyError = useErrorToast();
   const locked = useSettingsLocked();
-  const query = useMetricsGetQuery(metricId);
+  const query = useMetricsGetQuery({ id: metricId });
   const [remove, { isLoading }] = useCriteriaDeleteMutation();
   const guard = useResetGuard();
   const [open, setOpen] = useState(false);
@@ -39,9 +39,8 @@ export function DeleteCriterionButton({ metricId, criterionId }: { metricId: str
       async (confirmReset) => {
         await remove({
           id: criterion.id,
-          metricId,
           version: criterion.version,
-          ...(confirmReset ? { confirmReset: true } : {}),
+          ...(confirmReset ? { confirmReset: 'true' as const } : {}),
         }).unwrap();
         setOpen(false);
         toast.success(t('criterion.deleted'));

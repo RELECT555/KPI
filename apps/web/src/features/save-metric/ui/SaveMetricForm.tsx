@@ -92,7 +92,7 @@ function MetricForm({ metric, onSaved, reload, reloading }: FormProps) {
     await guard.run(async (confirmReset) => {
       await update({
         id: metric.id,
-        body: { ...changes, version: metric.version, ...(confirmReset ? { confirmReset: true } : {}) },
+        metricUpdateBodyInput: { ...changes, version: metric.version, ...(confirmReset ? { confirmReset: true } : {}) },
       }).unwrap();
       toast.success(t('save.saved'));
       form.reset({ ...values, title: values.title.trim() });
@@ -221,7 +221,7 @@ export function SaveMetricForm({ metricId, onSaved }: { metricId: string; onSave
 
 function ExistingMetricForm({ metricId, onSaved }: { metricId: string; onSaved: (metricId: string) => void }) {
   const { t } = useTranslation('metrics');
-  const query = useMetricsGetQuery(metricId);
+  const query = useMetricsGetQuery({ id: metricId });
   if (query.isLoading) return <Skeleton className="h-48 w-full" />;
   if (!query.data) {
     // 403 and 404 look the same (INV-1); anything else is a failure worth retrying.

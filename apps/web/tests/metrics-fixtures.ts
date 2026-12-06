@@ -12,6 +12,8 @@ export const criterion = (over: Partial<Criterion> = {}): Criterion => ({
   description: '',
   position: 0,
   weight: 40,
+  source: null,
+  weights: null,
   projectId: null,
   version: 1,
   ...over,
@@ -19,6 +21,7 @@ export const criterion = (over: Partial<Criterion> = {}): Criterion => ({
 
 export const metric = (over: Partial<Metric> = {}): Metric => ({
   id: 'm1',
+  departmentId: 'd1',
   title: 'Качество работы',
   description: '',
   jobTitleIds: [],

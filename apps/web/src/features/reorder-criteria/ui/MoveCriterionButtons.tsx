@@ -14,7 +14,7 @@ export function MoveCriterionButtons({ metricId, criterionId }: { metricId: stri
   const { t } = useTranslation('metrics');
   const notifyError = useErrorToast();
   const locked = useSettingsLocked();
-  const query = useMetricsGetQuery(metricId);
+  const query = useMetricsGetQuery({ id: metricId });
   const [reorder, { isLoading }] = useCriteriaReorderMutation();
 
   const metric = query.data;
@@ -30,7 +30,7 @@ export function MoveCriterionButtons({ metricId, criterionId }: { metricId: stri
     ids[target] = criterionId;
     ids[index] = other;
     try {
-      await reorder({ id: metric.id, body: { ids, version: metric.version } }).unwrap();
+      await reorder({ id: metric.id, criteriaReorderBodyInput: { ids, version: metric.version } }).unwrap();
     } catch (error) {
       notifyError(error);
       void query.refetch();
