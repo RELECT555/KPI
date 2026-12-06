@@ -117,7 +117,7 @@ CHECK:
 - unique `(department_id, year, quarter)`;
 - частичный unique `(department_id)` where `status='active'` — **не более одного активного**;
 - CHECK `starts_on <= ends_on`, `status='published'` ⇒ `published_at IS NOT NULL`.
-Название, даты и срок считает сервер из `(year, quarter)`. Создать можно, только если нет `active` (use-case + индекс).
+Название, даты и срок считает сервер из `(year, quarter)`: название `Q<n> <год>`, даты — границы календарного квартала, срок — конец квартала + 14 дней (ориентир, Q-K5); год 2000–2100. Создать можно, только если нет `active` (use-case + индекс); гонка двух созданий разрешается индексами (`period.active_exists` / `period.exists`).
 
 ### `period_participants` (`periods`)
 PK `(period_id → periods cascade, employee_id → users restrict)`, `job_title_id uuid` (**без FK**: ребра `periods → directories` нет), `added_at`.

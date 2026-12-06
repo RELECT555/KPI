@@ -54,8 +54,11 @@
 
 | Порт | Модуль | Назначение |
 | --- | --- | --- |
-| `PeriodWrites.lockForWriteInTx(tx, periodId)` | `periods` | блокирует строку квартала; отказ `period.locked` (INV-2) для оценок |
-| `PeriodGate.assertWritableInTx(tx, departmentId)` | `periods` | настройки подразделения (метрики) закрыты, если последний квартал опубликован и активного нет |
+| `PeriodWrites.lockForWriteInTx(tx, departmentId, periodId)` | `periods` | разделяемая блокировка строки квартала; отказ `period.locked` (INV-2) для оценок; чужой квартал — `period.not_found` (INV-1) |
+| `PeriodWrites.markPublishedInTx(tx, { departmentId, periodId, version, publishedBy, now })` | `periods` | публикация, шаг «статус»: исключительная блокировка, `active → published`; `period.already_published`, `period.version_conflict` |
+| `PeriodGate.assertWritableInTx(tx, departmentId)` | `periods` | настройки подразделения (метрики) закрыты, если активного квартала нет, а опубликованный есть; берёт разделяемую блокировку активного квартала, поэтому ждёт идущую публикацию |
+| `ReadPeriods` (`find`, `current`, `participants`) | `periods` | чтение кварталов и состава внутри подразделения, для `reviews` и `publications` |
+| `ReadDepartmentEmployees.listActiveEmployeesInTx(tx, departmentId)` | `users` | состав нового квартала: роль `employee`, не деактивированные |
 | `ReadAssignedMetrics` | `metrics` | метрики и критерии, назначенные по должности |
 | `ReadReviewsForPublication` | `reviews` | оценки с вычисленными весами позиций, для снимка |
 | `PermissionChecker.can(viewer, action)` | `platform/extensions` | единственная проверка прав |

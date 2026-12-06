@@ -15,6 +15,20 @@
       }
     },
     {
+      "key": "period.create",
+      "name": {
+        "ru": "Создавать кварталы",
+        "en": "Create periods"
+      }
+    },
+    {
+      "key": "period.read",
+      "name": {
+        "ru": "Читать кварталы подразделения",
+        "en": "Read the periods of the department"
+      }
+    },
+    {
       "key": "user.manage",
       "name": {
         "ru": "Управлять учётными записями и подразделениями",

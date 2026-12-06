@@ -54,6 +54,10 @@ function samples(w: World): Record<string, Sample> {
     projectsList: { url: '/projects' },
     weightScaleGet: { url: '/weight-scale' },
     weightScaleSet: { url: '/weight-scale', payload: { s: 3, m: 2, l: 1, version: stale } },
+    periodsList: { url: '/periods' },
+    periodsCurrent: { url: '/periods/current' },
+    periodsGet: { url: `/periods/${randomUUID()}` },
+    periodsCreate: { url: '/periods', payload: { year: 2026, quarter: 1 } },
   };
 }
 

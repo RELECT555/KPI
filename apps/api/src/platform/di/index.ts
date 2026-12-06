@@ -14,8 +14,15 @@ import {
   registerDirectoryRoutes,
 } from '../../modules/directories/directories-module.js';
 import {
+  buildCurrentPeriodReader,
+  buildPeriodsModule,
+  DrizzlePeriodRepository,
+  registerPeriodRoutes,
+} from '../../modules/periods/periods-module.js';
+import {
   buildAuthIdentity,
   buildUsersModule,
+  DrizzleDepartmentEmployees,
   DrizzleUserRepository,
   registerUserRoutes,
 } from '../../modules/users/users-module.js';
@@ -78,6 +85,8 @@ export async function buildContainer(): Promise<Container> {
   const jobTitleRepo = new DrizzleJobTitleRepository();
   const projectRepo = new DrizzleProjectRepository();
   const weightScaleRepo = new DrizzleWeightScaleRepository();
+  const periodRepo = new DrizzlePeriodRepository();
+  const employeeReader = new DrizzleDepartmentEmployees();
 
   // --- 3. sign-in -------------------------------------------------------------
   // Nothing here holds state that is the only copy (INV-9): the session secret is
@@ -105,9 +114,23 @@ export async function buildContainer(): Promise<Container> {
     jobTitles: jobTitleRepo,
     providers,
     sessions: tokens,
+    // Built from the repository alone: `users` comes before `access`, and `periods` needs the checker.
+    currentPeriod: buildCurrentPeriodReader(periodRepo),
   });
   const access = buildAccessModule({ accounts: users.readViewerAccount, declarations: actionDeclarations });
   const checker = access.checker;
+  const periods = buildPeriodsModule({
+    periods: periodRepo,
+    employees: employeeReader,
+    // DEFERRED: `reviews` registers here in phase 6 (an empty review per participant).
+    listeners: [],
+    checker,
+    recorder: activity.recorder,
+    idempotency,
+    runInTx,
+    clock,
+    ids,
+  });
   const directories = buildDirectoriesModule({
     jobTitles: jobTitleRepo,
     projects: projectRepo,
@@ -115,8 +138,8 @@ export async function buildContainer(): Promise<Container> {
     departments: departmentRepo,
     checker,
     recorder: activity.recorder,
-    // DEFERRED: `periods` registers its guard here in phase 5 (INV-2).
-    guards: [],
+    // INV-2: a published quarter closes the weight scale.
+    guards: [periods.gate],
     idempotency,
     runInTx,
     clock,
@@ -143,6 +166,7 @@ export async function buildContainer(): Promise<Container> {
       registerAccessRoutes(app, { authenticate, ...access });
       registerDepartmentRoutes(app, { authenticate, resolveViewer, ...departments });
       registerDirectoryRoutes(app, { authenticate, resolveViewer, ...directories });
+      registerPeriodRoutes(app, { authenticate, resolveViewer, ...periods });
     },
     close: async () => {},
   };

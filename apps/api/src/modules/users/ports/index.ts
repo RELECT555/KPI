@@ -1,4 +1,5 @@
-import type { DepartmentId, UserId } from '../../../shared/ids/index.js';
+import type { Tx } from '../../../platform/unit-of-work/index.js';
+import type { DepartmentId, JobTitleId, UserId } from '../../../shared/ids/index.js';
 
 // Public surface of `users` for modules that list it in `deps`
 // (docs/architecture/module-graph.json). Narrow, named by need.
@@ -20,4 +21,19 @@ export interface ViewerAccount {
  */
 export interface ReadViewerAccount {
   find(id: UserId): Promise<ViewerAccount | null>;
+}
+
+/** An employee as `periods` needs them to form a quarter. */
+export interface EmployeeDto {
+  id: UserId;
+  jobTitleId: JobTitleId;
+}
+
+/**
+ * The employees a new quarter is made of: role `employee`, not deactivated, one
+ * department (INV-1). Managers and administrators are never in it. Read in the
+ * transaction of the quarter, so the roster and the quarter are one snapshot.
+ */
+export interface ReadDepartmentEmployees {
+  listActiveEmployeesInTx(tx: Tx, departmentId: DepartmentId): Promise<EmployeeDto[]>;
 }

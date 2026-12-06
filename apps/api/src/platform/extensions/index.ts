@@ -4,3 +4,10 @@ export { ActionForbiddenError } from './action-forbidden.js';
 export type { DepartmentCreatedListener, DepartmentLockGuard } from './department-extensions.js';
 export { scopeDepartment } from './department-scope.js';
 export type { PermissionChecker, Viewer } from './permission-checker.js';
+export type {
+  EmployeeSelection,
+  MetricChangeListener,
+  MetricResetScope,
+  ResetImpact,
+} from './metric-change.js';
+export type { NewPeriodParticipant, PeriodParticipantListener } from './period-participant.js';

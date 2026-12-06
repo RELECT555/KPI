@@ -9,6 +9,7 @@ import type { UserRepository } from './application/ports.js';
 import { makeSignOut } from './application/sign-out.js';
 import type { ReadViewerAccount } from './ports/index.js';
 
+export { DrizzleDepartmentEmployees } from './adapters/outbound/drizzle-department-employees.js';
 export { DrizzleUserRepository } from './adapters/outbound/drizzle-user-repository.js';
 export { registerUserRoutes } from './adapters/inbound/routes.js';
 
