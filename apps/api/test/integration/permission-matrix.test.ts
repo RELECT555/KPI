@@ -96,6 +96,10 @@ function samples(w: World): Record<string, Sample> {
     periodsPublish: { url: `/periods/${randomUUID()}/publish`, payload: { version: stale } },
     resultsMe: { url: `/periods/${randomUUID()}/results/me` },
     resultsTeam: { url: `/periods/${randomUUID()}/results` },
+    azurePeopleList: { url: '/azure/people' },
+    azurePeopleSync: { url: '/azure/people/sync' },
+    teamMemberAdd: { url: '/team/members', payload: { azurePersonId: randomUUID(), role: 'employee', jobTitleId: analyst } },
+    teamMemberRemove: { url: `/team/members/${randomUUID()}` },
     resultsExport: { url: `/periods/${randomUUID()}/results.csv` },
   };
 }

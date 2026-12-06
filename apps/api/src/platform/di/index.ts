@@ -42,18 +42,24 @@ import {
 import {
   buildAuthIdentity,
   buildReadUserJobTitle,
+  buildTeamModule,
   buildUserAccountsModule,
   buildUsersModule,
   DrizzleAccountRepository,
+  DrizzleAzurePeopleRepository,
   DrizzleDepartmentEmployees,
   DrizzleEmployeeProfiles,
   DrizzleUserRepository,
+  makeAzurePeopleSource,
   registerAccountRoutes,
+  registerAzureRoutes,
+  registerTeamRoutes,
   registerUserRoutes,
   scryptPasswordIssuer,
 } from '../../modules/users/users-module.js';
 import { brand, type UserId } from '../../shared/ids/index.js';
-import { buildProviderRegistry, createSessionTokens, makeAuthenticate, type SessionTokens } from '../auth/index.js';
+import { createAzureClient } from '../azure/index.js';
+import { buildProviderRegistry, createSessionTokens, makeAuthenticate, requireViewer, type SessionTokens } from '../auth/index.js';
 import { makeResolveViewer } from '../auth/viewer.js';
 import { randomIds, systemClock, type Clock, type IdGenerator } from '../clock/index.js';
 import { config } from '../config/index.js';
@@ -136,6 +142,11 @@ export async function buildContainer(): Promise<Container> {
       rule: { max: config.AUTH_LOGIN_MAX_PER_EMAIL, windowSeconds: window },
     },
     { key: (req) => `login:ip:${req.ip}`, rule: { max: config.AUTH_LOGIN_MAX_PER_IP, windowSeconds: window } },
+  ]);
+
+  // Every sync reads the whole directory from Azure: a few per minute per person is plenty.
+  const limitSync = rateLimit(rateLimiter, 'azure.rate_limited', [
+    { key: (req) => `azure-sync:user:${requireViewer(req).id}`, rule: { max: 10, windowSeconds: 60 } },
   ]);
 
   // --- 4. modules, along the graph ----------------------------------------------
@@ -239,6 +250,20 @@ export async function buildContainer(): Promise<Container> {
     clock,
     ids,
   });
+  // The directory is read over the network, outside every transaction (see `buildTeamModule`).
+  const team = buildTeamModule({
+    accounts: accountRepo,
+    people: new DrizzleAzurePeopleRepository(),
+    source: makeAzurePeopleSource(createAzureClient(config.AZURE)),
+    departments: departmentRepo,
+    jobTitles: jobTitleRepo,
+    checker,
+    recorder: activity.recorder,
+    idempotency,
+    runInTx,
+    clock,
+    ids,
+  });
   const departments = buildDepartmentsModule({
     departments: departmentRepo,
     checker,
@@ -258,6 +283,8 @@ export async function buildContainer(): Promise<Container> {
     registerRoutes: (app) => {
       registerUserRoutes(app, { authenticate, limitLogin, providers, ...users });
       registerAccountRoutes(app, { authenticate, resolveViewer, ...userAccounts });
+      registerTeamRoutes(app, { authenticate, resolveViewer, ...team });
+      registerAzureRoutes(app, { authenticate, limitSync, resolveViewer, ...team });
       registerAccessRoutes(app, { authenticate, ...access });
       registerDepartmentRoutes(app, { authenticate, resolveViewer, ...departments });
       registerDirectoryRoutes(app, { authenticate, resolveViewer, ...directories });

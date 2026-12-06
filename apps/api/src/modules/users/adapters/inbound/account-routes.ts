@@ -33,7 +33,7 @@ export interface AccountRouteDeps {
 }
 
 // No password, hash, token or session epoch ever leaves in a user DTO.
-const toDto = (u: User) => ({
+export const toDto = (u: User) => ({
   id: u.id,
   email: u.email,
   displayName: u.displayName,

@@ -28,6 +28,8 @@ export { makeAzurePeopleSource } from './adapters/outbound/azure-people-source.j
 export { DrizzleAccountRepository } from './adapters/outbound/drizzle-account-repository.js';
 export { scryptPasswordIssuer } from './adapters/outbound/scrypt-password-issuer.js';
 export { registerAccountRoutes } from './adapters/inbound/account-routes.js';
+export { registerAzureRoutes } from './adapters/inbound/azure-routes.js';
+export { registerTeamRoutes } from './adapters/inbound/team-routes.js';
 export { DrizzleDepartmentEmployees } from './adapters/outbound/drizzle-department-employees.js';
 export { DrizzleEmployeeProfiles } from './adapters/outbound/drizzle-employee-profiles.js';
 export { DrizzleUserRepository } from './adapters/outbound/drizzle-user-repository.js';

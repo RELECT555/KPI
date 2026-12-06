@@ -56,3 +56,41 @@ export const userMeSchema = z
   })
   .strict()
   .register(z.globalRegistry, { id: 'UserMe' });
+
+// --- Team made of the Azure directory (04-contracts, azurePeople* / teamMember*) ---
+
+export const azurePersonSchema = z
+  .object({ id: z.string(), name: z.string(), email: z.string() })
+  .strict()
+  .register(z.globalRegistry, { id: 'AzurePerson' });
+
+export const azurePeopleQuerySchema = z
+  .object({
+    q: z.string().max(200).optional(),
+    // Whole numbers only: the use-case truncates, the form is checked here.
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+    cursor: z.string().min(1).max(512).optional(),
+  })
+  .strict();
+
+export const azurePeoplePageSchema = z
+  .object({ items: z.array(azurePersonSchema), nextCursor: z.string().nullable() })
+  .strict()
+  .register(z.globalRegistry, { id: 'AzurePeoplePage' });
+
+export const azurePeopleSyncResultSchema = z
+  .object({ synced: z.number().int(), ignored: z.number().int() })
+  .strict()
+  .register(z.globalRegistry, { id: 'AzurePeopleSyncResult' });
+
+export const teamMemberAddBodySchema = z
+  .object({
+    // A plain string on purpose: a malformed id is as unknown as a missing or hidden one (INV-1).
+    azurePersonId: z.string().min(1).max(64),
+    role: z.enum(['employee', 'manager']),
+    jobTitleId: z.uuid().optional(),
+    /** Only an administrator chooses; ignored for anyone else. */
+    departmentId: z.uuid().optional(),
+  })
+  .strict()
+  .register(z.globalRegistry, { id: 'TeamMemberAddBody' });

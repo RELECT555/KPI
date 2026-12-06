@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { after, before, test } from 'node:test';
+import { as, buildWorld, startTestApp, tokenOf, withKey, type TestApp, type World } from './app.js';
+
+// The four team routes over HTTP, on the real container. Azure is not configured
+// in tests, so the cache is filled straight into the table.
+let t: TestApp;
+let w: World;
+let manager: string;
+let employee: string;
+let admin: string;
+
+const person = async (name: string, email: string) => {
+  const [row] = await t.db.insert(t.schema.azurePeople).values({ externalId: `ext-${name}`, name, email, syncedAt: new Date() }).returning();
+  if (!row) throw new Error('person not created');
+  return row;
+};
+
+before(async () => {
+  t = await startTestApp();
+  w = await buildWorld(t);
+  manager = await tokenOf(t, w.a.manager);
+  employee = await tokenOf(t, w.a.employee);
+  admin = await tokenOf(t, w.admin.email);
+});
+
+after(async () => {
+  await t?.stop();
+});
+
+const add = (token: string, payload: unknown, key?: string) =>
+  t.app.inject({ method: 'POST', url: '/team/members', headers: withKey(token, key), payload: payload as object });
+
+test('anonymous: 401 before 422 on every route', async () => {
+  for (const [method, url, payload] of [
+    ['POST', '/team/members', { nonsense: true }],
+    ['POST', '/azure/people/sync', undefined],
+    ['GET', '/azure/people?limit=abc', undefined],
+    ['DELETE', '/team/members/not-a-uuid', undefined],
+  ] as const) {
+    const res = await t.app.inject({ method, url, payload });
+    assert.equal(res.statusCode, 401, `${method} ${url}`);
+  }
+});
+
+test('an employee is forbidden on all four', async () => {
+  const h = withKey(employee);
+  const codes = [
+    (await t.app.inject({ method: 'GET', url: '/azure/people', headers: h })).statusCode,
+    (await t.app.inject({ method: 'POST', url: '/azure/people/sync', headers: h })).statusCode,
+    (await add(employee, { azurePersonId: randomUUID(), role: 'employee', jobTitleId: w.a.jobTitleIds['Разработчик'] })).statusCode,
+    (await t.app.inject({ method: 'DELETE', url: `/team/members/${randomUUID()}`, headers: h })).statusCode,
+  ];
+  assert.deepEqual(codes, [403, 403, 403, 403]);
+});
+
+test('list: limit must be a positive whole number up to 100', async () => {
+  for (const q of ['limit=abc', 'limit=0', 'limit=1.5', 'limit=101', 'limit=Infinity', 'limit=']) {
+    const res = await t.app.inject({ method: 'GET', url: `/azure/people?${q}`, headers: as(manager) });
+    assert.equal(res.statusCode, 422, q);
+  }
+  const ok = await t.app.inject({ method: 'GET', url: '/azure/people?limit=2', headers: as(manager) });
+  assert.equal(ok.statusCode, 200);
+  assert.deepEqual(Object.keys(ok.json() as object).sort(), ['items', 'nextCursor']);
+});
+
+test('INV-1: a hidden person and a missing id answer with identical bodies', async () => {
+  const hidden = await person('Hidden Hannah', w.b.employee.toUpperCase());
+  const developer = w.a.jobTitleIds['Разработчик'];
+  const forHidden = await add(manager, { azurePersonId: hidden.id, role: 'employee', jobTitleId: developer });
+  const forMissing = await add(manager, { azurePersonId: randomUUID(), role: 'employee', jobTitleId: developer });
+  assert.equal(forHidden.statusCode, 404);
+  assert.equal(forMissing.statusCode, 404);
+  // Only the per-request id may differ.
+  const bare = (r: { body: string }) => r.body.replace(/"requestId":"[^"]+"/, '"requestId":"-"');
+  assert.equal(bare(forHidden), bare(forMissing));
+  assert.equal((forHidden.json() as { code: string }).code, 'azure_person.not_found');
+
+  const listed = await t.app.inject({ method: 'GET', url: '/azure/people?q=hannah', headers: as(manager) });
+  assert.deepEqual((listed.json() as { items: unknown[] }).items, []);
+});
+
+test('add: 201 with a pending user, replay with the same key returns the same user once', async () => {
+  const p = await person('Pending Pete', 'pete@example.test');
+  const key = randomUUID();
+  const body = { azurePersonId: p.id, role: 'employee', jobTitleId: w.a.jobTitleIds['Разработчик'] };
+  const first = await add(manager, body, key);
+  assert.equal(first.statusCode, 201, first.body);
+  const user = first.json() as { id: string; status: string; email: string; departmentId: string };
+  assert.equal(user.status, 'pending');
+  assert.equal(user.email, 'pete@example.test');
+  assert.equal(user.departmentId, w.a.id);
+  assert.ok(!('passwordHash' in user));
+
+  const replay = await add(manager, body, key);
+  assert.equal(replay.statusCode, 201);
+  assert.equal((replay.json() as { id: string }).id, user.id);
+  const rows = await t.db.select().from(t.schema.users);
+  assert.equal(rows.filter((r) => r.email === 'pete@example.test').length, 1);
+
+  const other = await add(manager, body);
+  assert.equal(other.statusCode, 404, 'the person is linked now: hidden');
+
+  const removed = await t.app.inject({ method: 'DELETE', url: `/team/members/${user.id}`, headers: as(manager) });
+  assert.equal(removed.statusCode, 204);
+  assert.equal(removed.body, '');
+});
+
+test('remove: a member with a password is 409 team_member.in_use; another department is 404', async () => {
+  const inUse = await t.app.inject({ method: 'DELETE', url: `/team/members/${await idOf(w.a.employee)}`, headers: as(manager) });
+  assert.equal(inUse.statusCode, 409);
+  const foreign = await t.app.inject({ method: 'DELETE', url: `/team/members/${await idOf(w.b.employee)}`, headers: as(manager) });
+  assert.equal(foreign.statusCode, 404);
+});
+
+test('a manager adding role=manager needs user.manage: forbidden; an administrator may', async () => {
+  const p = await person('Future Boss', 'boss@example.test');
+  const forbidden = await add(manager, { azurePersonId: p.id, role: 'manager' });
+  assert.equal(forbidden.statusCode, 403);
+  // The administrator names the department; department A already has a manager: 409, not 403.
+  const byAdmin = await add(admin, { azurePersonId: p.id, role: 'manager', departmentId: w.a.id });
+  assert.equal(byAdmin.statusCode, 409);
+});
+
+test('sync without Azure configured is 503, and the header is required', async () => {
+  const res = await t.app.inject({ method: 'POST', url: '/azure/people/sync', headers: withKey(manager) });
+  assert.equal(res.statusCode, 503);
+  const noKey = await t.app.inject({ method: 'POST', url: '/azure/people/sync', headers: as(manager) });
+  assert.equal(noKey.statusCode, 422);
+});
+
+async function idOf(email: string): Promise<string> {
+  const rows = await t.db.select().from(t.schema.users);
+  const row = rows.find((r) => r.email === email);
+  if (!row) throw new Error(`no user ${email}`);
+  return row.id;
+}
