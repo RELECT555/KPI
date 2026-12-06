@@ -28,4 +28,6 @@ export interface ReadWeightScale {
 /** One project of one department: "is this project from THIS department?" (INV-1). */
 export interface ReadProjects {
   exists(departmentId: DepartmentId, id: ProjectId): Promise<boolean>;
+  /** Names of the given projects of the department, for display next to an answer (`reviews`); unknown or foreign ids are absent. */
+  namesOf(departmentId: DepartmentId, ids: readonly ProjectId[]): Promise<{ id: ProjectId; name: string }[]>;
 }

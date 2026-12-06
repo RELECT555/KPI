@@ -23,6 +23,7 @@ export { DrizzleAccountRepository } from './adapters/outbound/drizzle-account-re
 export { scryptPasswordIssuer } from './adapters/outbound/scrypt-password-issuer.js';
 export { registerAccountRoutes } from './adapters/inbound/account-routes.js';
 export { DrizzleDepartmentEmployees } from './adapters/outbound/drizzle-department-employees.js';
+export { DrizzleEmployeeProfiles } from './adapters/outbound/drizzle-employee-profiles.js';
 export { DrizzleUserRepository } from './adapters/outbound/drizzle-user-repository.js';
 export { registerUserRoutes } from './adapters/inbound/routes.js';
 

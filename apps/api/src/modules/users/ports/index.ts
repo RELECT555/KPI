@@ -38,6 +38,22 @@ export interface ReadDepartmentEmployees {
   listActiveEmployeesInTx(tx: Tx, departmentId: DepartmentId): Promise<EmployeeDto[]>;
 }
 
+/** The name and the version of an employee, as `reviews` shows them next to an assessment. */
+export interface EmployeeProfileDto {
+  id: UserId;
+  displayName: string;
+  /** `users.version`: a job-title change needs it (`usersJobTitleSet`). */
+  version: number;
+}
+
+/**
+ * Profiles of employees of ONE department (INV-1): an id of another department
+ * is not returned, exactly like an unknown one.
+ */
+export interface ReadEmployeeProfiles {
+  findMany(departmentId: DepartmentId, ids: readonly UserId[]): Promise<EmployeeProfileDto[]>;
+}
+
 /**
  * The job title of one person of one department (INV-1): `metrics` assigns by
  * title and must not know the table. `null` = no such person there, or no title.

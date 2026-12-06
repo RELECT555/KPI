@@ -10,6 +10,7 @@ export function makeReadAssignedMetrics(deps: { metrics: MetricRepository }): Re
       const all = await deps.metrics.listInDepartment(departmentId);
       return all.filter((m) => m.jobTitleIds.length === 0 || m.jobTitleIds.includes(jobTitleId)).map(toMetricDto);
     },
+    criterionIdsOf: (departmentId, metricId) => deps.metrics.criterionIdsOfMetric(departmentId, metricId),
     async listForDepartment(departmentId: DepartmentId): Promise<MetricDto[]> {
       return (await deps.metrics.listInDepartment(departmentId)).map(toMetricDto);
     },

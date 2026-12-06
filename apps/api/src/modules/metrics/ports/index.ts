@@ -40,4 +40,10 @@ export interface ReadAssignedMetrics {
   forJobTitle(departmentId: DepartmentId, jobTitleId: JobTitleId): Promise<MetricDto[]>;
   /** Every active metric of the department (readiness: are there metrics, do the weights add up). */
   listForDepartment(departmentId: DepartmentId): Promise<MetricDto[]>;
+  /**
+   * Ids of EVERY criterion of the metric, archived ones included (answers of the
+   * active quarter may still point at them): `reviews` needs them to drop the
+   * answers of a metric that has just been archived or changed.
+   */
+  criterionIdsOf(departmentId: DepartmentId, metricId: MetricId): Promise<CriterionId[]>;
 }

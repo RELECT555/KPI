@@ -5,6 +5,7 @@ import type { TxRunner } from '../../platform/unit-of-work/index.js';
 import type { ChangeRecorder } from '../activity/ports/index.js';
 import type { ReadJobTitles, ReadProjects, ReadWeightScale } from '../directories/ports/index.js';
 import type { PeriodGate } from '../periods/ports/index.js';
+import type { ReadAssignedMetrics } from './ports/index.js';
 import { makeCreateCriterion } from './application/create-criterion.js';
 import { makeCreateMetric } from './application/create-metric.js';
 import { makeDeleteCriterion } from './application/delete-criterion.js';
@@ -22,6 +23,12 @@ import { makeUpdateMetric } from './application/update-metric.js';
 export { DrizzleCriterionRepository } from './adapters/outbound/drizzle-criterion-repository.js';
 export { DrizzleMetricRepository } from './adapters/outbound/drizzle-metric-repository.js';
 export { registerMetricRoutes } from './adapters/inbound/routes.js';
+
+/**
+ * `reviews` needs the reader to resolve the criteria of a metric for its reset
+ * listener, which `metrics` needs BEFORE it can be built: built from the repository alone.
+ */
+export const buildAssignedMetricsReader = (metrics: MetricRepository): ReadAssignedMetrics => makeReadAssignedMetrics({ metrics });
 
 export function buildMetricsModule(deps: {
   metrics: MetricRepository;

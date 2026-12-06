@@ -42,7 +42,7 @@ const open = { assertWritableInTx: async () => ok(undefined) };
 const locked = { assertWritableInTx: async () => err(new ConflictError('Period is published', {}, 'period.locked')) };
 const affected = { employees: 3, reviews: 3, items: 7 };
 const scale = { find: async () => ({ s: 10, m: 15, l: 20 }) };
-const projects = { exists: async (_d: typeof DEPARTMENT_A, id: ProjectId) => id === project };
+const projects = { exists: async (_d: typeof DEPARTMENT_A, id: ProjectId) => id === project, namesOf: async () => [] };
 
 const parent = () =>
   metric(metricId, DEPARTMENT_A, {

@@ -18,6 +18,8 @@ export interface MetricRepository extends TxScoped<MetricRepository> {
    * reorders, creations and edits of one metric (lock order: periods → metrics).
    */
   lockInDepartment(departmentId: DepartmentId, id: MetricId): Promise<Metric | null>;
+  /** Ids of every criterion of a metric of the department, archived ones too; the metric itself may be archived. */
+  criterionIdsOfMetric(departmentId: DepartmentId, metricId: MetricId): Promise<CriterionId[]>;
   insert(input: {
     id: MetricId;
     departmentId: DepartmentId;

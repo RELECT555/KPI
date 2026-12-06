@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { departmentFilter } from '../../../../platform/db/access-scope.js';
 import { db, type Database } from '../../../../platform/db/index.js';
 import type { Tx } from '../../../../platform/unit-of-work/index.js';
@@ -18,6 +18,15 @@ export class DrizzleProjectRepository implements ProjectRepository, ReadProjects
       .where(and(eq(projects.id, id), departmentFilter(projects.departmentId, { departmentId })))
       .limit(1);
     return rows.length > 0;
+  }
+
+  async namesOf(departmentId: DepartmentId, ids: readonly ProjectId[]): Promise<{ id: ProjectId; name: string }[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.exec
+      .select({ id: projects.id, name: projects.name })
+      .from(projects)
+      .where(and(inArray(projects.id, [...ids]), departmentFilter(projects.departmentId, { departmentId })));
+    return rows.map((r) => ({ id: brand<ProjectId>(r.id), name: r.name }));
   }
 
   async listInDepartment(departmentId: DepartmentId): Promise<Project[]> {

@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { departmentFilter } from '../../../../platform/db/access-scope.js';
 import { db, type Database } from '../../../../platform/db/index.js';
 import type { Tx } from '../../../../platform/unit-of-work/index.js';
-import { brand, type DepartmentId, type JobTitleId, type MetricId } from '../../../../shared/ids/index.js';
+import { brand, type CriterionId, type DepartmentId, type JobTitleId, type MetricId } from '../../../../shared/ids/index.js';
 import type { MetricRepository, MetricWrite } from '../../application/ports.js';
 import type { Criterion } from '../../domain/criterion.js';
 import type { Metric } from '../../domain/metric.js';
@@ -44,6 +44,17 @@ export class DrizzleMetricRepository implements MetricRepository {
       .limit(1)
       .for('update');
     return (await this.assemble(departmentId, rows))[0] ?? null;
+  }
+
+  async criterionIdsOfMetric(departmentId: DepartmentId, metricId: MetricId): Promise<CriterionId[]> {
+    // `criteria` has no `department_id`: filtered through the parent metric, in the same query (INV-1).
+    const rows = await this.exec
+      .select({ id: criteria.id })
+      .from(criteria)
+      .innerJoin(metrics, eq(metrics.id, criteria.metricId))
+      .where(and(eq(metrics.id, metricId), departmentFilter(metrics.departmentId, { departmentId })))
+      .orderBy(asc(criteria.id));
+    return rows.map((r) => brand<CriterionId>(r.id));
   }
 
   async insert(input: {
