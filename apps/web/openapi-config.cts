@@ -24,7 +24,19 @@ const config: ConfigFile = {
   // `tag: false` — tags are attached by hand in `entities/*/api`.
   tag: false,
   outputFiles: {
-    // Entries appear with their api modules (docs/implementation-plan.md).
+    './src/shared/api/generated/auth.ts': { filterEndpoints: [/^auth/], exportName: 'authApi' },
+    './src/shared/api/generated/users.ts': { filterEndpoints: [/^users/], exportName: 'usersApi' },
+    './src/shared/api/generated/access.ts': { filterEndpoints: [/^access/], exportName: 'accessApi' },
+    './src/shared/api/generated/departments.ts': { filterEndpoints: [/^departments/], exportName: 'departmentsApi' },
+    './src/shared/api/generated/directories.ts': {
+      filterEndpoints: [/^(projects|jobTitles|weightScale)/],
+      exportName: 'directoriesApi',
+    },
+    './src/shared/api/generated/metrics.ts': { filterEndpoints: [/^(metrics|criteria)/], exportName: 'metricsApi' },
+    './src/shared/api/generated/periods.ts': { filterEndpoints: [/^periods/], exportName: 'periodsApi' },
+    './src/shared/api/generated/reviews.ts': { filterEndpoints: [/^reviews/], exportName: 'reviewsApi' },
+    // Added with their api modules: invites, azure, teamMember, results
+    // (docs/frontend/02-structure.md §5).
   },
 };
 

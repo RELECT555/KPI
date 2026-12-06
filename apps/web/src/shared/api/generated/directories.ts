@@ -1,0 +1,165 @@
+import { baseApi as api } from '../baseApi';
+const injectedRtkApi = api.injectEndpoints({
+  endpoints: (build) => ({
+    jobTitlesList: build.query<JobTitlesListApiResponse, JobTitlesListApiArg>({
+      query: (queryArg) => ({
+        url: `/job-titles`,
+        params: {
+          departmentId: queryArg.departmentId,
+        },
+      }),
+    }),
+    jobTitlesCreate: build.mutation<
+      JobTitlesCreateApiResponse,
+      JobTitlesCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/job-titles`,
+        method: 'POST',
+        body: queryArg.jobTitleCreateBodyInput,
+        headers: {
+          'idempotency-key': queryArg['idempotency-key'],
+        },
+      }),
+    }),
+    jobTitlesUpdate: build.mutation<
+      JobTitlesUpdateApiResponse,
+      JobTitlesUpdateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/job-titles/${queryArg.id}`,
+        method: 'PATCH',
+        body: queryArg.jobTitleUpdateBodyInput,
+      }),
+    }),
+    jobTitlesDelete: build.mutation<
+      JobTitlesDeleteApiResponse,
+      JobTitlesDeleteApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/job-titles/${queryArg.id}`,
+        method: 'DELETE',
+        params: {
+          version: queryArg.version,
+        },
+      }),
+    }),
+    projectsList: build.query<ProjectsListApiResponse, ProjectsListApiArg>({
+      query: (queryArg) => ({
+        url: `/projects`,
+        params: {
+          departmentId: queryArg.departmentId,
+        },
+      }),
+    }),
+    weightScaleGet: build.query<
+      WeightScaleGetApiResponse,
+      WeightScaleGetApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/weight-scale`,
+        params: {
+          departmentId: queryArg.departmentId,
+        },
+      }),
+    }),
+    weightScaleSet: build.mutation<
+      WeightScaleSetApiResponse,
+      WeightScaleSetApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/weight-scale`,
+        method: 'PUT',
+        body: queryArg.weightScaleSetBodyInput,
+        params: {
+          departmentId: queryArg.departmentId,
+        },
+      }),
+    }),
+  }),
+  overrideExisting: false,
+});
+export { injectedRtkApi as directoriesApi };
+export type JobTitlesListApiResponse =
+  /** status 200 Default Response */ JobTitleList;
+export type JobTitlesListApiArg = {
+  departmentId?: string;
+};
+export type JobTitlesCreateApiResponse =
+  /** status 201 Default Response */ JobTitle;
+export type JobTitlesCreateApiArg = {
+  'idempotency-key': string;
+  jobTitleCreateBodyInput: JobTitleCreateBodyInput;
+};
+export type JobTitlesUpdateApiResponse =
+  /** status 200 Default Response */ JobTitle;
+export type JobTitlesUpdateApiArg = {
+  id: string;
+  jobTitleUpdateBodyInput: JobTitleUpdateBodyInput;
+};
+export type JobTitlesDeleteApiResponse = unknown;
+export type JobTitlesDeleteApiArg = {
+  version: number;
+  id: string;
+};
+export type ProjectsListApiResponse =
+  /** status 200 Default Response */ ProjectList;
+export type ProjectsListApiArg = {
+  departmentId?: string;
+};
+export type WeightScaleGetApiResponse =
+  /** status 200 Default Response */ WeightScale;
+export type WeightScaleGetApiArg = {
+  departmentId?: string;
+};
+export type WeightScaleSetApiResponse =
+  /** status 200 Default Response */ WeightScale;
+export type WeightScaleSetApiArg = {
+  departmentId?: string;
+  weightScaleSetBodyInput: WeightScaleSetBodyInput;
+};
+export type JobTitle = {
+  id: string;
+  departmentId: string;
+  name: string;
+  version: number;
+};
+export type JobTitleList = JobTitle[];
+export type JobTitleCreateBodyInput = {
+  name: string;
+  departmentId?: string;
+};
+export type JobTitleUpdateBodyInput = {
+  name: string;
+  version: number;
+};
+export type Project = {
+  id: string;
+  departmentId: string;
+  name: string;
+  color: string;
+  externalId: string | null;
+};
+export type ProjectList = Project[];
+export type WeightScale = {
+  departmentId: string;
+  s: number;
+  m: number;
+  l: number;
+  version: number;
+};
+export type WeightScaleSetBodyInput = {
+  s: number;
+  m: number;
+  l: number;
+  version: number;
+};
+export const {
+  useJobTitlesListQuery,
+  useJobTitlesCreateMutation,
+  useJobTitlesUpdateMutation,
+  useJobTitlesDeleteMutation,
+  useProjectsListQuery,
+  useWeightScaleGetQuery,
+  useWeightScaleSetMutation,
+} = injectedRtkApi;
