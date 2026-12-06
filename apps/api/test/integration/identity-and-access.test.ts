@@ -77,7 +77,7 @@ test('accessMe: the actions follow the role matrix; the administrator outside a 
   const manager = await actionsOf(world.a.manager);
   const admin = await actionsOf(world.admin.email);
   assert.deepEqual(employee, ['directory.read', 'period.read']);
-  assert.deepEqual(manager, ['directory.manage', 'directory.read', 'period.create', 'period.read']);
+  assert.deepEqual(manager, ['directory.manage', 'directory.read', 'metric.manage', 'period.create', 'period.read']);
   assert.deepEqual(admin, ['directory.manage', 'directory.read', 'user.manage']);
 });
 

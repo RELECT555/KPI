@@ -235,8 +235,10 @@ test('departments: only user.manage lists and creates them; departmentsMe is the
 
 test('INV-7: record_changes is append-only — UPDATE and DELETE are rejected by the database', async () => {
   const { sql } = await import('drizzle-orm');
-  await assert.rejects(() => t.db.execute(sql`update record_changes set kind = 'deleted'`), /append-only/);
-  await assert.rejects(() => t.db.execute(sql`delete from record_changes`), /append-only/);
+  // Drizzle wraps the driver error: the trigger's message is in `cause`.
+  const appendOnly = (e: unknown) => /append-only/.test(String((e as { cause?: unknown }).cause));
+  await assert.rejects(() => t.db.execute(sql`update record_changes set kind = 'deleted'`), appendOnly);
+  await assert.rejects(() => t.db.execute(sql`delete from record_changes`), appendOnly);
 });
 
 test('a failure after the department row leaves no half-made department (the whole creation is one transaction)', async () => {

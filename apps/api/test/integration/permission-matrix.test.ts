@@ -58,6 +58,16 @@ function samples(w: World): Record<string, Sample> {
     periodsCurrent: { url: '/periods/current' },
     periodsGet: { url: `/periods/${randomUUID()}` },
     periodsCreate: { url: '/periods', payload: { year: 2026, quarter: 1 } },
+    metricsList: { url: '/metrics' },
+    metricsSummary: { url: '/metrics/summary' },
+    metricsGet: { url: `/metrics/${randomUUID()}` },
+    metricsCreate: { url: '/metrics', payload: { title: 'Matrix', description: '', jobTitleIds: [] } },
+    metricsUpdate: { url: `/metrics/${randomUUID()}`, payload: { version: stale, title: 'Matrix' } },
+    metricsDelete: { url: `/metrics/${randomUUID()}?version=${stale}` },
+    criteriaCreate: { url: `/metrics/${randomUUID()}/criteria`, payload: { kind: 'fixed', title: 'Matrix', weight: 10 } },
+    criteriaUpdate: { url: `/criteria/${randomUUID()}`, payload: { version: stale, title: 'Matrix' } },
+    criteriaDelete: { url: `/criteria/${randomUUID()}?version=${stale}` },
+    criteriaReorder: { url: `/metrics/${randomUUID()}/criteria/reorder`, payload: { ids: [], version: stale } },
   };
 }
 
