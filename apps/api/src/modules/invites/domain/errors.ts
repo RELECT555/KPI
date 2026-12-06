@@ -27,3 +27,10 @@ export class InviteDepartmentRequiredError extends ValidationError {
     super('departmentId is required', { field: 'departmentId' }, 'validation.invalid');
   }
 }
+
+/** `invite-admin` found an account with this e-mail that is not an administrator: promoting it silently is not its job. */
+export class InviteeNotAdminError extends ConflictError {
+  constructor() {
+    super('The account with this e-mail is not an administrator', {}, 'invite.user_not_admin');
+  }
+}

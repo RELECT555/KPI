@@ -18,6 +18,7 @@ import { makeRevokeInvite } from './application/revoke-invite.js';
 export { DrizzleInviteRepository } from './adapters/outbound/drizzle-invite-repository.js';
 export { registerInviteRoutes } from './adapters/inbound/routes.js';
 export { hashInviteToken, newInviteToken } from './application/invite-token.js';
+export { makeIssueAdminInvite } from './application/issue-admin-invite.js';
 
 export function buildInvitesModule(deps: {
   invites: InviteRepository;

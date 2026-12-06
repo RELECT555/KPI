@@ -92,3 +92,13 @@ export interface InviteeAccounts {
   viewerOf(id: UserId): Promise<Viewer | null>;
   setPasswordInTx(tx: Tx, id: UserId, passwordHash: string): Promise<boolean>;
 }
+
+/**
+ * The account of the first administrator, made by `invite-admin` (05-access §6).
+ * Finds the account by e-mail or creates it: administrator outside any department,
+ * no job title, no password. An existing account is NEVER changed: the caller reads
+ * `isAdmin` and `hasPassword` and decides.
+ */
+export interface AdminProvisioning {
+  ensurePendingAdminInTx(tx: Tx, input: { email: string; displayName: string }): Promise<{ id: UserId; hasPassword: boolean; isAdmin: boolean }>;
+}
