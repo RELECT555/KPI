@@ -75,7 +75,7 @@ TypeScript не исполнит.
 
 ## 5. Окружение
 
-**Docker не используется нигде** ([D-K12](../decisions.md)): ни в разработке, ни в сборке, ни в выкладке. `npm install` и `npm run dev` из корня.
+**Docker не используется нигде** ([D-K12](../decisions.md)): ни в разработке, ни в сборке, ни в выкладке. `npm install` и `npm run dev` из корня. Единственное исключение — стенд на Coder: `scripts/coder-up.sh` держит в Docker только Postgres ([D-K15](../decisions.md), [coder.md](../coder.md)).
 
 - **Postgres 16+** — локальный, адрес в `apps/api/.env` (`DATABASE_URL`, образец `.env.example`). Роль и база: `CREATE ROLE kpi LOGIN PASSWORD 'kpi'; CREATE DATABASE kpi OWNER kpi;`.
 - **Реплики.** `scripts/dev.mjs` запускает `api` ×2 (`127.0.0.1:8000`, `:8010`) и web (`127.0.0.1:3000`). Две реплики нужны, чтобы код, верный только на одной (INV-9), падал в разработке. Порты записаны только в `dev.mjs`.
@@ -97,6 +97,7 @@ TypeScript не исполнит.
 | `npm run typecheck`, `test`, `build` | во всех workspaces; одно приложение — `npm run <скрипт> -w @kpi/web` |
 | `npm run check-locales` | паритет `ru` и `en` |
 | `npm run migrate`, `makemigration`, `check-journal` | БД; `makemigration` = `drizzle-kit generate` |
+| `npm run coder` | запуск и обновление стенда на Coder-воркспейсе: база, зависимости, миграции, приложение ([инструкция](../coder.md)) |
 | `npm run codegen-api` | свежая спецификация запущенного api → клиент в `apps/web/src/shared/api/generated` |
 | `npm run codegen-access` | `apps/api/access-manifest.json` из реестра действий; тест замораживает файл |
 | `npm run seed-dev` | тестовые учётные записи и подразделение для разработки; в production не запускается |

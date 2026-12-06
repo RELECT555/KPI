@@ -6,6 +6,7 @@
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "coder": "bash scripts/coder-up.sh",
     "build:packages": "npm run build -w @kpi/scoring",
     "build": "npm run build:packages && npm run build -w @kpi/api -w @kpi/web",
     "typecheck": "npm run build:packages && npm run typecheck --workspaces --if-present",

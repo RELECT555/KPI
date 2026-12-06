@@ -110,7 +110,7 @@ const replicas = { http: built ? [8000] : [8000, 8010] };
 //   env: { KPI_DEV_API_HTTP: 'http://127.0.0.1:8000,http://127.0.0.1:8010' }
 ```
 
-Убрать: роли `realtime` и `worker`, `ASTRA_DEV_API_REALTIME`, режим Coder. Сборка `scoring` — до запуска, затем наблюдение.
+Убрать: роли `realtime` и `worker`, `ASTRA_DEV_API_REALTIME`. Режим `--built` остаётся: им пользуется стенд Coder ([D-K15](../decisions.md)). Сборка `scoring` — до запуска, затем наблюдение.
 
 ## 5. `apps/web/rsbuild.config.ts`
 
