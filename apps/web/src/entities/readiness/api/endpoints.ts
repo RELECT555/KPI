@@ -1,15 +1,16 @@
-// DEFERRED: заменить сгенерированным клиентом (npm run codegen-api), когда api отдаст эти операции.
-import { baseApi } from '@/shared/api';
-import type { Readiness } from '../model/types';
+import { periodsApi } from '@/shared/api/generated/periods';
 
-export const readinessApi = baseApi.injectEndpoints({
-  endpoints: (build) => ({
-    // `ready: false` — не ошибка, а ответ: причина приходит в теле (04-contracts §6).
-    periodsReadiness: build.query<Readiness, string>({
-      query: (periodId) => `/periods/${periodId}/readiness`,
-      providesTags: (_result, _error, periodId) => [{ type: 'Readiness', id: periodId }],
-    }),
-  }),
+/**
+ * `periodsReadiness` is the periods module's operation, owned here with its own tag: `Readiness{periodId}` goes stale
+ * when a metric, a weight, a job title or a review status changes (docs/frontend/01-overview.md §5).
+ * `ready: false` is not an error but an answer: the reason comes in the body (docs/backend/04-contracts.md §6).
+ */
+export const readinessApi = periodsApi.enhanceEndpoints({
+  endpoints: {
+    periodsReadiness: {
+      providesTags: (_result, _error, { id }) => [{ type: 'Readiness', id }],
+    },
+  },
 });
 
 export const { usePeriodsReadinessQuery } = readinessApi;

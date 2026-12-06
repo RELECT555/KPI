@@ -1,49 +1,24 @@
-// DEFERRED: заменить типами из сгенерированного клиента (npm run codegen-api), когда api отдаст эти операции.
+// Types of the answers come from the generated client: the backend's DTO is the truth (docs/frontend/01-overview.md §5).
 //
-// Итог «мой результат» (`resultsMe`, docs/backend/04-contracts.md «publications»). До публикации ответ — это
+// «Мой результат» (`resultsMe`, docs/backend/04-contracts.md «publications»). До публикации ответ — это
 // `{ published: false, reviewStatus }` и больше ничего: ни баллов, ни комментария, ни процента (INV-3).
 // После — снимок: процент и разбивка приходят готовыми, клиент их не пересчитывает (FE-INV-6).
-import type { ItemSize, ReviewStatus } from '@/entities/review';
+import type {
+  MetricResult,
+  PendingResult as PendingResultDto,
+  PublishedResult,
+  ResultItem,
+  TeamResult,
+  TeamResultMember,
+} from '@/shared/api/generated/results';
 
-export interface PendingResult {
-  published: false;
-  reviewStatus: ReviewStatus;
-}
+/**
+ * The generator reads the spec's `const: false` as `boolean` and so loses the discriminant; the narrowing is
+ * restored here, once, so `result.published` tells the two answers apart.
+ */
+export type PendingResult = Omit<PendingResultDto, 'published'> & { published: false };
 
-/** Вклад метрики в итог: `weightPercent` — доля веса метрики в сумме, `contribution` — её часть процента премии. */
-export interface MetricResult {
-  metricId: string;
-  title: string;
-  score: number;
-  weightPercent: number;
-  contribution: number;
-}
-
-/** Позиция снимка: заданный критерий или позиция сотрудника из ручного. */
-export interface ResultItem {
-  criterionId: string;
-  metricId: string;
-  criterionTitle: string;
-  /** Название позиции (ручной критерий со свободным текстом). */
-  title: string | null;
-  projectName: string | null;
-  size: ItemSize | null;
-  weight: number;
-  selfScore: number | null;
-  managerScore: number | null;
-}
-
-export interface PublishedResult {
-  published: true;
-  periodId: string;
-  /** Процент премии: взвешенная оценка руководителя (docs/product/01-business-logic.md §5). */
-  total: number;
-  formulaVersion: string;
-  perMetric: MetricResult[];
-  items: ResultItem[];
-  selfComment: string;
-  managerComment: string;
-  publishedAt: string;
-}
-
+/** `resultsMe` answer: `metricResult.weightPercent` and `contribution` are decimals (a share of the sum, a part of the percent). */
 export type MyResult = PendingResult | PublishedResult;
+
+export type { MetricResult, PublishedResult, ResultItem, TeamResult, TeamResultMember };

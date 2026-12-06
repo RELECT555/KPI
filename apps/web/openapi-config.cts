@@ -33,13 +33,11 @@ const config: ConfigFile = {
       exportName: 'directoriesApi',
     },
     './src/shared/api/generated/metrics.ts': { filterEndpoints: [/^(metrics|criteria)/], exportName: 'metricsApi' },
-    // `periodsReadiness` and `periodsPublish` stay hand-written in entities until the api serves them.
-    './src/shared/api/generated/periods.ts': {
-      filterEndpoints: [/^periods(?!Readiness|Publish)/],
-      exportName: 'periodsApi',
-    },
+    './src/shared/api/generated/periods.ts': { filterEndpoints: [/^periods/], exportName: 'periodsApi' },
     './src/shared/api/generated/reviews.ts': { filterEndpoints: [/^reviews/], exportName: 'reviewsApi' },
-    // Added with their api modules: invites, azure, teamMember, results
+    // `resultsExport` answers text/csv, which the generator cannot type: it is hand-written in entities/result/api.
+    './src/shared/api/generated/results.ts': { filterEndpoints: [/^results(?!Export)/], exportName: 'resultsApi' },
+    // Added with their api modules: invites, azure, teamMember
     // (docs/frontend/02-structure.md §5).
   },
 };

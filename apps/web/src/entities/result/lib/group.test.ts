@@ -7,6 +7,7 @@ const item = (patch: Partial<ResultItem>): ResultItem => ({
   criterionId: 'c1',
   metricId: 'm1',
   criterionTitle: 'Критерий',
+  kind: 'fixed',
   title: null,
   projectName: null,
   size: null,

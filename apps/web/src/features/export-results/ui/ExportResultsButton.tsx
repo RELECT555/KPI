@@ -1,7 +1,7 @@
 import { Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Can } from '@/entities/permission';
-import { useLazyResultsExportQuery } from '@/entities/period';
+import { useLazyResultsExportQuery } from '@/entities/result';
 import { useErrorToast } from '@/shared/lib';
 import { Button } from '@/shared/ui';
 

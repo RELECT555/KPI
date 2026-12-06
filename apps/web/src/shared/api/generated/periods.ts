@@ -26,6 +26,25 @@ const injectedRtkApi = api.injectEndpoints({
     periodsGet: build.query<PeriodsGetApiResponse, PeriodsGetApiArg>({
       query: (queryArg) => ({ url: `/periods/${queryArg.id}` }),
     }),
+    periodsReadiness: build.query<
+      PeriodsReadinessApiResponse,
+      PeriodsReadinessApiArg
+    >({
+      query: (queryArg) => ({ url: `/periods/${queryArg.id}/readiness` }),
+    }),
+    periodsPublish: build.mutation<
+      PeriodsPublishApiResponse,
+      PeriodsPublishApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/periods/${queryArg.id}/publish`,
+        method: 'POST',
+        body: queryArg.periodPublishBodyInput,
+        headers: {
+          'idempotency-key': queryArg['idempotency-key'],
+        },
+      }),
+    }),
   }),
   overrideExisting: false,
 });
@@ -46,6 +65,18 @@ export type PeriodsGetApiResponse = /** status 200 Default Response */ Period;
 export type PeriodsGetApiArg = {
   id: string;
 };
+export type PeriodsReadinessApiResponse =
+  /** status 200 Default Response */ Readiness;
+export type PeriodsReadinessApiArg = {
+  id: string;
+};
+export type PeriodsPublishApiResponse =
+  /** status 200 Default Response */ PublishedPeriod;
+export type PeriodsPublishApiArg = {
+  id: string;
+  'idempotency-key': string;
+  periodPublishBodyInput: PeriodPublishBodyInput;
+};
 export type Period = {
   id: string;
   departmentId: string;
@@ -64,9 +95,42 @@ export type PeriodCreateBodyInput = {
   year: number;
   quarter: number;
 };
+export type Readiness = {
+  ready: boolean;
+  reason?:
+    | 'no_employees'
+    | 'no_metrics'
+    | 'metric_title_empty'
+    | 'weights_sum'
+    | 'employee_without_metrics'
+    | 'review_not_reviewed'
+    | 'scores_incomplete';
+  action?: 'metrics' | 'review';
+  employeeId?: string;
+  employeeName?: string;
+  sum?: number;
+};
+export type PublishedPeriod = {
+  id: string;
+  departmentId: string;
+  year: number;
+  quarter: number;
+  title: string;
+  startsOn: string;
+  endsOn: string;
+  deadlineOn: string;
+  status: 'active' | 'published';
+  publishedAt: string | null;
+  version: number;
+};
+export type PeriodPublishBodyInput = {
+  version: number;
+};
 export const {
   usePeriodsListQuery,
   usePeriodsCreateMutation,
   usePeriodsCurrentQuery,
   usePeriodsGetQuery,
+  usePeriodsReadinessQuery,
+  usePeriodsPublishMutation,
 } = injectedRtkApi;

@@ -84,7 +84,7 @@ export function ResultBreakdown({ result }: { result: PublishedResult }) {
                     {item.selfScore === null ? t('empty_value') : formatNumber(item.selfScore, lng)}
                   </td>
                   <td className={`py-2 pl-2 font-medium ${num}`}>
-                    {item.managerScore === null ? t('empty_value') : formatNumber(item.managerScore, lng)}
+                    {formatNumber(item.managerScore, lng)}
                   </td>
                 </tr>
               ))}

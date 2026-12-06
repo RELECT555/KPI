@@ -30,8 +30,8 @@ const published: PublishedResult = {
   formulaVersion: 'weighted-v1',
   perMetric: [{ metricId: 'm1', title: 'Качество работы', score: 91.4, weightPercent: 100, contribution: 91.4 }],
   items: [
-    { criterionId: 'c1', metricId: 'm1', criterionTitle: 'Сроки', title: null, projectName: null, size: null, weight: 15, selfScore: 70, managerScore: 80 },
-    { criterionId: 'c2', metricId: 'm1', criterionTitle: 'Релизы', title: 'Релиз Альфы', projectName: null, size: 'L', weight: 20, selfScore: null, managerScore: 100 },
+    { criterionId: 'c1', metricId: 'm1', criterionTitle: 'Сроки', kind: 'fixed', title: null, projectName: null, size: null, weight: 15, selfScore: 70, managerScore: 80 },
+    { criterionId: 'c2', metricId: 'm1', criterionTitle: 'Релизы', kind: 'manual', title: 'Релиз Альфы', projectName: null, size: 'L', weight: 20, selfScore: null, managerScore: 100 },
   ],
   selfComment: 'Мой комментарий',
   managerComment: 'Комментарий руководителя',

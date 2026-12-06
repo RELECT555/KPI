@@ -2,7 +2,7 @@ import { CalendarOffIcon, FileXIcon, LockIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { usePeriodsListQuery, useSelectedPeriod, type Period } from '@/entities/period';
-import { useResultsMeQuery } from '@/entities/result';
+import { isPublishedResult, useResultsMeQuery } from '@/entities/result';
 import { ReviewStatusBadge } from '@/entities/review';
 import { ResultBreakdown } from '@/widgets/result-breakdown';
 import { errorMessage } from '@/shared/lib';
@@ -122,7 +122,7 @@ function ResultOfPeriod({ periodId, periodTitle }: { periodId: string; periodTit
       />
     );
   }
-  if (!result.data.published) {
+  if (!isPublishedResult(result.data)) {
     return (
       <section aria-labelledby="result-pending" className="flex flex-col items-start gap-3 rounded-xl border bg-background p-6">
         <LockIcon aria-hidden className="size-6 text-muted-foreground" />

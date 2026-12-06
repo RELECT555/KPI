@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Can } from '@/entities/permission';
 import { usePeriodsGetQuery, usePeriodsPublishMutation } from '@/entities/period';
 import { usePeriodsReadinessQuery } from '@/entities/readiness';
+import { newIdempotencyKey } from '@/shared/api/idempotency';
 import { parseApiError, useErrorToast } from '@/shared/lib';
 import {
   Button,
@@ -30,7 +31,7 @@ export function PublishPeriodButton({ periodId, reasonId }: Props) {
   const { t } = useTranslation('periods');
   const [open, setOpen] = useState(false);
   const period = usePeriodsGetQuery({ id: periodId });
-  const readiness = usePeriodsReadinessQuery(periodId);
+  const readiness = usePeriodsReadinessQuery({ id: periodId });
   const [publish, { isLoading }] = usePeriodsPublishMutation();
   const notifyError = useErrorToast();
 
@@ -40,7 +41,11 @@ export function PublishPeriodButton({ periodId, reasonId }: Props) {
   const confirm = async () => {
     if (version === undefined) return;
     try {
-      await publish({ periodId, version }).unwrap();
+      await publish({
+        id: periodId,
+        'idempotency-key': newIdempotencyKey(),
+        periodPublishBodyInput: { version },
+      }).unwrap();
       toast.success(t('publish.published', { title: period.data?.title ?? '' }));
       setOpen(false);
     } catch (error) {

@@ -23,7 +23,7 @@ export function ReadinessPanel({ periodId }: { periodId: string }) {
 
 function Panel({ periodId }: { periodId: string }) {
   const { t } = useTranslation('periods');
-  const query = usePeriodsReadinessQuery(periodId);
+  const query = usePeriodsReadinessQuery({ id: periodId });
   const readiness = query.data;
 
   if (query.isLoading) return <Skeleton className="h-16" />;
