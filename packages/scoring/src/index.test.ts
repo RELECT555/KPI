@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { DEFAULT_METRIC_WEIGHTS, isAssessmentScore, isMetricWeights, scoreReview } from './index.js';
+import { breakdownReview, DEFAULT_METRIC_WEIGHTS, isAssessmentScore, isMetricWeights, scoreReview } from './index.js';
 
 describe('scoreReview', () => {
   it('weights 15 and 20, scores 80 and 100 → 91.4', () => {
@@ -41,5 +41,48 @@ describe('validators', () => {
     assert.equal(isMetricWeights({ s: 15, m: 15, l: 20 }), false);
     assert.equal(isMetricWeights({ s: 0, m: 15, l: 20 }), false);
     assert.equal(isMetricWeights({ s: 10, m: 15, l: 101 }), false);
+  });
+});
+
+describe('breakdownReview', () => {
+  it('splits the total into scores, shares and contributions per group', () => {
+    const result = breakdownReview([
+      { id: 'quality', items: [{ weight: 15, score: 80 }, { weight: 20, score: 100 }] },
+      { id: 'growth', items: [{ weight: 15, score: 0 }] },
+    ]);
+    assert.ok(result);
+    assert.equal(result.total, 64); // (15·80 + 20·100 + 15·0) / 50
+    assert.deepEqual(result.groups, [
+      { id: 'quality', score: 91.4, weightPercent: 70, contribution: 64 },
+      { id: 'growth', score: 0, weightPercent: 30, contribution: 0 },
+    ]);
+  });
+
+  it('its total is scoreReview of all the items, and zero is a filled score', () => {
+    const groups = [
+      { id: 'a', items: [{ weight: 10, score: 0 }] },
+      { id: 'b', items: [{ weight: 10, score: 100 }] },
+    ];
+    assert.equal(breakdownReview(groups)?.total, scoreReview(groups.flatMap((g) => g.items)));
+    assert.equal(breakdownReview(groups)?.total, 50);
+  });
+
+  it('leaves out a group with nothing scored, and is undefined when nothing is', () => {
+    const partial = breakdownReview([
+      { id: 'a', items: [{ weight: 10, score: undefined }] },
+      { id: 'b', items: [{ weight: 10, score: 60 }] },
+    ]);
+    assert.deepEqual(partial?.groups.map((g) => g.id), ['b']);
+    assert.equal(partial?.groups[0]?.weightPercent, 100);
+    assert.equal(breakdownReview([{ id: 'a', items: [{ weight: 10, score: undefined }] }]), undefined);
+    assert.equal(breakdownReview([]), undefined);
+  });
+
+  it('rounds each figure at the very end only', () => {
+    const result = breakdownReview([
+      { id: 'a', items: [{ weight: 1, score: 100 }] },
+      { id: 'b', items: [{ weight: 2, score: 100 }] },
+    ]);
+    assert.deepEqual(result?.groups.map((g) => [g.weightPercent, g.contribution]), [[33.3, 33.3], [66.7, 66.7]]);
   });
 });

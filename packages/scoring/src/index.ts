@@ -44,3 +44,62 @@ export function scoreReview(items: readonly ScoredItem[]): number | undefined {
   if (total === 0) return undefined;
   return Math.round((weighted / total) * 10) / 10;
 }
+
+/** The items of one metric (or any other group) of a review. */
+export interface ScoredGroup {
+  readonly id: string;
+  readonly items: readonly ScoredItem[];
+}
+
+export interface GroupBreakdown {
+  readonly id: string;
+  /** Σ(weight × score) / Σ(weight) inside the group, tenths. */
+  readonly score: number;
+  /** The group's share of the total weight, percent, tenths. */
+  readonly weightPercent: number;
+  /** The group's part of the total: Σ(weight × score) of the group / Σ(weight) of all, tenths. */
+  readonly contribution: number;
+}
+
+export interface ReviewBreakdown {
+  /** The same number `scoreReview` gives for all the items. */
+  readonly total: number;
+  /** In the order given; a group with no scored item is left out (no basis for a score). */
+  readonly groups: readonly GroupBreakdown[];
+}
+
+const tenths = (value: number): number => Math.round(value * 10) / 10;
+
+/**
+ * `scoreReview` with the breakdown a published result shows (business logic §9):
+ * a score per group, its share of the weight and its contribution to the total.
+ * Everything is rounded to tenths only at the very end, each figure on its own,
+ * so the rounded contributions may differ from `total` by a tenth or two.
+ * `undefined` when nothing is scored.
+ */
+export function breakdownReview(groups: readonly ScoredGroup[]): ReviewBreakdown | undefined {
+  const sums = groups.map((group) => {
+    let weighted = 0;
+    let weight = 0;
+    for (const item of group.items) {
+      if (item.score === undefined) continue;
+      weighted += item.weight * item.score;
+      weight += item.weight;
+    }
+    return { id: group.id, weighted, weight };
+  });
+  const totalWeight = sums.reduce((acc, g) => acc + g.weight, 0);
+  const total = scoreReview(groups.flatMap((g) => g.items));
+  if (total === undefined || totalWeight === 0) return undefined;
+  return {
+    total,
+    groups: sums
+      .filter((g) => g.weight > 0)
+      .map((g) => ({
+        id: g.id,
+        score: tenths(g.weighted / g.weight),
+        weightPercent: tenths((g.weight / totalWeight) * 100),
+        contribution: tenths(g.weighted / totalWeight),
+      })),
+  };
+}
