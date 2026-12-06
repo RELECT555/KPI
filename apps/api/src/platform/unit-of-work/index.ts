@@ -18,7 +18,7 @@ export interface TxScoped<T> {
 export type TxRunner = <T>(fn: (tx: Tx) => Promise<T>) => Promise<T>;
 
 // Deadlock and serialization failure are the database telling us to try again
-// (docs/architecture/06-reliability.md §3). A use-case body is therefore free of
+// (docs/architecture/02-engineering.md). A use-case body is therefore free of
 // external effects: it may run up to three times.
 const RETRYABLE = new Set(['40001', '40P01']);
 const MAX_ATTEMPTS = 3;

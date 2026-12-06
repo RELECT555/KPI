@@ -9,7 +9,7 @@ import { DomainError } from '../../shared/errors/index.js';
 import { TransportError } from './transport-error.js';
 
 // One id per request, end to end: browser/edge -> role -> log line -> error
-// envelope (docs/architecture/06-reliability.md §10). An incoming
+// envelope (docs/backend/01-overview.md). An incoming
 // `X-Request-Id` from the edge is kept when it looks like an id, so the edge,
 // this log and the client's error report share it; otherwise one is made here.
 const REQUEST_ID_HEADER = 'x-request-id';
@@ -68,7 +68,7 @@ export function createServer(): FastifyInstance {
       });
     }
 
-    // 401 / 429 / 503 are transport, not domain (D-10).
+    // 401 / 429 / 503 are transport, not domain.
     if (error instanceof TransportError) {
       if (error.retryAfter !== undefined) reply.header('retry-after', String(error.retryAfter));
       return send(reply, error.status, {

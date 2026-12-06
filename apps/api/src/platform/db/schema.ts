@@ -13,5 +13,6 @@
 // export * from '../../modules/departments/adapters/outbound/tables.js';
 // export * from '../../modules/users/adapters/outbound/tables.js';
 
-// Platform tables (module-graph.json `platformTables`) are added with their platform parts.
-export {};
+// Platform tables (module-graph.json `platformTables`).
+export * from '../idempotency/tables.js';
+export * from '../rate-limit/tables.js';

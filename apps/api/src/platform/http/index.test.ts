@@ -112,7 +112,7 @@ test('a malformed incoming request id is replaced, and every error carries one',
   assert.equal(res.headers['x-request-id'], requestId);
 });
 
-test('D-10: 401 and 429 leave through the same envelope, 429 with Retry-After', async () => {
+test('transport: 401 and 429 leave through the same envelope, 429 with Retry-After', async () => {
   const app = await buildApp({
     registerRoutes: (fastify) => {
       fastify.get('/__test/401', async () => {

@@ -1,4 +1,4 @@
-// Transport failures: 401, 429, 503 (docs/standard.md, D-10). They are about the
+// Transport failures: 401, 429, 503. They are about the
 // request, not the domain, so they stay outside the closed four-kind
 // DomainError taxonomy — but leave in the same envelope through the same error
 // handler, so the client still has one parser.
