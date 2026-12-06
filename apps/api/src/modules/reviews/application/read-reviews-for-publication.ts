@@ -1,23 +1,31 @@
 import type { Tx } from '../../../platform/unit-of-work/index.js';
-import { brand, type CriterionId, type DepartmentId, type MetricId, type PeriodId, type ProjectId, type ReviewId } from '../../../shared/ids/index.js';
+import { brand, type CriterionId, type DepartmentId, type JobTitleId, type MetricId, type PeriodId, type ProjectId, type ReviewId } from '../../../shared/ids/index.js';
+import type { ReadJobTitles, ReadProjects } from '../../directories/ports/index.js';
 import type { ReadAssignedMetrics } from '../../metrics/ports/index.js';
 import type { ReadPeriods } from '../../periods/ports/index.js';
-import { buildSheet, checkForFinish, isSelfComplete, managerPercent, type ScoredRow } from '../domain/sheet.js';
+import { buildSheet, checkForFinish, hasManualCriterion, isSelfComplete, managerPercent, type ScoredRow } from '../domain/sheet.js';
 import type { ReadReviewsForPublication, ReviewForPublicationDto } from '../ports/index.js';
 import type { ReviewRepository } from './ports.js';
-import { assignedTo } from './read-model.js';
+import { assignedTo, projectNames } from './read-model.js';
 
 /** Port `ReadReviewsForPublication`: the sheet of every review of the quarter, as plain facts. */
 export function makeReadReviewsForPublication(deps: {
   reviews: ReviewRepository;
   periods: ReadPeriods;
   metrics: ReadAssignedMetrics;
+  projects: ReadProjects;
+  jobTitles: ReadJobTitles;
 }): ReadReviewsForPublication {
   return {
     async listForPeriodInTx(tx: Tx, departmentId: DepartmentId, periodId: PeriodId): Promise<ReviewForPublicationDto[]> {
       const records = await deps.reviews.withTx(tx).listInPeriod(departmentId, periodId);
       const titles = new Map((await deps.periods.participants(departmentId, periodId)).map((p) => [p.employeeId, p.jobTitleId]));
       const all = await deps.metrics.listForDepartment(departmentId);
+      const names = await projectNames(deps.projects, departmentId, all, records.flatMap((r) => r.items));
+      const titleNames = new Map<JobTitleId, string>();
+      for (const jobTitleId of new Set(titles.values())) {
+        titleNames.set(jobTitleId, (await deps.jobTitles.find(departmentId, jobTitleId))?.name ?? '');
+      }
       return records.flatMap((record): ReviewForPublicationDto[] => {
         const jobTitleId = titles.get(record.header.employeeId);
         if (!jobTitleId) return [];
@@ -29,27 +37,33 @@ export function makeReadReviewsForPublication(deps: {
             reviewId: brand<ReviewId>(record.header.id),
             employeeId: record.header.employeeId,
             jobTitleId,
+            jobTitleName: titleNames.get(jobTitleId) ?? '',
             status: record.header.status,
             version: record.header.version,
             selfComment: record.header.selfComment,
             managerComment: record.header.managerComment,
             hasAssignedMetrics: metrics.length > 0,
+            hasManualCriterion: hasManualCriterion(metrics),
             items: sheet.flatMap(({ metric, criteria }) =>
               criteria.flatMap(({ criterion, items }) =>
-                items.map((item) => ({
-                  itemId: item.id,
-                  criterionId: brand<CriterionId>(criterion.id),
-                  metricId: brand<MetricId>(metric.id),
-                  criterionTitle: criterion.title,
-                  kind: criterion.kind,
-                  title: item.row?.title ?? null,
-                  projectId: item.row?.projectId ? brand<ProjectId>(item.row.projectId) : null,
-                  size: item.row?.size ?? null,
-                  weight: item.weight,
-                  counted: item.counted,
-                  selfScore: item.row?.selfScore ?? null,
-                  managerScore: item.row?.managerScore ?? null,
-                })),
+                items.map((item) => {
+                  const projectId = criterion.kind === 'fixed' ? criterion.projectId : (item.row?.projectId ?? null);
+                  return {
+                    itemId: item.id,
+                    criterionId: brand<CriterionId>(criterion.id),
+                    metricId: brand<MetricId>(metric.id),
+                    criterionTitle: criterion.title,
+                    kind: criterion.kind,
+                    title: item.row?.title ?? null,
+                    projectId: item.row?.projectId ? brand<ProjectId>(item.row.projectId) : null,
+                    projectName: projectId === null ? null : (names.get(projectId) ?? null),
+                    size: item.row?.size ?? null,
+                    weight: item.weight,
+                    counted: item.counted,
+                    selfScore: item.row?.selfScore ?? null,
+                    managerScore: item.row?.managerScore ?? null,
+                  };
+                }),
               ),
             ),
             scoresComplete: !finish.empty && finish.missing.length === 0,

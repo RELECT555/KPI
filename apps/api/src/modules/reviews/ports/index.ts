@@ -15,6 +15,8 @@ export interface PublicationItemDto {
   /** Name of a manual position (`free`); `null` for a fixed criterion. */
   title: string | null;
   projectId: ProjectId | null;
+  /** Name of the project of a manual position or of a fixed criterion; `null` without one. */
+  projectName: string | null;
   size: 'S' | 'M' | 'L' | null;
   /** Weight in the formula: the percent of a fixed criterion, S/M/L of a manual position, 0 for an unfinished one. */
   weight: number;
@@ -29,12 +31,15 @@ export interface ReviewForPublicationDto {
   employeeId: UserId;
   /** The job title in the quarter. */
   jobTitleId: JobTitleId;
+  jobTitleName: string;
   status: 'draft' | 'submitted' | 'reviewed';
   version: number;
   selfComment: string;
   managerComment: string;
   /** The employee has at least one metric assigned. */
   hasAssignedMetrics: boolean;
+  /** Some assigned criterion is manual: the self-assessment is then part of the readiness. */
+  hasManualCriterion: boolean;
   items: PublicationItemDto[];
   /** Every counted item has a manager score and there is at least one: the readiness rule 7, scores half. */
   scoresComplete: boolean;
@@ -51,4 +56,13 @@ export interface ReviewForPublicationDto {
  */
 export interface ReadReviewsForPublication {
   listForPeriodInTx(tx: Tx, departmentId: DepartmentId, periodId: PeriodId): Promise<ReviewForPublicationDto[]>;
+}
+
+/**
+ * The status of the employee's OWN review, for `resultsMe` before publication:
+ * nothing but the status, so the answer of a not yet published quarter cannot
+ * carry a score (INV-3). `null` = the employee has no review in the quarter.
+ */
+export interface ReadOwnReviewStatus {
+  statusOf(departmentId: DepartmentId, periodId: PeriodId, employeeId: UserId): Promise<'draft' | 'submitted' | 'reviewed' | null>;
 }

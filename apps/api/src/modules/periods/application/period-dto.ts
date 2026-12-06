@@ -11,5 +11,6 @@ export const toPeriodDto = (p: Period): PeriodDto => ({
   endsOn: p.endsOn,
   deadlineOn: p.deadlineOn,
   status: p.status,
+  publishedAt: p.publishedAt,
   version: p.version,
 });

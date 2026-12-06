@@ -11,6 +11,7 @@ import { makeGetMyReview } from './application/get-my-review.js';
 import { makeGetReview } from './application/get-review.js';
 import { makeListReviews } from './application/list-reviews.js';
 import type { ReviewRepository } from './application/ports.js';
+import { makeReadOwnReviewStatus } from './application/read-own-review-status.js';
 import { makeReadReviewsForPublication } from './application/read-reviews-for-publication.js';
 import { makeReturnReview } from './application/return-review.js';
 import { makeSaveScores } from './application/save-scores.js';
@@ -50,5 +51,7 @@ export function buildReviewsModule(deps: {
     returnReview: makeReturnReview(deps),
     /** Port `ReadReviewsForPublication` for `publications`. */
     publicationReader: makeReadReviewsForPublication(deps),
+    /** Port `ReadOwnReviewStatus` for `publications` (`resultsMe` before publication). */
+    ownStatusReader: makeReadOwnReviewStatus(deps),
   };
 }

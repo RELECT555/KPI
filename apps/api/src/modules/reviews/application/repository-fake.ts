@@ -258,6 +258,7 @@ export const periodDto = (overrides: Partial<PeriodDto> = {}): PeriodDto => ({
   endsOn: '2026-12-31',
   deadlineOn: '2027-01-14',
   status: 'active',
+  publishedAt: null,
   version: 1,
   ...overrides,
 });

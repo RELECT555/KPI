@@ -24,6 +24,8 @@ export interface PeriodDto {
   endsOn: string;
   deadlineOn: string;
   status: 'active' | 'published';
+  /** When it was published; `null` while active. */
+  publishedAt: Date | null;
   version: number;
 }
 
