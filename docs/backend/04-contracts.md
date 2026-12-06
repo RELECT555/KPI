@@ -61,7 +61,10 @@
 | `ReadDepartmentEmployees.listActiveEmployeesInTx(tx, departmentId)` | `users` | состав нового квартала: роль `employee`, не деактивированные |
 | `ReadAssignedMetrics` | `metrics` | метрики и критерии, назначенные по должности |
 | `ReadUserJobTitle.find(departmentId, userId)` | `users` | должность человека в подразделении (INV-1); нужна `metricsAssigned`. Ребра `metrics → users` нет: потребность названа в `metrics` (`ViewerJobTitles`), реализацию подставляет composition root |
-| `ReadReviewsForPublication` | `reviews` | оценки с вычисленными весами позиций, для снимка |
+| `ReadReviewsForPublication` | `reviews` | оценки с вычисленными весами позиций, для снимка: `listForPeriodInTx(tx, departmentId, periodId)`; баллы руководителя здесь есть, это порт для `publications`, не для сотрудника |
+| `ReadAssignedMetrics.criterionIdsOf(departmentId, metricId)` | `metrics` | id критериев метрики, включая архивные: по ним `reviews` находит ответы для сброса (INV-8) |
+| `ReadEmployeeProfiles.findMany(departmentId, ids)` | `users` | имя и версия сотрудников подразделения для списка команды (INV-1) |
+| `ReadProjects.namesOf(departmentId, ids)` | `directories` | названия проектов подразделения рядом с ответом |
 | `PermissionChecker.can(viewer, action)` | `platform/extensions` | единственная проверка прав |
 
 ## 4. Каталог кодов ошибок
@@ -244,7 +247,7 @@
 | --- | --- | --- | --- | --- |
 | `reviewsList` | GET `/periods/:periodId/reviews` | `results.read.department` | | команда: статус, прогресс, процент по баллам руководителя |
 | `reviewsMine` | GET `/periods/:periodId/reviews/me` | `review.self.write` | | своя оценка с назначенными метриками; 404 `review.not_found` — «не открыта» |
-| `reviewsGet` | GET `/reviews/:id` | self / `review.score` | | DTO по зрителю: сотруднику без баллов руководителя до публикации (INV-3) |
+| `reviewsGet` | GET `/reviews/:id` | self | | доступ не по действию: сотрудник читает только свою (DTO без баллов, комментария и процента руководителя — INV-3), держатель `review.score` — оценки своего подразделения (полный DTO); чужая и несуществующая — один 404 |
 | `reviewsSelfSave` | PATCH `/reviews/:id/self` | `review.self.write` | V | черновик, неполный допустим; `review.self_locked` |
 | `reviewsSelfSubmit` | POST `/reviews/:id/self/submit` | `review.self.write` | V | `draft → submitted`; `review.self_incomplete` |
 | `reviewsScoresSave` | PATCH `/reviews/:id/scores` | `review.score` | V | баллы и комментарий; статус не меняет; manual — после отправки |

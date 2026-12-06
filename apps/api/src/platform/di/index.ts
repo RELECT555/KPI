@@ -14,6 +14,7 @@ import {
   registerDirectoryRoutes,
 } from '../../modules/directories/directories-module.js';
 import {
+  buildAssignedMetricsReader,
   buildMetricsModule,
   DrizzleCriterionRepository,
   DrizzleMetricRepository,
@@ -26,12 +27,21 @@ import {
   registerPeriodRoutes,
 } from '../../modules/periods/periods-module.js';
 import {
+  buildJobTitleChangeListener,
+  buildMetricChangeListener,
+  buildPeriodParticipantListener,
+  buildReviewsModule,
+  DrizzleReviewRepository,
+  registerReviewRoutes,
+} from '../../modules/reviews/reviews-module.js';
+import {
   buildAuthIdentity,
   buildReadUserJobTitle,
   buildUserAccountsModule,
   buildUsersModule,
   DrizzleAccountRepository,
   DrizzleDepartmentEmployees,
+  DrizzleEmployeeProfiles,
   DrizzleUserRepository,
   registerAccountRoutes,
   registerUserRoutes,
@@ -101,6 +111,8 @@ export async function buildContainer(): Promise<Container> {
   const metricRepo = new DrizzleMetricRepository();
   const criterionRepo = new DrizzleCriterionRepository();
   const employeeReader = new DrizzleDepartmentEmployees();
+  const employeeProfiles = new DrizzleEmployeeProfiles();
+  const reviewRepo = new DrizzleReviewRepository();
 
   // --- 3. sign-in -------------------------------------------------------------
   // Nothing here holds state that is the only copy (INV-9): the session secret is
@@ -136,8 +148,8 @@ export async function buildContainer(): Promise<Container> {
   const periods = buildPeriodsModule({
     periods: periodRepo,
     employees: employeeReader,
-    // DEFERRED: `reviews` registers here in phase 6 (an empty review per participant).
-    listeners: [],
+    // `reviews`: an empty review per participant, in the transaction of the quarter.
+    listeners: [buildPeriodParticipantListener({ reviews: reviewRepo, ids, clock })],
     checker,
     recorder: activity.recorder,
     idempotency,
@@ -145,6 +157,8 @@ export async function buildContainer(): Promise<Container> {
     clock,
     ids,
   });
+  // The readers `reviews` needs for its listeners exist before the modules that call them (`metrics`, `users`).
+  const assignedMetrics = buildAssignedMetricsReader(metricRepo);
   const directories = buildDirectoriesModule({
     jobTitles: jobTitleRepo,
     projects: projectRepo,
@@ -168,8 +182,8 @@ export async function buildContainer(): Promise<Container> {
     periodGate: periods.gate,
     // `metricsAssigned` reads the title of the viewer; `metrics` has no edge to `users`.
     viewerJobTitles: buildReadUserJobTitle(accountRepo),
-    // DEFERRED: `reviews` registers here in phase 6 (reset of answers, INV-8).
-    listeners: [],
+    // INV-8: the answers a change invalidates are previewed and dropped by `reviews`, in the same transaction.
+    listeners: [buildMetricChangeListener({ reviews: reviewRepo, periods: periods.reader, metrics: assignedMetrics, clock })],
     checker,
     recorder: activity.recorder,
     idempotency,
@@ -177,13 +191,26 @@ export async function buildContainer(): Promise<Container> {
     clock,
     ids,
   });
+  const reviews = buildReviewsModule({
+    reviews: reviewRepo,
+    periods: periods.reader,
+    periodWrites: periods.writes,
+    metrics: metrics.reader,
+    projects: projectRepo,
+    employees: employeeProfiles,
+    jobTitles: jobTitleRepo,
+    checker,
+    recorder: activity.recorder,
+    runInTx,
+    clock,
+  });
   const userAccounts = buildUserAccountsModule({
     accounts: accountRepo,
     departments: departmentRepo,
     jobTitles: jobTitleRepo,
     passwords: scryptPasswordIssuer,
-    // In order: `periods` takes the lock of the quarter first. DEFERRED: `reviews` registers after it (phase 6, scores back to draft).
-    listeners: [periods.jobTitleListener],
+    // In order: `periods` takes the lock of the quarter first; then `reviews` sends the employee's scores back to `draft` (INV-8).
+    listeners: [periods.jobTitleListener, buildJobTitleChangeListener({ reviews: reviewRepo, periods: periods.reader, clock })],
     checker,
     recorder: activity.recorder,
     idempotency,
@@ -215,6 +242,7 @@ export async function buildContainer(): Promise<Container> {
       registerDirectoryRoutes(app, { authenticate, resolveViewer, ...directories });
       registerPeriodRoutes(app, { authenticate, resolveViewer, ...periods });
       registerMetricRoutes(app, { authenticate, resolveViewer, ...metrics });
+      registerReviewRoutes(app, { authenticate, resolveViewer, ...reviews });
     },
     close: async () => {},
   };
