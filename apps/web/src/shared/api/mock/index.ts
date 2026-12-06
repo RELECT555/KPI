@@ -16,6 +16,8 @@ const sources: Array<() => Promise<MockHandlerModule>> = [
   () => import('./handlers/manager-review'),
   () => import('./handlers/metrics'),
   () => import('./handlers/directories'),
+  () => import('./handlers/self-assessment'),
+  () => import('./handlers/result'),
 ];
 
 export type { MockContext, MockHandler, MockHandlers, MockResponse } from './types';
