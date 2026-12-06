@@ -1,0 +1,49 @@
+{
+  "title": "My result",
+  "period_picker": "Quarter",
+  "history": {
+    "title": "Past quarter",
+    "text": "You are viewing {{period}}: read-only."
+  },
+  "pending": {
+    "title": "The result appears after publication",
+    "text": "The bonus percentage and your manager's scores are visible only after your manager publishes the quarter's results.",
+    "review_status": "Your review is now:"
+  },
+  "total": {
+    "label": "Bonus percentage",
+    "hint": "The manager's weighted score for the quarter."
+  },
+  "breakdown": {
+    "title": "How the bonus was made up"
+  },
+  "columns": {
+    "metric": "Metric",
+    "score": "Score",
+    "weight": "Weight",
+    "contribution": "Contribution",
+    "item": "Item",
+    "weight_points": "Weight",
+    "self_score": "Self-assessment",
+    "manager_score": "Manager's score"
+  },
+  "items": {
+    "caption": "Items of the metric “{{metric}}”",
+    "size": "Size {{size}}"
+  },
+  "empty_value": "—",
+  "comments": {
+    "title": "Comments",
+    "manager": "Manager's comment",
+    "own": "Your comment",
+    "none": "No comment"
+  },
+  "states": {
+    "no_period_title": "No quarters yet",
+    "no_period_text": "The result appears after the first published quarter.",
+    "not_participant_title": "You are not in this quarter",
+    "not_participant_text": "You did not take part in {{period}}, so there is no result.",
+    "load_failed_title": "Could not load the result",
+    "retry": "Retry"
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "title": "Self-assessment",
+  "deadline": "Due: {{date}}",
+  "unsaved": "You have unsaved changes",
+  "criterion": {
+    "weight": "Weight {{weight}}%",
+    "project": "Project: {{name}}"
+  },
+  "fields": {
+    "score": "Score",
+    "score_aria": "Self-assessment score: {{name}}",
+    "empty": "—",
+    "comment": "Comment",
+    "comment_placeholder": "What your manager should know about your quarter"
+  },
+  "manual": {
+    "add": "Add an item",
+    "empty": "No items yet. Add the work or projects you want to rate yourself on.",
+    "empty_readonly": "No items.",
+    "weights": "Weight by size: S — {{s}}, M — {{m}}, L — {{l}}"
+  },
+  "position": {
+    "title": "Name of the work",
+    "project": "Project",
+    "project_placeholder": "Choose a project",
+    "size": "Size",
+    "size_for": "Size: {{name}}",
+    "size_option": "Size {{size}}, weight {{weight}}",
+    "size_value": "Size {{size}}, weight {{weight}}",
+    "remove": "Remove item “{{name}}”",
+    "unnamed": "Untitled"
+  },
+  "errors": {
+    "score_range": "Enter a number from 0 to 100."
+  },
+  "manager_locked": "Manager's score — after publication",
+  "premium_locked": "The manager's scores and your bonus percentage appear after the results are published.",
+  "preview": {
+    "title": "Result of your self-assessment",
+    "empty": "nothing to calculate yet",
+    "draft_mark": "preliminary",
+    "hint": "Your self-assessment does not count towards the bonus: the bonus percentage is the manager's weighted score."
+  },
+  "reason": {
+    "conflict": "First decide which version to keep.",
+    "invalid_score": "Fix the scores: numbers from 0 to 100 only.",
+    "missing": "To submit, fill in everything: {{n}} left."
+  },
+  "banner": {
+    "published_title": "The quarter is published",
+    "published_text": "Your self-assessment is read-only. The quarter's result is on the “My result” page.",
+    "published_link": "Open the result",
+    "returned_title": "Your manager returned the self-assessment for rework",
+    "returned_reason": "Reason: {{reason}}",
+    "submitted_title": "Self-assessment submitted",
+    "submitted_text": "Your manager will review it. You can edit it again only if they return it for rework.",
+    "reviewed_title": "Your manager has finished the review",
+    "reviewed_text": "The result appears after the quarter is published."
+  },
+  "save": {
+    "action": "Save draft",
+    "done": "Draft saved"
+  },
+  "submit": {
+    "action": "Submit",
+    "done": "Self-assessment submitted",
+    "confirm_title": "Submit the self-assessment?",
+    "confirm_description": "After submitting you cannot edit it until your manager returns it for rework.",
+    "cancel": "Cancel",
+    "confirm": "Submit"
+  },
+  "states": {
+    "no_access_title": "Section unavailable",
+    "no_access_text": "This page does not exist, or you have no access to it.",
+    "not_open_title": "Self-assessment is not open yet",
+    "not_open_text": "It appears when your manager opens the quarter and you are part of it.",
+    "load_failed_title": "Could not load the self-assessment",
+    "retry": "Retry",
+    "empty_title": "No metrics assigned to you",
+    "empty_text": "Ask your manager to assign metrics to your job title.",
+    "no_period_title": "No quarters yet",
+    "no_period_text": "The self-assessment appears when your manager creates a quarter."
+  }
+}

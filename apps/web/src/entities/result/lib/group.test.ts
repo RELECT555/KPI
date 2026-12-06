@@ -1,5 +1,5 @@
 import { expect, test } from '@rstest/core';
-import { formatPercent, formatScore } from './format';
+import { formatFixed, formatNumber, formatPercent } from './format';
 import { groupByMetric, itemLabel } from './group';
 import type { ResultItem } from '../model/types';
 
@@ -42,5 +42,6 @@ test('the label prefers the position name, then the project, then the criterion'
 test('a percent has one decimal in the locale format; zero stays a zero', () => {
   expect(formatPercent(91.4, 'ru')).toBe('91,4%');
   expect(formatPercent(80, 'en')).toBe('80.0%');
-  expect(formatScore(0, 'ru')).toBe('0');
+  expect(formatNumber(0, 'ru')).toBe('0');
+  expect(formatFixed(12, 'ru')).toBe('12,0');
 });
