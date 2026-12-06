@@ -170,11 +170,12 @@ CHECK: `status='draft'` ⇒ `reviewed_at IS NULL`; `status='reviewed'` ⇒ `subm
 ### `publication_snapshots` (`publications`)
 `period_id → periods restrict`, `employee_id? → users restrict`, `department_id uuid` (**без FK**), `formula_version text`, `payload jsonb not null`, `created_by? uuid` (без FK), `created_at`.
 - `employee_id IS NULL` — **строка квартала**; иначе — **строка сотрудника**. Unique `(period_id, employee_id)` **NULLS NOT DISTINCT** (PostgreSQL 15+).
-- Таблица только дополняется: триггер отклоняет `UPDATE` и `DELETE` (INV-2). SQL триггера дописывается в миграцию руками — `drizzle-kit` триггеров не знает.
-- Все строки квартала пишутся в той же транзакции, что и `periods.status='published'`.
+- Таблица только дополняется: триггер (`publication_snapshots_append_only`, функция `publication_snapshots_reject_mutation`) отклоняет `UPDATE` и `DELETE` (INV-2). SQL триггера дописан в миграцию `0006` руками — `drizzle-kit` триггеров не знает.
+- Все строки квартала пишутся в той же транзакции, что и `periods.status='published'`. `created_at` ставит приложение (часы use-case), не БД.
 
-`payload` строки квартала: `{ period: {title, starts_on, ends_on}, participants: [{id, name, jobTitle}], metrics: [{id, title, jobTitleIds, criteria: [{id, kind, title, weight | {s,m,l}, source}]}], weightScale: {s,m,l} }`.
-`payload` строки сотрудника: `{ employee: {id, name, jobTitle}, items: [{criterionId, title?, projectName?, size?, weight, selfScore, managerScore}], selfComment, managerComment, total, perMetric: [{metricId, score, weightPercent, contribution}] }`, где `total` — процент премии (одна цифра после запятой). `formula_version` — например `weighted-v1`.
+Ключи `payload` — camelCase; `payload` читается обратно строгой схемой (`snapshot-payload.ts`): лишний ключ — ошибка чтения, а не тихая копия.
+`payload` строки квартала: `{ period: {title, startsOn, endsOn, publishedAt}, participants: [{id, name, jobTitle}], metrics: [{id, title, jobTitleIds, criteria: [{id, kind, title, weight | {s,m,l}, source}]}] }`. Шкала весов в снимок **не** кладётся: у каждого критерия свои веса, для воспроизведения результата шкала не нужна.
+`payload` строки сотрудника: `{ reviewId, employee: {id, name, jobTitle}, items: [{criterionId, metricId, criterionTitle, kind, title?, projectName?, size?, weight, selfScore, managerScore}], selfComment, managerComment, total, perMetric: [{metricId, title, score, weightPercent, contribution}] }`, где `total` — процент премии (одна цифра после запятой, считает `@kpi/scoring`). В `items` попадают только позиции, участвующие в формуле: незавершённая ручная позиция в снимок не идёт. `formula_version` — `weighted-v1` (`FORMULA_VERSION` из `@kpi/scoring`).
 Последующая смена должностей, метрик, проектов снимок не меняет. Сотрудник читает только **свою** строку: фильтр `employee_id = viewer.id` в SQL.
 
 ## 8. Аудит и платформа

@@ -62,6 +62,7 @@
 | `ReadAssignedMetrics` | `metrics` | метрики и критерии, назначенные по должности |
 | `ReadUserJobTitle.find(departmentId, userId)` | `users` | должность человека в подразделении (INV-1); нужна `metricsAssigned`. Ребра `metrics → users` нет: потребность названа в `metrics` (`ViewerJobTitles`), реализацию подставляет composition root |
 | `ReadReviewsForPublication` | `reviews` | оценки с вычисленными весами позиций, для снимка: `listForPeriodInTx(tx, departmentId, periodId)`; баллы руководителя здесь есть, это порт для `publications`, не для сотрудника |
+| `ReadOwnReviewStatus.statusOf(departmentId, periodId, employeeId)` | `reviews` | только статус своей оценки (`null` — оценки нет): `resultsMe` до публикации не может получить балл, потому что порт его не возвращает (INV-3) |
 | `ReadAssignedMetrics.criterionIdsOf(departmentId, metricId)` | `metrics` | id критериев метрики, включая архивные: по ним `reviews` находит ответы для сброса (INV-8) |
 | `ReadEmployeeProfiles.findMany(departmentId, ids)` | `users` | имя и версия сотрудников подразделения для списка команды (INV-1) |
 | `ReadProjects.namesOf(departmentId, ids)` | `directories` | названия проектов подразделения рядом с ответом |
@@ -148,7 +149,7 @@
 | 6 | `review_not_reviewed` | оценка не `reviewed` | `review` |
 | 7 | `scores_incomplete` | не все баллы руководителя 0–100 (для manual ещё и самооценка) | `review` |
 
-Публикация повторяет проверку **внутри транзакции** под блокировкой квартала: между `readiness` и `publish` состояние могло измениться.
+Публикация повторяет проверку **внутри транзакции** под блокировкой квартала: между `readiness` и `publish` состояние могло измениться. Порядок шагов: `markPublishedInTx` (исключительная блокировка + статус) → факты → проверка → снимок → запись истории; отказ откатывает всё, включая смену статуса. Кроме `meta.employeeId` отдаётся `meta.employeeName` (экран показывает имя без второго запроса). Правило 4 (Q-K2): сумма весов проверяется, только если у подразделения нет ни одного `manual`-критерия.
 
 ## 6. Каталог маршрутов
 
@@ -238,8 +239,8 @@
 | `periodsCurrent` | GET `/periods/current` | `period.read` | | активный, иначе последний опубликованный; 404 — «кварталов нет» |
 | `periodsGet` | GET `/periods/:id` | `period.read` | | |
 | `periodsCreate` | POST `/periods` | `period.create` | I | `{ year, quarter }`; нужен опубликованный предыдущий и нет активного; создаёт участников и пустые оценки |
-| `periodsReadiness` | GET `/periods/:id/readiness` | `period.publish` | | `{ ready, reason?, … }` без ошибки |
-| `periodsPublish` | POST `/periods/:id/publish` | `period.publish` | I V | `409 period.not_ready`; необратимо |
+| `periodsReadiness` | GET `/periods/:id/readiness` | `period.publish` | | `{ ready, reason?, action?, employeeId?, employeeName?, sum? }` без ошибки; для уже опубликованного — `{ ready: true }` |
+| `periodsPublish` | POST `/periods/:id/publish` | `period.publish` | I V | тело `{ version }`; 200 и квартал (форма `Period`, с `publishedAt`); `409 period.not_ready`, `409 period.already_published`; необратимо |
 
 ### reviews
 
@@ -260,9 +261,9 @@
 
 | Операция | Метод и путь | Доступ | | Примечание |
 | --- | --- | --- | --- | --- |
-| `resultsMe` | GET `/periods/:periodId/results/me` | `results.read.own` | | до публикации — `{ published: false, reviewStatus }` без чужих данных; после — процент и разбивка из снимка |
-| `resultsTeam` | GET `/periods/:periodId/results` | `results.read.department` | | активный — живой расчёт, опубликованный — снимок |
-| `resultsExport` | GET `/periods/:periodId/results.csv` | `results.export` | | `text/csv`; ячейки с `= + - @` в начале экранируются; вне codegen, клиент пишется вручную |
+| `resultsMe` | GET `/periods/:periodId/results/me` | `results.read.own` | | до публикации — `{ published: false, reviewStatus }` без чужих данных; после — `{ published: true, total, formulaVersion, perMetric, items, selfComment, managerComment, publishedAt }` из снимка своей строки |
+| `resultsTeam` | GET `/periods/:periodId/results` | `results.read.department` | | `{ periodId, status, formulaVersion, publishedAt, members: [{ reviewId, employeeId, displayName, jobTitle, status, percent }] }`; активный — живой расчёт (`percent` null, пока нечего считать), опубликованный — снимок |
+| `resultsExport` | GET `/periods/:periodId/results.csv` | `results.export` | | `text/csv; charset=utf-8`, вложение `results-<год>-q<квартал>.csv`, `no-store`; UTF-8 BOM, CRLF, колонки `employee,job_title,status,percent` (`// DEFERRED: Q-K9`); ячейки с `= + - @`, табом или CR в начале получают префикс апостроф; вне codegen, клиент пишется вручную |
 
 ## 7. Исключения из INV-1
 

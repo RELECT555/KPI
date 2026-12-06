@@ -3,7 +3,7 @@
 Оценки сотрудников за квартал: самооценка, оценка руководителя, завершение и возврат. Процент премии = взвешенная оценка руководителя (`@kpi/scoring`, INV-4).
 
 - **Таблицы:** `reviews` (одна на сотрудника и квартал, статус `draft | submitted | reviewed`, `version`), `review_items` (ответы и баллы: строка на `fixed`-критерий, строка на позицию `manual`). deps: `periods`, `metrics`, `directories`, `users`.
-- **Порты:** `ReadReviewsForPublication.listForPeriodInTx` — для `publications`; единственное место, где баллы руководителя выходят из модуля (до публикации сотруднику они недоступны, INV-3).
+- **Порты:** `ReadReviewsForPublication.listForPeriodInTx` — для `publications`; единственное место, где баллы руководителя выходят из модуля (до публикации сотруднику они недоступны, INV-3); `ReadOwnReviewStatus.statusOf` — только статус своей оценки для `resultsMe` до публикации (балла в ответе порта нет).
 - **Действия:** `review.self.write`, `review.score`, `review.return`. `results.read.department` объявляет `users`; здесь только ключ для `reviewsList`.
 - **Маршруты:** `reviewsList`, `reviewsMine`, `reviewsGet`, `reviewsSelfSave`, `reviewsSelfSubmit`, `reviewsScoresSave`, `reviewsFinish`, `reviewsReturn` (все записи с `version`).
 - **Точки расширения:** реализует `PeriodParticipantListener` (пустая оценка на участника), `MetricChangeListener` и `JobTitleChangeListener` (сброс ответов и баллов, INV-8).
