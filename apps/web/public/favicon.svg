@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- The Astra mark. Same geometry as apps/web/src/shared/ui/logo.tsx: change both together. -->
+  <style>
+    /* --foreground from 04-visual-system.md; light on a dark browser tab strip. */
+    .ink { stroke: #1b1d22; }
+    @media (prefers-color-scheme: dark) { .ink { stroke: #ffffff; } }
+  </style>
+  <defs>
+    <mask id="behind-legs" maskUnits="userSpaceOnUse" x="-20" y="-20" width="104" height="104">
+      <rect x="-20" y="-20" width="104" height="104" fill="white" />
+      <path d="M12 55L32 9L52 55" stroke="black" stroke-width="11.6" stroke-linecap="round" stroke-linejoin="round" />
+    </mask>
+    <mask id="gap-around-ring" maskUnits="userSpaceOnUse" x="-20" y="-20" width="104" height="104">
+      <rect x="-20" y="-20" width="104" height="104" fill="white" />
+      <path d="M4.5 41A27.5 7.8 0 0 0 59.5 41" transform="rotate(-10 32 41)" stroke="black" stroke-width="8.2" />
+    </mask>
+  </defs>
+  <g mask="url(#behind-legs)">
+    <path class="ink" d="M4.5 41A27.5 7.8 0 0 1 59.5 41" transform="rotate(-10 32 41)" stroke-width="3.4" stroke-linecap="round" />
+  </g>
+  <path class="ink" d="M12 55L32 9L52 55" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" mask="url(#gap-around-ring)" />
+  <path class="ink" d="M4.5 41A27.5 7.8 0 0 0 59.5 41" transform="rotate(-10 32 41)" stroke-width="3.4" stroke-linecap="round" />
+</svg>
