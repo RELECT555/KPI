@@ -86,7 +86,7 @@
 Должности, подключение проектов и синхронизация проектов Azure идут под уже существующим `directory.manage`
 (руководитель и администратор) — отдельные `job_title.manage` и `azure.sync` не нужны.
 
-Администратор добавляет и руководителей, и сотрудников в любое подразделение (форма на `pages/admin` выбирает роль,
+Администратор добавляет и руководителей, и сотрудников в любое подразделение (форма на `/admin/team` выбирает роль,
 подразделение и, для сотрудника, должность); руководитель — только сотрудников своего подразделения.
 
 Роль `manager` администратор назначает через тот же поток «добавить из Azure», выбирая подразделение; один активный
@@ -129,7 +129,7 @@
   частоты на пользователя). Фонового запуска нет.
 - Выбор людей: `azurePeopleList` отдаёт активных людей, которых нет в `users.azure_person_id`; поиск по имени/e-mail —
   на сервере. Уже занятые другим подразделением не показываются и не различимы (INV-1).
-- Выбор проектов: `azureProjectsList` + `projectsAttach { azureProjectId[] }` создаёт строки `projects` подразделения
+- Выбор проектов: `azureProjectsList` + `projectsAttach { azureProjectIds[], departmentId? }` (`departmentId` только у `is_admin`) создаёт строки `projects` подразделения
   (`color` — детерминированно из палитры по `external_id`, на усмотрение исполнителя); `projectsDetach` — только если
   проект не используется в критериях (иначе 409 `project.in_use`).
 
@@ -165,10 +165,12 @@
   администратора без подразделения форма ещё выбирает роль и подразделение, так добавляются руководители.
 - Должности и проекты (выбор из Azure, кнопка обновления) монтируются в существующую `widgets/directories-admin`
   на `/admin/directories`, отдельной страницы нет.
-- Слои: `widgets/{team-members,azure-people-picker,job-titles,projects-directory,admin-managers}`,
-  `features/{add-team-member,manage-invites,manage-job-titles,sync-azure,attach-projects,accept-invite}`,
-  `entities/{invite,azure-person,azure-project,job-title}`. Маршруты, права и тексты i18n (`ru` базовый, `en` второй) —
-  по `docs/frontend/02-structure.md`.
+- Слои: `widgets/{team-members,azure-people-picker,job-titles-editor,projects-picker}`,
+  `features/{add-team-member,manage-invites,manage-job-titles,attach-projects,accept-invite}`,
+  `entities/{invite,azure}` (`azure` — люди и проекты Azure) и расширение существующей `entities/directory`
+  (мутации должностей и проектов, теги). Отдельного виджета для руководителей нет: администратор добавляет их той же формой
+  `add-team-member` на `/admin/team`. Кнопки обновления из Azure живут внутри `azure-people-picker` и `projects-picker`.
+  Маршруты, права и тексты i18n (`ru` базовый, `en` второй) — по `docs/frontend/02-structure.md`.
 
 ## 6. Затрагиваемые документы (в тех же PR)
 
