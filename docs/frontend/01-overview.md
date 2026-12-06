@@ -84,9 +84,13 @@ shared/    api, ui, lib, i18n, config, types — без предметных з�
 - **Теги берутся из ответа.** Мутация, чей ответ несёт `periodId` или `metricId` (оценки, критерии), строит
   `invalidatesTags` по результату — вызывающий называет только id строки. Ответ без тела (`criteriaDelete`, 204) и ответ
   другого ресурса (`usersJobTitleSet` отдаёт пользователя) сбрасывают тип целиком.
-- **Переходный остаток.** Ручной эндпоинт, пока его не заменил сгенерированный, лежит в `entities/*/api` с пометкой
-  `DEFERRED` и исключён из `filterEndpoints` (иначе два определения одного имени). Сейчас это `periodsReadiness`,
-  `periodsPublish`, `resultsMe`, `resultsExport`: их переводит задача публикации итогов.
+- **Ручной остаток.** Остался один: `resultsExport` (`text/csv`). Он живёт в `entities/result/api` и исключён из
+  `filterEndpoints` регуляркой `/^results(?!Export)/`; ответ читается как текст только при `Content-Type: text/csv`,
+  конверт ошибки остаётся JSON. `periodsReadiness` и `periodsPublish` сгенерированы: теги навешивают `entities/readiness`
+  и `entities/period`.
+- **`PendingResult`.** Генератор читает `const: false` схемы как `boolean` и теряет признак различения; сужение
+  восстановлено в `entities/result` (`PendingResult`, охранник `isPublishedResult`): страница спрашивает охранника, а не
+  `data.published`.
 
 ### Теги
 

@@ -89,7 +89,7 @@ src/
 | `metric` | метрика и её **критерии** (`Metric`, `Criterion`, тип критерия: заданный руководителем / ручное заполнение), назначение по должностям, `MetricCard`, `CriteriaList` |
 | `period` | квартал, статус `active`/`published`, срок, `Readiness` (причины, мешающие публикации), текущий период |
 | `review` | оценка «сотрудник × квартал» **глазами сотрудника** (`reviewsMine`, `reviewsSelfSave`, `reviewsSelfSubmit`): метрики с критериями, самооценка, статус (`draft`/`submitted`/`reviewed`), причина возврата, `ReviewStatusBadge`, хуки записи с разбором отказа (`classifyFailure`: конфликт / устарело / прочее). В DTO **нет** баллов руководителя (INV-3); баллы руководителя — `manager-review` |
-| `result` | опубликованный итог сотрудника (`resultsMe`): до публикации `{ published: false, reviewStatus }`, после — процент, разбивка по метрикам и позициям, комментарии; `formatPercent`, `groupByMetric`, `PercentFigure`; выгрузка — у руководителя |
+| `result` | опубликованный итог сотрудника (`resultsMe`): до публикации `{ published: false, reviewStatus }`, после — процент, разбивка по метрикам и позициям (`kind`, десятичные `weightPercent`/`contribution`), комментарии; `resultsTeam` — итоги команды (процент опубликованного квартала берёт `team-table` из него); `resultsExport` (CSV, вручную); `formatPercent`, `groupByMetric`, `PercentFigure`; выгрузка — у руководителя |
 | `directory` | подсрезы `project`, `job-title`, `weight-scale` (S/M/L); мутации `jobTitles*`, `projectsAttach/Detach`, `azureProjects*` и их теги — здесь |
 | `invite` | приглашения: `invitesList/Create/Revoke/Check/Accept` (тег `Invite`), `inviteLink`, `readInviteToken` |
 | `azure` | люди Azure DevOps: `azurePeopleList/Sync` |
@@ -263,11 +263,7 @@ const config: ConfigFile = {
     './src/shared/api/generated/departments.ts': { filterEndpoints: [/^departments/], exportName: 'departmentsApi' },
     './src/shared/api/generated/directories.ts': { filterEndpoints: [/^(projects|jobTitles|weightScale)/], exportName: 'directoriesApi' },
     './src/shared/api/generated/metrics.ts':     { filterEndpoints: [/^(metrics|criteria)/], exportName: 'metricsApi' },
-    './src/shared/api/generated/periods.ts':     {
-      // до перевода публикации на сгенерированный клиент эти два — вручную (entities/readiness, entities/period/api/publish)
-      filterEndpoints: [/^periods(?!Readiness|Publish)/],
-      exportName: 'periodsApi',
-    },
+    './src/shared/api/generated/periods.ts':     { filterEndpoints: [/^periods/], exportName: 'periodsApi' },
     './src/shared/api/generated/reviews.ts':     { filterEndpoints: [/^reviews/], exportName: 'reviewsApi' },
     './src/shared/api/generated/results.ts':     {
       // выгрузка CSV — бинарный ответ, пишется вручную в entities/result/api
@@ -279,9 +275,9 @@ const config: ConfigFile = {
 module.exports = config;
 ```
 
-Записи `invites`, `azure`, `results` и `teamMember` из блока выше в `openapi-config.cts` появляются вместе со своими
-модулями api (на 2026-12-07 в файле только `auth`, `users`, `access`, `departments`, `directories`, `metrics`, `periods`,
-`reviews`; `users` пока `/^users/`). `generated/coverage.test.ts` ещё не написан.
+Записи `invites`, `azure` и `teamMember` из блока выше в `openapi-config.cts` появляются вместе со своими
+модулями api (на 2026-12-07 в файле `auth`, `users`, `access`, `departments`, `directories`, `metrics`, `periods`,
+`reviews`, `results`; `users` пока `/^users/`). `generated/coverage.test.ts` ещё не написан.
 
 `health*` в клиент не попадает. Операции справочников (`projects*`, `jobTitles*`, `weightScale*`) лежат в одном файле
 `directories.ts`; разрастутся — разнести тем же приёмом. Список команды отдаёт `reviewsList` (ресурса `team*` нет). Перечень операций и права — в
