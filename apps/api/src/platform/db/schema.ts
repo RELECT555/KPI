@@ -1,0 +1,17 @@
+// Schema barrel — drizzle-kit reads ONLY this file (see drizzle.config.ts).
+//
+// Table definitions are co-located with the module that owns them, in
+// `src/modules/<name>/adapters/outbound/tables.ts`, and re-exported here.
+// Ownership: docs/architecture/module-graph.json.
+//
+// ⚠ A module whose tables.ts is not re-exported here is invisible to
+// `db:generate` — its tables will simply never appear in a migration, with no
+// error. Adding a module means adding a line here.
+
+// Modules are added with their phase (docs/implementation-plan.md):
+// export * from '../../modules/activity/adapters/outbound/tables.js';
+// export * from '../../modules/departments/adapters/outbound/tables.js';
+// export * from '../../modules/users/adapters/outbound/tables.js';
+
+// Platform tables (module-graph.json `platformTables`) are added with their platform parts.
+export {};

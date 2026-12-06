@@ -1,0 +1,45 @@
+{
+  "name": "@kpi/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node ../../scripts/dev.mjs api",
+    "dev:http": "tsx watch --env-file-if-exists=.env src/platform/server-http.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p test",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:check-journal": "tsx src/db/check-journal.ts",
+    "db:seed-dev": "tsx --env-file-if-exists=.env src/db/seed-dev.ts",
+    "codegen-access": "tsx src/db/codegen-access.ts",
+    "test": "node --import tsx --test \"src/**/*.test.ts\" \"eslint/**/*.test.js\"",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test:integration": "node --import tsx --test \"test/integration/*.test.ts\""
+  },
+  "dependencies": {
+    "@kpi/scoring": "0.0.0",
+    "@fastify/cors": "^11.3.0",
+    "@fastify/swagger": "^9.7.0",
+    "@fastify/swagger-ui": "^6.0.0",
+    "drizzle-orm": "^0.45.2",
+    "fastify": "^5.8.5",
+    "fastify-type-provider-zod": "^7.0.0",
+    "jose": "^6.2.19",
+    "postgres": "^3.4.9",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@types/node": "^22.0.0",
+    "drizzle-kit": "^0.31.10",
+    "eslint": "^9.39.4",
+    "eslint-import-resolver-typescript": "^4.4.5",
+    "eslint-plugin-boundaries": "^6.0.2",
+    "prettier": "^3.8.3",
+    "tsx": "^4.22.4",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.62.0"
+  }
+}
