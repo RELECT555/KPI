@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from '@rstest/core';
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { renderApp, resetApp, stubApi, useRussian } from '../../../../tests/harness';
 import { AppShell } from './AppShell';
@@ -67,4 +67,91 @@ test('the page is inside the main landmark', async () => {
   shellWith(['period.read']);
   const main = await screen.findByRole('main');
   expect(main).toHaveTextContent('страница');
+});
+
+test('the sidebar collapses to a rail: names stay accessible, the choice is remembered', async () => {
+  await useRussian();
+  // Start expanded explicitly: with no stored choice the sidebar follows the window width.
+  window.localStorage.setItem('kpi_sidebar', 'expanded');
+  shellWith(['period.read', 'results.read.department']);
+  await screen.findByRole('link', { name: 'Команда' });
+
+  const sidebar = document.getElementById('app-sidebar');
+  const collapse = screen.getByRole('button', { name: 'Свернуть меню' });
+  fireEvent.click(collapse);
+
+  expect(sidebar).toHaveAttribute('data-collapsed', 'true');
+  // A rail of icons still names every link, and the toggle now offers the opposite.
+  expect(screen.getByRole('link', { name: 'Команда' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Обзор' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Развернуть меню' })).toBeInTheDocument();
+  expect(window.localStorage.getItem('kpi_sidebar')).toBe('collapsed');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Развернуть меню' }));
+  expect(sidebar).toHaveAttribute('data-collapsed', 'false');
+  expect(window.localStorage.getItem('kpi_sidebar')).toBe('expanded');
+  window.localStorage.removeItem('kpi_sidebar');
+});
+
+test('the sidebar is wide by default and its edge resizes it: the width is clamped and remembered', async () => {
+  await useRussian();
+  window.localStorage.setItem('kpi_sidebar', 'expanded');
+  shellWith(['period.read']);
+  await screen.findByRole('link', { name: 'Обзор' });
+
+  const handle = screen.getByRole('separator', { name: 'Ширина меню' });
+  const column = () => handle.closest('aside')?.parentElement?.style.getPropertyValue('--sidebar-w');
+  expect(handle).toHaveAttribute('aria-valuenow', '288');
+  expect(column()).toBe('288px');
+
+  fireEvent.keyDown(handle, { key: 'ArrowRight' });
+  expect(handle).toHaveAttribute('aria-valuenow', '304');
+  expect(window.localStorage.getItem('kpi_sidebar_width')).toBe('304');
+
+  fireEvent.keyDown(handle, { key: 'End' });
+  expect(handle).toHaveAttribute('aria-valuenow', '448');
+  fireEvent.keyDown(handle, { key: 'ArrowRight' });
+  expect(handle).toHaveAttribute('aria-valuenow', '448');
+  fireEvent.keyDown(handle, { key: 'Home' });
+  expect(handle).toHaveAttribute('aria-valuenow', '224');
+
+  fireEvent.doubleClick(handle);
+  expect(handle).toHaveAttribute('aria-valuenow', '288');
+  expect(window.localStorage.getItem('kpi_sidebar_width')).toBeNull();
+  window.localStorage.removeItem('kpi_sidebar');
+});
+
+test('a collapsed rail has no resize edge', async () => {
+  await useRussian();
+  window.localStorage.setItem('kpi_sidebar', 'collapsed');
+  shellWith(['period.read']);
+  await screen.findByRole('link', { name: 'Обзор' });
+  expect(screen.queryByRole('separator', { name: 'Ширина меню' })).toBeNull();
+  window.localStorage.removeItem('kpi_sidebar');
+});
+
+test('a remembered choice wins over the window width', async () => {
+  await useRussian();
+  window.localStorage.setItem('kpi_sidebar', 'collapsed');
+  shellWith(['period.read']);
+  await screen.findByRole('link', { name: 'Обзор' });
+  expect(document.getElementById('app-sidebar')).toHaveAttribute('data-collapsed', 'true');
+  window.localStorage.removeItem('kpi_sidebar');
+});
+
+test('metrics, directories and users sit together under «Администрирование»; the old /metrics is not in the menu', async () => {
+  await useRussian();
+  shellWith(['period.read', 'results.read.department', 'metric.manage', 'directory.manage', 'team.member.add']);
+  const group = await screen.findByRole('group', { name: 'Администрирование' });
+  const hrefs = [...group.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+  expect(hrefs).toEqual(['/admin/metrics', '/admin/directories', '/admin/users']);
+  expect(document.querySelector('nav a[href="/metrics"]')).toBeNull();
+});
+
+test('an employee has no administration group at all', async () => {
+  await useRussian();
+  shellWith(['period.read', 'review.self.write', 'results.read.own']);
+  await screen.findByRole('link', { name: 'Самооценка' });
+  expect(screen.queryByRole('group', { name: 'Администрирование' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Метрики' })).toBeNull();
 });

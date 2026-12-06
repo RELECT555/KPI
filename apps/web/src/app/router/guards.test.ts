@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from '@rstest/core';
 import { clearToken, setToken } from '@/shared/api';
 import { resetApp, stubApi } from '../../../tests/harness';
-import { authLoader, loginLoader, loginRedirectTarget, overviewLoader, requireAction } from './guards';
+import { authLoader, loginLoader, loginRedirectTarget, movedTarget, overviewLoader, redirectTo, requireAction } from './guards';
 
 afterEach(() => {
   resetApp();
@@ -82,5 +82,16 @@ describe('overviewLoader', () => {
     setToken('t');
     stubApi({ 'GET /users/me': me('d1'), 'GET /access/me': { body: { actions: ['period.read'] } } });
     expect(await overviewLoader(args('/'))).toBeNull();
+  });
+});
+
+describe('redirectTo (a moved page)', () => {
+  test('the old address leads to the new one and keeps its search params', () => {
+    expect(movedTarget('/admin/metrics', new URL('http://localhost/metrics?metric=new'))).toBe('/admin/metrics?metric=new');
+    expect(movedTarget('/admin/metrics', new URL('http://localhost/metrics'))).toBe('/admin/metrics');
+  });
+
+  test('the loader redirects', () => {
+    expect(redirected(redirectTo('/admin/metrics')(args('/metrics?metric=m1')))).toBe(true);
   });
 });

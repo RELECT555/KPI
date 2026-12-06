@@ -13,4 +13,7 @@ export {
   overlayMotion,
   popupMotion,
   pressMotion,
+  sheetOverlayMotion,
+  sidebarLabelMotion,
+  sidebarMotion,
 } from './motion';

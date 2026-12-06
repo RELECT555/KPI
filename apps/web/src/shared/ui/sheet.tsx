@@ -3,12 +3,13 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { XIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/cn';
-import { drawerMotion, drawerRightMotion, overlayMotion } from '@/shared/lib/motion';
+import { drawerMotion, drawerRightMotion, sheetOverlayMotion } from '@/shared/lib/motion';
 
 // A panel that slides over the page from the left edge, built from the same
 // Radix Dialog as `dialog` (no second kit). Used where a side panel collapses on
 // narrow screens (docs/product/03-interface.md §8): focus is trapped and Esc
-// closes it, like any dialog. Motion: 220 ms in, 140 ms out, on the panel curve (shared/lib/motion).
+// closes it, like any dialog. Motion: 320 ms in (panel curve), 220 ms out (accelerating curve); the
+// dimmed layer moves with it (shared/lib/motion).
 
 const Sheet = DialogPrimitive.Root;
 const SheetTrigger = DialogPrimitive.Trigger;
@@ -29,7 +30,7 @@ function SheetContent({
   const { t } = useTranslation('common');
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className={cn('fixed inset-0 z-50 bg-overlay', overlayMotion)} />
+      <DialogPrimitive.Overlay className={cn('fixed inset-0 z-50 bg-overlay', sheetOverlayMotion)} />
       <DialogPrimitive.Content
         className={cn(
           'fixed inset-y-0 z-50 flex h-dvh w-72 max-w-[85vw] flex-col bg-background shadow-float outline-none',

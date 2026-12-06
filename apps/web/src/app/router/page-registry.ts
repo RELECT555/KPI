@@ -12,7 +12,11 @@ export type PageKey =
   | 'employeeReview'
   | 'selfAssessment'
   | 'myResult'
-  | 'directories';
+  | 'directories'
+  | 'directoriesScale'
+  | 'directoriesJobTitles'
+  | 'directoriesProjects'
+  | 'users';
 
 export type PageLoader = () => Promise<{ Component: ComponentType }>;
 
@@ -23,4 +27,8 @@ export const pageRegistry: Partial<Record<PageKey, PageLoader>> = {
   selfAssessment: () => import('@/pages/self-assessment').then((m) => ({ Component: m.SelfAssessmentPage })),
   myResult: () => import('@/pages/my-result').then((m) => ({ Component: m.MyResultPage })),
   directories: () => import('@/pages/directories').then((m) => ({ Component: m.DirectoriesPage })),
+  users: () => import('@/pages/users').then((m) => ({ Component: m.UsersPage })),
+  directoriesScale: () => import('@/pages/directories').then((m) => ({ Component: m.ScaleTab })),
+  directoriesJobTitles: () => import('@/pages/directories').then((m) => ({ Component: m.JobTitlesTab })),
+  directoriesProjects: () => import('@/pages/directories').then((m) => ({ Component: m.ProjectsTab })),
 };

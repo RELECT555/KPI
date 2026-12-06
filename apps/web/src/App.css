@@ -40,6 +40,9 @@
   --motion-base: 140ms;
   --motion-slow: 220ms;
   --motion-exit: 100ms;
+  /* A sheet crosses up to 640 px: 320 ms in, 220 ms out. Shorter reads as a jerk. */
+  --motion-drawer: 320ms;
+  --motion-drawer-exit: 220ms;
   /* A pressed control sinks by this much; 1 turns it off. */
   --press-scale: 0.97;
 
@@ -122,6 +125,8 @@
      slight overshoot and is only for a small mark that lands (a check). */
   --ease-panel: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Only a sheet leaving: it speeds up as it goes, instead of jumping off and crawling. */
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 
   --animate-check-draw: check-draw var(--motion-base) var(--ease-panel) both;
   --animate-check-pop: check-pop 200ms var(--ease-pop) both;

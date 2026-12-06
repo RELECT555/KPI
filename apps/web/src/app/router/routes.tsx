@@ -5,17 +5,18 @@ import { LoginPage } from '@/pages/login';
 import { ComingSoonPage, NotFoundPage } from '@/pages/not-found';
 import { OverviewPage } from '@/pages/overview';
 import { ProfilePage } from '@/pages/profile';
-import { authLoader, loginLoader, overviewLoader, requireAction } from './loaders';
+import { authLoader, loginLoader, overviewLoader, redirectTo, requireAction } from './loaders';
 import { pageRegistry, type PageKey } from './page-registry';
 import { HydrateFallback } from './HydrateFallback';
 import { RouteError } from './RouteError';
 
 /** A guarded route whose page may not be wired in yet: the registry decides. */
-function guarded(path: string, page: PageKey, action: string): RouteObject {
+function guarded(path: string, page: PageKey, action: string, children?: RouteObject[]): RouteObject {
   return {
     path,
     loader: requireAction(action),
     lazy: pageRegistry[page] ?? (async () => ({ Component: ComingSoonPage })),
+    children,
   };
 }
 
@@ -52,13 +53,21 @@ export const appRoutes: RouteObject[] = [
         errorElement: <RouteError />,
         children: [
           { index: true, loader: overviewLoader, element: <OverviewPage /> },
-          // Everyone in a department may open /metrics: the manager edits, an employee reads their own.
-          guarded('metrics', 'metrics', 'period.read'),
+          // Setting things up lives under /admin, next to the directories. The old address still works.
+          { path: 'metrics', loader: redirectTo('/admin/metrics') },
+          guarded('admin/metrics', 'metrics', 'metric.manage'),
           guarded('team', 'team', 'results.read.department'),
           guarded('team/:employeeId', 'employeeReview', 'review.score'),
           guarded('self-assessment', 'selfAssessment', 'review.self.write'),
           guarded('result', 'myResult', 'results.read.own'),
-          guarded('admin/directories', 'directories', 'directory.manage'),
+          // One directory per sub-page; the bare address opens the first.
+          guarded('admin/directories', 'directories', 'directory.manage', [
+            { index: true, loader: redirectTo('/admin/directories/scale') },
+            { path: 'scale', lazy: pageRegistry.directoriesScale },
+            { path: 'job-titles', lazy: pageRegistry.directoriesJobTitles },
+            { path: 'projects', lazy: pageRegistry.directoriesProjects },
+          ]),
+          guarded('admin/users', 'users', 'team.member.add'),
           { path: 'profile', element: <ProfilePage /> },
           { path: '*', element: <NotFoundPage /> },
         ],

@@ -54,6 +54,18 @@ export function requireAction(action: string) {
 }
 
 /**
+ * A moved page: the old address keeps working (bookmarks, links in old messages) and carries the
+ * search params along, so `/metrics?metric=<id>` still opens that metric in its new place.
+ */
+export function movedTarget(path: string, wanted: URL): string {
+  return `${path}${wanted.search}`;
+}
+
+export function redirectTo(path: string) {
+  return ({ request }: LoaderFunctionArgs) => redirect(movedTarget(path, new URL(request.url)));
+}
+
+/**
  * `/`: the quarter overview belongs to people in a department. Someone outside
  * any department (an administrator) has no quarter, so they land on the
  * directories. Decided by `departmentId`, not by role.

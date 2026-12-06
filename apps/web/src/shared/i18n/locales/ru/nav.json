@@ -2,6 +2,9 @@
   "main": "Основная навигация",
   "skip": "Перейти к содержимому",
   "open_menu": "Открыть меню",
+  "collapse_menu": "Свернуть меню",
+  "expand_menu": "Развернуть меню",
+  "resize_menu": "Ширина меню",
   "user_menu": "Меню пользователя",
   "overview": "Обзор",
   "metrics": "Метрики",
@@ -11,6 +14,7 @@
   "directories": "Справочники",
   "profile": "Профиль",
   "language": "Switch to English",
+  "admin_group": "Администрирование",
   "sign_out": "Выйти"
   "users": "Пользователи",
 }
