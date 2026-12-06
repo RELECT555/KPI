@@ -19,3 +19,6 @@ dist/
 # OpenAPI spec (fetched by npm run codegen-api)
 apps/web/openapi.json
 .data/
+
+# Demo accounts (one-time passwords from scripts/seed-demo.mjs)
+scripts/.demo-accounts.json
