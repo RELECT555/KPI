@@ -1,0 +1,283 @@
+# 02 — Маршруты и структура frontend
+
+> Авторитетно для размещения кода в `apps/web/`. Принципы — [01](01-overview.md); бизнес-правила —
+> [логика](../product/01-business-logic.md). Здесь только структура, не поведение экранов.
+
+## 1. Маршруты
+
+```
+/
+├─ /login                          [публичный; вошедшего → /]
+├─ /invite                         [публичный; ссылка-приглашение `/invite#<токен>`]
+└─ / (authLoader + app-shell)
+   ├─ index                        обзор квартала
+   ├─ /metrics                     метрики и критерии
+   ├─ /team                        список команды
+   ├─ /team/:employeeId            оценка сотрудника
+   ├─ /self-assessment             самооценка
+   ├─ /result                      мой результат
+   ├─ /admin/directories           справочники
+   ├─ /admin/team                  команда: добавление из Azure DevOps, приглашения
+   ├─ /profile                     профиль
+   └─ *                            не найдено
+```
+
+| Путь | Страница | Действие guard (`canInLoader`) | Кто фактически видит |
+| --- | --- | --- | --- |
+| `/login` | `pages/login` | — | все |
+| `/invite` | `pages/invite` | — | приглашённый; вошедшего → `/`; токен только во фрагменте URL |
+| `/` | `pages/overview` | токен | сотрудник, руководитель; админ без подразделения → редирект `/admin/directories` |
+| `/metrics` | `pages/metrics` | токен | руководитель — управление (`metric.manage`); сотрудник — только назначенные, чтение |
+| `/team` | `pages/team` | `results.read.department` | руководитель |
+| `/team/:employeeId` | `pages/employee-review` | `review.score` | руководитель |
+| `/self-assessment` | `pages/self-assessment` | `review.self.write` | сотрудник |
+| `/result` | `pages/my-result` | `results.read.own` | сотрудник |
+| `/admin/directories` | `pages/directories` | `directory.manage` | руководитель, администратор (сотрудник читает проекты через `directory.read` только в форме самооценки) |
+| `/admin/team` | `pages/team-admin` | `team.member.add` | руководитель — своя команда, администратор — любое подразделение; `/team` занят списком оценок |
+| `/profile` | `pages/profile` | токен | все |
+| `/dev/ui` | `pages/ui-catalog` | только `import.meta.env.DEV` | разработчик; в прод-сборку не попадает |
+
+Правила (FE-INV-3):
+
+- Loader только перенаправляет и предзагружает (`store.dispatch(api.endpoints.x.initiate(...))`, `unsubscribe` в `finally`); данных не владеет — компоненты читают через хуки RTKQ.
+- Guard **перенаправляет** на `/`, страницы отказа не рисует. Недоступное и несуществующее (`/team/<чужой id>`) выглядят одинаково: «не найдено».
+- В URL только id; переименуемых ключей и slug нет.
+- Оверлеи — search params, а не вложенные маршруты: переход размонтировал бы экран под ними.
+- Камеры, раскладки и подобного эфемерного состояния в URL нет.
+- Токен приглашения — только во фрагменте `/invite#<токен>`: фрагмент не уходит на сервер и в журналы; в search params его нет.
+
+| Параметр | Где | Значение |
+| --- | --- | --- |
+| `next` | `/login` | страница возврата после входа; только путь внутри приложения (`safeNextPath` отвергает всё внешнее) |
+| `reason` | `/login` | `disabled` — учётная запись отключена |
+| `status` | `/team` | `all` (по умолчанию) \| `submitted` \| `draft` \| `reviewed` |
+| `q`, `jobTitle` | `/team` | поиск по имени; фильтр по должности |
+| `metric` | `/metrics` | `<id>` или `new`: открыта панель редактора метрики |
+| `create` | `/` или `/team` | `period`: одноразовое намерение — открыть диалог создания квартала; параметр сразу снимается |
+| `period` | `/team`, `/result` | id прошлого периода (просмотр истории, только чтение); без него — текущий |
+
+## 2. Дерево `apps/web/src`
+
+```
+src/
+├─ index.tsx · App.tsx · App.css · env.d.ts          точка входа, шрифты, провайдеры
+├─ app/        providers/ (Store, I18n, Theme) · layout/AppLayout · router/ (routes, router, guards, loaders, RouteError)
+│              RootErrorBoundary · store.ts
+├─ pages/      login  overview  metrics  team  employee-review  self-assessment  my-result
+│              directories  profile  not-found  ui-catalog (dev)  invite  team-admin
+├─ widgets/    app-shell  metric-list  team-table  review-form  result-breakdown  directories-admin
+│              team-members  azure-people-picker  job-titles-editor  projects-picker
+├─ features/   auth-login  edit-metric  delete-metric  create-period  publish-period
+│              save-self-assessment  submit-self-assessment  score-employee  finish-review  return-review
+│              change-job-title  edit-weights  export-results
+│              accept-invite  manage-invites  add-team-member  manage-job-titles  attach-projects
+├─ entities/   user  account  department  metric  period  review  result  directory  permission
+│              invite  azure
+└─ shared/     api/ (baseApi baseQuery authToken generated/) · ui/ · lib/ · i18n/ · config/ · types/
+```
+
+Каждый срез: `index.ts` (публичный барель) · `api/` (только entities) · `model/` (хуки, селекторы чистых данных) ·
+`lib/` (чистые функции + `*.test.ts`) · `ui/` (компоненты). Пустые папки не создаются.
+
+### Entities
+
+| Срез | Что владеет |
+| --- | --- |
+| `account` | вход/выход, токен-сессия (`authLogin`, `authLogout`), `useMe` |
+| `user` | профиль, должность, `usersJobTitleSet`, `usersUpdate`; аватар, бейдж должности |
+| `department` | подразделение, руководитель, состав |
+| `metric` | метрика и её **критерии** (`Metric`, `Criterion`, тип критерия: заданный руководителем / ручное заполнение), назначение по должностям, `MetricCard`, `CriteriaList` |
+| `period` | квартал, статус `active`/`published`, срок, `Readiness` (причины, мешающие публикации), текущий период |
+| `review` | оценка «сотрудник × квартал»: самооценка, баллы, комментарии, статус (`draft`/`submitted`/`reviewed`), причина возврата, `StatusBadge` |
+| `result` | опубликованный итог: процент, разбивка по метрикам, выгрузка |
+| `directory` | подсрезы `project`, `job-title`, `weight-scale` (S/M/L); мутации `jobTitles*`, `projectsAttach/Detach`, `azureProjects*` и их теги — здесь |
+| `invite` | приглашения: `invitesList/Create/Revoke/Check/Accept` (тег `Invite`), `inviteLink`, `readInviteToken` |
+| `azure` | люди Azure DevOps: `azurePeopleList/Sync` |
+| `permission` | `GET /access/me`, `can`, `canInLoader`, `useCan`, `<Can>` |
+
+### Features (одно действие, монтируется по id)
+
+| Срез | Действие | Право | Мутации и теги |
+| --- | --- | --- | --- |
+| `auth-login` | вход, `safeNextPath` | — | `authLogin`; кладёт `kpi_token` |
+| `edit-metric` | создать/изменить метрику с критериями; подтверждение сброса | `metric.manage` | `metrics*` → [01, §5](01-overview.md) |
+| `delete-metric` | удалить с подтверждением | `metric.manage` | `metricsDelete` |
+| `create-period` | создать следующий квартал (год+квартал) | `period.create` | `periodsCreate` |
+| `publish-period` | проверка готовности, подтверждение, публикация | `period.publish` | `periodsPublish` |
+| `save-self-assessment` | черновик самооценки | `review.self.write` | `reviewsSelfSave` |
+| `submit-self-assessment` | отправить самооценку | `review.self.write` | `reviewsSelfSubmit` |
+| `score-employee` | баллы руководителя, комментарий, черновик | `review.score` | `reviewsScoresSave` |
+| `finish-review` | завершить оценку | `review.score` | `reviewsFinish` |
+| `return-review` | вернуть на доработку с причиной | `review.return` | `reviewsReturn` |
+| `change-job-title` | сменить должность (с предупреждением о сбросе) | `user.job_title.change` | `usersJobTitleSet` |
+| `edit-weights` | шкала S/M/L | `directory.manage` | `weightScaleSet` |
+| `export-results` | выгрузка CSV команды | `results.export` | `resultsExport` (бинарный ответ, вручную) |
+| `accept-invite` | задать пароль по ссылке, войти | — | `invitesCheck`, `invitesAccept`; кладёт `kpi_token` |
+| `manage-invites` | создать приглашение и скопировать ссылку, повторно скопировать, отозвать | `invite.manage` | `invitesCreate`, `invitesRevoke` |
+| `add-team-member` | добавить человека из Azure DevOps с должностью; у администратора ещё роль и подразделение | `team.member.add` | `teamMemberAdd`, `teamMemberRemove` (убрать ожидающего: `team.member.remove`) |
+| `manage-job-titles` | создать, переименовать, удалить должность | `directory.manage` | `jobTitlesCreate/Update/Delete` |
+| `attach-projects` | обновить список из Azure DevOps, подключить и отключить проекты | `directory.manage` | `azureProjectsSync`, `projectsAttach`, `projectsDetach` |
+
+### Widgets
+
+| Срез | Состав |
+| --- | --- |
+| `app-shell` | боковая навигация по правам, верхняя панель (хлебные крошки, меню профиля), контейнер страницы |
+| `metric-list` | аккордеон метрик, полоса распределения весов, строка критерия |
+| `team-table` | таблица/карточки команды, фильтры статуса, панель «причина, почему нельзя опубликовать» |
+| `review-form` | форма самооценки и оценки руководителя по метрикам обоих типов критериев; строка «Оценено X из N»; **предпросмотр** процента через `@kpi/scoring` |
+| `result-breakdown` | «из чего сложилась премия»: метрика · балл · вес · вклад |
+| `directories-admin` | справочники: проекты (чтение), должности, шкала весов; монтирует `job-titles-editor` и `projects-picker` |
+| `team-members` | таблица команды: имя, должность, статус «ожидает/активен», действия с приглашением |
+| `azure-people-picker` | диалог выбора человека из Azure DevOps (`Command`-поиск), кнопка обновления; не настроено — пустое состояние |
+| `job-titles-editor` | список должностей, добавление, переименование на месте, удаление с подтверждением |
+| `projects-picker` | подключённые проекты, кнопка «Обновить из Azure», диалог выбора из списка организации |
+
+### Правила размещения
+
+- Страница тонкая: берёт параметры маршрута, проверяет права через `useCan` и компонует виджеты/фичи. Данных не владеет.
+- Теги и `enhanceEndpoints` — только в `entities/*/api`. Фича вызывает мутации сущности через её барель.
+- `shared/api/generated` импортируют только `entities/*/api` и типы `entities/*/index.ts`. Остальные слои — через барель сущности.
+- Чистая логика отображения (форматирование процента, группировка критериев) — `entities/*/lib` с тестом рядом. Формулы там нет (FE-INV-6).
+- `@kpi/scoring` импортируется только из `widgets/review-form` и `entities/result/lib`; пакет — только из корня, не из `src`/`dist`.
+- Новые цвета — токены в `App.css`; одноразового цвета в компоненте нет.
+- Новая зависимость — в PR с причиной, лицензией и способом замены.
+
+## 3. Состояние переноса (на 2026-12-06)
+
+Другой агент переносит kit из Astra. В `apps/web` сейчас **только**:
+
+| Есть | Путь |
+| --- | --- |
+| shadcn-конфиг (алиасы `@/shared/ui`, `@/shared/lib`) | `components.json` |
+| Токены и тема Tailwind v4 | `src/App.css` |
+| UI-kit | `src/shared/ui/*`: avatar, button, checkbox, command, confirm-dialog, dialog, dropdown-menu, floating-panel, grainient, input, label, logo, popover, sheet, skeleton, sonner, state-message, textarea, toggle, tooltip, `assets/nothing-found.png`, барель `index.ts` |
+| Утилиты kit | `src/shared/lib/{cn,color,index}.ts` |
+
+**Ещё нет** (копировать из `Astra/apps/web` и править по таблице):
+
+| Что | Источник Astra | Изменение для KPI |
+| --- | --- | --- |
+| `package.json` (`@kpi/web`), `tsconfig.json`, `rsbuild.config.ts`, `rslint.config.ts`, `rstest.config.ts`, `eslint.config.js`, `.env.example`, `openapi-config.cts`, `scripts/{codegen.mts,check-locales.mjs}` | одноимённые | `@astra/*` → `@kpi/*`; `html.title` и favicon; из прокси убрать `/ws`; `ASTRA_DEV_API_HTTP` → `KPI_DEV_API_HTTP` (согласовать с `scripts/dev.mjs`); из eslint убрать правило `yjs`; убрать зависимость `yjs` и `@astra/content-schema`, добавить `@kpi/scoring` |
+| `index.html`, `public/favicon.*` | `index.html`, `public/` | своё название и иконка |
+| `src/index.tsx`, `App.tsx`, `env.d.ts`, `test-matchers.d.ts` | одноимённые | убрать `installRealtimeSignals`; шрифты Golos Text/JetBrains Mono оставить |
+| `src/app/` | `app/*` | убрать `realtime-signals.ts`; маршруты и loaders — §1; `RouteError`, `RootErrorBoundary` оставить |
+| `src/shared/api/` (`baseApi`, `baseQuery`, `authToken`) | `shared/api/*` | ключ `astra_token` → `kpi_token`; `tagTypes` — [01, §5](01-overview.md); `OWN_401 = {'authLogin'}` оставить |
+| `src/shared/lib/{api-error,hooks,theme}.ts` | `shared/lib/*` | как есть (`theme` закреплена светлой) |
+| `src/shared/i18n/`, `src/shared/config/` | `shared/i18n`, `shared/config` | пространства имён из [01, §10](01-overview.md); `config` — только то, что реально нужно |
+| `src/entities/permission/` | `entities/permission` | убрать `useSpaceCan`; действия — [01, §6](01-overview.md) |
+| `tests/{rstest.setup.ts,harness.tsx,tsconfig.json}` | `tests/*` | убрать `InertSocket`; ключ токена |
+
+### Остатки Astra для чистки
+
+Обнаружено поиском по `apps/web` (`canvas`, `sticker`, `presence`, `astra`, `grainient`, `logo`, `crm_token`, `jakarta`, `yjs`, `realtime`).
+Файлы приложения этим документом не правятся — список для агента-исполнителя.
+
+| Файл | Остаток | Действие |
+| --- | --- | --- |
+| `src/App.css:8` | комментарий ссылается на «the Astra design system» | ссылка на `docs/product/02-visual-system.md` (создан); убрать упоминание Astra |
+| `src/App.css:21,119` | токен `--canvas` (фон холста) | оставить как фон страницы, если нужен, и переименовать в `--surface-page`; иначе удалить |
+| `src/App.css:61–69,151–158` | `--sticker-*` (цвета стикеров холста) | **удалить**; при необходимости цветов для проектов/бейджей — завести семантические токены |
+| `src/App.css:71–84,159–170` | `--presence-1…12` (курсоры совместной работы) | **удалить** |
+| `src/App.css:89` | комментарий «sticker 4» в описании радиусов | править (радиус 4 px остаётся за `--radius-sm`) |
+| `src/App.css:107` | `--shadow-selection` («выбранный объект на холсте») | удалить, либо переименовать в фокус-кольцо, если используется |
+| `src/App.css:186–282` | `.wordmark-*`, `[data-reveal]`, `[data-creature]`, `@keyframes reveal-rise/wordmark-*` — анимация логина Astra (`pages/login/ui/ParticleReveal`, не перенесён) | **удалить** вместе с компонентами логина Astra; оставить блок `prefers-reduced-motion` |
+| `src/App.css:4,12` | «Light only until M4» | заменить на актуальное решение по тёмной теме (по умолчанию — светлая, без `.dark`) |
+| `src/shared/ui/grainient.tsx` | WebGL-фон экрана входа Astra | **удалить**; убрать экспорт `Grainient` в `index.ts` |
+| `src/shared/lib/color.ts` | `tokenRgb` нужен только `Grainient` (canvas/WebGL) | **удалить** вместе с ним; убрать экспорт из `shared/lib/index.ts` |
+| `src/shared/ui/logo.tsx` | знак Astra (шеврон + орбита); геометрия продублирована в `public/favicon.svg` | **заменить** знаком KPI; экспорт `Logo`, `LogoMark` сохранить; обновить favicon одновременно |
+| `src/shared/ui/floating-panel.tsx` | основа панелей «над холстом» (тулбар, верхняя панель) | **удалить**, если не нужна оболочке KPI; убрать экспорт `FloatingPanel*` |
+| `src/shared/ui/avatar.tsx:5` | комментарий про `bg-presence-N` | править; цвет аватара — нейтральный или из токенов KPI |
+| `src/shared/ui/command.tsx` | палитра ⌘K (в KPI нет) | удалить, если не будет команд; убрать экспорт `Command*` |
+| `src/shared/ui/sonner.tsx` | комментарий «saving state on the canvas» | править комментарий |
+| `src/shared/ui/{button,dialog,dropdown-menu,index}.ts*` | комментарии «Astra tokens», «Astra: …» | заменить формулировки на «токены проекта» |
+| `src/shared/ui/tooltip.tsx` | `TooltipShortcut` (подсказки горячих клавиш холста) | оставить, если нужны; иначе удалить |
+| `src/shared/ui/assets/nothing-found.png` | иллюстрация Astra (77 КБ) | заменить на нейтральную или убрать `nothingFoundImage` |
+| `src/shared/ui/dialog.tsx` | требует `react-i18next` и ключ `common:actions.close` | не остаток, а **зависимость**: `shared/i18n` и ключ должны появиться до первого `Dialog` |
+| `components.json` | остатков нет (алиасы совпадают с KPI) | оставить |
+
+После переноса: `grep -rniE "astra|canvas|sticker|presence|grainient|yjs|realtime|crm_token|jakarta" apps/web` не должен
+находить ничего, кроме осознанных исключений.
+
+## 4. Рецепты
+
+### Добавить сущность
+
+1. Убедиться, что операции есть в OpenAPI бэка и у них есть `operationId` (`<ресурс><Действие>`).
+2. Добавить `outputFiles` в `openapi-config.cts` ([§5](#5-openapi-configcts)), `npm run codegen-api`.
+3. Тег(и) — в `baseApi.tagTypes`.
+4. `entities/<name>/api/index.ts`: `enhanceEndpoints` с `providesTags`/`invalidatesTags`; `index.ts` с реэкспортом типов и хуков.
+5. Таблица инвалидаций — в [01, §5](01-overview.md) **в том же PR**.
+
+### Добавить фичу-мутацию
+
+1. `features/<verb-noun>/` с `index.ts`, `ui/<Name>.tsx`; props — только id.
+2. Форма: `react-hook-form` + `zod`; ошибки полей из 422 (`meta.issues`).
+3. Мутация из барелей сущности: `const [run, { isLoading }] = useXxxMutation()`; успех — `toast.success(t('…'))`;
+   ошибка — `const notifyError = useErrorToast(); … .unwrap().catch(notifyError)`.
+4. Кнопка обёрнута в `<Can action="…">`; 409 `version_conflict` → баннер (не тост).
+5. Теги — в `entities/*/api`, не в фиче.
+
+### Добавить страницу и маршрут
+
+1. `pages/<name>/` (`ui/<Name>Page.tsx`, `index.ts`), без данных и логики.
+2. Строка в `app/router/routes.tsx`; guard — `canInLoader(me, '<action>')` в `loaders.ts`.
+3. Пункт навигации в `widgets/app-shell`, обёрнутый `<Can>`.
+4. Строки локали, состояния экрана ([01, §11](01-overview.md)), строка в таблицу §1.
+
+### Добавить строку локали
+
+Ключ — в `locales/ru/<ns>.json` **и** `locales/en/<ns>.json`; новое пространство — импорты и `resources` в
+`i18n.ts`. Проверка: `npm run check-locales`. Код ошибки сервера → `errors.json`.
+
+### Перегенерировать клиент
+
+`npm run dev` (или только api) → `npm run codegen-api` из корня (спецификация берётся у **запущенного** api, затем
+генератор; прямой запуск использует устаревший `openapi.json`). Результат — `src/shared/api/generated/*`: коммитить
+как есть. CI-гейт: поднять api из коммита, `npm run codegen-api`, `git diff --exit-code apps/web/src/shared/api/generated`.
+`apps/web/openapi.json` в git не входит.
+
+## 5. `openapi-config.cts`
+
+`.cts` намеренно: генератор делает `require()`, а пакет — ESM; в конце файла обязателен `module.exports = config`.
+Неохваченный `filterEndpoints` эндпоинт молча пропадает — проверяет `generated/coverage.test.ts`.
+
+```ts
+const config: ConfigFile = {
+  schemaFile: './openapi.json',
+  apiFile: './src/shared/api/baseApi.ts',
+  apiImport: 'baseApi',
+  hooks: true,
+  tag: false, // теги вручную в entities/*/api
+  outputFiles: {
+    './src/shared/api/generated/auth.ts':        { filterEndpoints: [/^auth/], exportName: 'authApi' },
+    './src/shared/api/generated/users.ts':       { filterEndpoints: [/^(users|teamMember)/], exportName: 'usersApi' },
+    './src/shared/api/generated/invites.ts':     { filterEndpoints: [/^invites/], exportName: 'invitesApi' },
+    './src/shared/api/generated/azure.ts':       { filterEndpoints: [/^azure/], exportName: 'azureApi' },
+    './src/shared/api/generated/access.ts':      { filterEndpoints: [/^access/], exportName: 'accessApi' },
+    './src/shared/api/generated/departments.ts': { filterEndpoints: [/^departments/], exportName: 'departmentsApi' },
+    './src/shared/api/generated/directories.ts': { filterEndpoints: [/^(projects|jobTitles|weightScale)/], exportName: 'directoriesApi' },
+    './src/shared/api/generated/metrics.ts':     { filterEndpoints: [/^(metrics|criteria)/], exportName: 'metricsApi' },
+    './src/shared/api/generated/periods.ts':     { filterEndpoints: [/^periods/], exportName: 'periodsApi' },
+    './src/shared/api/generated/reviews.ts':     { filterEndpoints: [/^reviews/], exportName: 'reviewsApi' },
+    './src/shared/api/generated/results.ts':     {
+      // выгрузка CSV — бинарный ответ, пишется вручную в entities/result/api
+      filterEndpoints: [/^results(?!Export)/],
+      exportName: 'resultsApi',
+    },
+  },
+};
+module.exports = config;
+```
+
+`health*` в клиент не попадает. Операции справочников (`projects*`, `jobTitles*`, `weightScale*`) лежат в одном файле
+`directories.ts`; разрастутся — разнести тем же приёмом. Список команды отдаёт `reviewsList` (ресурса `team*` нет). Перечень операций и права — в
+каталоге контрактов бэкенда; здесь он не дублируется.
+
+## 6. Тесты компонентов
+
+- Инструмент: `rstest` + Testing Library + `happy-dom`; `tests/rstest.setup.ts` подменяет `localStorage` на `MemoryStorage` (код читает токен на уровне модуля) и подключает `jest-dom`.
+- `tests/harness.tsx`: **настоящий** store, **настоящий** сгенерированный клиент, `fetch` заменён таблицей обработчиков (`Stub`); тест проходит весь путь «хук → тег → запрос → конверт ошибки» без сервера. Один рендер-хелпер оборачивает в `Provider`, `I18nextProvider`, `TooltipProvider`.
+- Что покрывать: каждый FE-INV, права (`can`, `<Can>`, guard), ветки конверта ошибок (401, 409, 422), состояния экрана §11, отсутствие баллов до публикации.
+- Чистые функции — рядом, `*.test.ts`. Каждый исправленный дефект получает тест, падавший до исправления.
+- Команды: `npm run test -w @kpi/web`, `npm run test:watch -w @kpi/web`, всё — `npm run check` из корня.
