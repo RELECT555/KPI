@@ -19,20 +19,21 @@ interface Props {
 export function SelfAssessmentFooter({ preview, managerLocked, reason, actions }: Props) {
   const { t, i18n } = useTranslation('selfAssessment');
   return (
-    <div className="sticky bottom-4 z-10 flex flex-col gap-3 rounded-2xl border bg-background p-4 shadow-float sm:flex-row sm:items-center sm:justify-between">
+    <div className="sticky bottom-2 z-10 flex flex-col gap-2 rounded-2xl border bg-background p-3 sm:bottom-4 sm:gap-3 sm:p-4 shadow-float sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 flex-col gap-1">
         <p className="text-sm">
           <span className="text-muted-foreground">{t('preview.title')}: </span>
           <span className="font-semibold tabular-nums">{preview === undefined ? t('preview.empty') : formatPercent(preview, i18n.language)}</span>
           <span className="text-muted-foreground"> · {t('preview.draft_mark')}</span>
         </p>
-        <p className="text-xs text-muted-foreground">{t('preview.hint')}</p>
         {managerLocked ? (
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <LockIcon aria-hidden className="size-3.5" />
+          <p className="hidden items-start gap-1.5 text-xs text-muted-foreground sm:flex">
+            <LockIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
             {t('premium_locked')}
           </p>
-        ) : null}
+        ) : (
+          <p className="hidden text-xs text-muted-foreground sm:block">{t('preview.not_counted')}</p>
+        )}
       </div>
       <div className="flex flex-col gap-2 sm:items-end">
         {reason ? (

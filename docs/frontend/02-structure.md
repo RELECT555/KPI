@@ -54,7 +54,7 @@
 | `q`, `jobTitle` | `/team` | поиск по имени; фильтр по должности |
 | `metric` | `/metrics` | `<id>` или `new`: открыта панель редактора метрики |
 | `create` | `/` или `/team` | `period`: одноразовое намерение — открыть диалог создания квартала; параметр сразу снимается |
-| `period` | `/team`, `/result` | id прошлого периода (просмотр истории, только чтение); без него — текущий |
+| `period` | `/team`, `/team/:employeeId`, `/result` | id прошлого периода (просмотр истории, только чтение); без него — текущий |
 
 ## 2. Дерево `apps/web/src`
 
@@ -88,8 +88,8 @@ src/
 | `department` | подразделение, руководитель, состав |
 | `metric` | метрика и её **критерии** (`Metric`, `Criterion`, тип критерия: заданный руководителем / ручное заполнение), назначение по должностям, `MetricCard`, `CriteriaList` |
 | `period` | квартал, статус `active`/`published`, срок, `Readiness` (причины, мешающие публикации), текущий период |
-| `review` | оценка «сотрудник × квартал»: самооценка, баллы, комментарии, статус (`draft`/`submitted`/`reviewed`), причина возврата, `StatusBadge` |
-| `result` | опубликованный итог: процент, разбивка по метрикам, выгрузка |
+| `review` | оценка «сотрудник × квартал» **глазами сотрудника** (`reviewsMine`, `reviewsSelfSave`, `reviewsSelfSubmit`): метрики с критериями, самооценка, статус (`draft`/`submitted`/`reviewed`), причина возврата, `ReviewStatusBadge`, хуки записи с разбором отказа (`classifyFailure`: конфликт / устарело / прочее). В DTO **нет** баллов руководителя (INV-3); баллы руководителя — `manager-review` |
+| `result` | опубликованный итог сотрудника (`resultsMe`): до публикации `{ published: false, reviewStatus }`, после — процент, разбивка по метрикам и позициям, комментарии; `formatPercent`, `groupByMetric`, `PercentFigure`; выгрузка — у руководителя |
 | `directory` | подсрезы `project`, `job-title`, `weight-scale` (S/M/L); мутации `jobTitles*`, `projectsAttach/Detach`, `azureProjects*` и их теги — здесь |
 | `invite` | приглашения: `invitesList/Create/Revoke/Check/Accept` (тег `Invite`), `inviteLink`, `readInviteToken` |
 | `azure` | люди Azure DevOps: `azurePeopleList/Sync` |
@@ -104,8 +104,8 @@ src/
 | `delete-metric` | удалить с подтверждением | `metric.manage` | `metricsDelete` |
 | `create-period` | создать следующий квартал (год+квартал) | `period.create` | `periodsCreate` |
 | `publish-period` | проверка готовности, подтверждение, публикация | `period.publish` | `periodsPublish` |
-| `save-self-assessment` | черновик самооценки | `review.self.write` | `reviewsSelfSave` |
-| `submit-self-assessment` | отправить самооценку | `review.self.write` | `reviewsSelfSubmit` |
+| `save-self-assessment` | черновик самооценки (кнопка; хук записи — в `entities/review`) | `review.self.write` | `reviewsSelfSave` |
+| `submit-self-assessment` | отправить самооценку после подтверждения; несохранённый ввод сначала сохраняется, отправка идёт с новой `version` | `review.self.write` | `reviewsSelfSave`, `reviewsSelfSubmit` |
 | `score-employee` | баллы руководителя, комментарий, черновик | `review.score` | `reviewsScoresSave` |
 | `finish-review` | завершить оценку | `review.score` | `reviewsFinish` |
 | `return-review` | вернуть на доработку с причиной | `review.return` | `reviewsReturn` |
@@ -125,8 +125,9 @@ src/
 | `app-shell` | боковая навигация по правам, верхняя панель (хлебные крошки, меню профиля), контейнер страницы |
 | `metric-list` | аккордеон метрик, полоса распределения весов, строка критерия |
 | `team-table` | таблица/карточки команды, фильтры статуса, панель «причина, почему нельзя опубликовать» |
-| `review-form` | форма самооценки и оценки руководителя по метрикам обоих типов критериев; строка «Оценено X из N»; **предпросмотр** процента через `@kpi/scoring` |
-| `result-breakdown` | «из чего сложилась премия»: метрика · балл · вес · вклад |
+| `manager-review-form` | оценка сотрудника руководителем: самооценка рядом с баллами 0–100, комментарий, **предпросмотр** процента через `@kpi/scoring`, сохранить/завершить/вернуть, баннер конфликта версий. Отдельно от `review-form` (самооценка сотрудника): у руководителя свой DTO с баллами, у сотрудника их нет (INV-3). `@kpi/scoring` импортируется и отсюда |
+| `review-form` | форма **самооценки сотрудника** по метрикам обоих типов критериев: балл 0–100 по заданному критерию, позиции ручного (название или проект из справочника, размер S/M/L, балл), комментарий; черновик живёт в `useDraft`, а не в кэше; **предпросмотр «Итог по вашей самооценке»** через `@kpi/scoring`, помечен «предварительно»; вместо баллов руководителя — «после публикации»; блокировка по статусу и `periodStatus` из ответа; баннеры возврата и конфликта версий |
+| `result-breakdown` | «из чего сложилась премия»: процент, метрика · балл · вес · вклад, позиции с баллами руководителя, комментарии. Рисует только то, что есть в ответе |
 | `directories-admin` | справочники: проекты (чтение), должности, шкала весов; монтирует `job-titles-editor` и `projects-picker` |
 | `team-members` | таблица команды: имя, должность, статус «ожидает/активен», действия с приглашением |
 | `azure-people-picker` | диалог выбора человека из Azure DevOps (`Command`-поиск), кнопка обновления; не настроено — пустое состояние |
@@ -185,7 +186,7 @@ src/
 | `src/App.css:4,12` | «Light only until M4» | заменить на актуальное решение по тёмной теме (по умолчанию — светлая, без `.dark`) |
 | `src/shared/ui/grainient.tsx` | WebGL-фон экрана входа Astra | **заменён** `shared/ui/line-spiral.tsx` (спирали-линии, [D-K14](../decisions.md)); `Grainient` удалён вместе с экспортом |
 | `src/shared/lib/color.ts` | `tokenRgb` — цвета токенов для canvas/WebGL | **оставить**: его читает `LineSpiral` |
-| `src/shared/ui/logo.tsx` | знак Astra (шеврон + орбита); геометрия продублирована в `public/favicon.svg` | **заменить** знаком KPI; экспорт `Logo`, `LogoMark` сохранить; обновить favicon одновременно |
+| `src/shared/ui/logo.tsx` | знак Astra (шеврон + орбита); геометрия продублирована в `public/favicon.svg` | **заменён** знаком Pulse «Диалог» (две линии пульса: самооценка — чернила, оценка руководителя — акцент); экспорт `Logo`, `LogoMark` сохранён; `favicon.svg` и `favicon.ico` обновлены вместе |
 | `src/shared/ui/floating-panel.tsx` | основа панелей «над холстом» (тулбар, верхняя панель) | **удалить**, если не нужна оболочке KPI; убрать экспорт `FloatingPanel*` |
 | `src/shared/ui/avatar.tsx:5` | комментарий про `bg-presence-N` | править; цвет аватара — нейтральный или из токенов KPI |
 | `src/shared/ui/command.tsx` | палитра ⌘K (в KPI нет) | удалить, если не будет команд; убрать экспорт `Command*` |

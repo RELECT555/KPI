@@ -91,7 +91,7 @@ shared/    api, ui, lib, i18n, config, types — без предметных з�
 | `weightScaleSet` | `WeightScale`, `Metrics`, `Readiness` | веса новых метрик, проверка весов |
 | `usersJobTitleSet` | `Team`, `Review{period:employee}`, `Readiness` | у сотрудника меняются назначенные метрики, баллы сброшены |
 | `reviewsSelfSave`, `reviewsSelfSubmit` | `Review{period:me}`, `Team{period}` | у руководителя меняются статусы и счётчики |
-| `reviewsScoresSave` (черновик) | `Review{period:employee}` | статус не меняется, `Team` не трогаем |
+| `reviewsScoresSave` (черновик) | `Review{period:employee}`, `Team{period}` | статус не меняется, но список команды показывает прогресс «оценено X из N» и процент по баллам руководителя |
 | `reviewsFinish`, `reviewsReturn` | `Review{period:employee}`, `Team{period}`, `Readiness{period}` | статус и готовность публикации |
 | `periodsCreate` | `Periods`, `Period`, `Team`, `Review`, `Readiness` | новый период пересоздаёт состав и оценки |
 | `periodsPublish` | `Period`, `Periods`, `Results`, `Team`, `Review`, `Readiness`, `Metrics`, `WeightScale` | период становится «только чтение», появляются итоги |
@@ -166,7 +166,7 @@ shared/    api, ui, lib, i18n, config, types — без предметных з�
 ## 10. i18n
 
 Пространства имён (`src/shared/i18n/locales/{ru,en}/<ns>.json`): `common`, `errors`, `auth`, `metrics`,
-`periods`, `team`, `reviews`, `results`, `directories`, `profile`. Базовая локаль `ru`
+`periods`, `team`, `reviews` (общие подписи статусов), `selfAssessment`, `result`, `directories`, `profile`. Базовая локаль `ru`
 (`fallbackLng: 'ru'`, `supportedLngs: ['ru','en']`), `document.documentElement.lang` следует за языком.
 Ресурсы собираются при сборке из `locales/*/*.json` (`import.meta.webpackContext`), без сети и без регистрации в коде. `npm run check-locales` требует одинаковый набор ключей
 во всех локалях и пространствах — запускается в `npm run check`. `shared/ui/dialog` использует

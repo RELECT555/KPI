@@ -70,7 +70,7 @@ export function PositionRow({ criterion, item, readOnly, projects, takenProjectI
         <SizeToggle value={item.size} weights={criterion.weights} name={name} onChange={(size) => onChange({ size })} />
       </div>
       <ScoreField name={name} value={item.score} onChange={(score) => onChange({ score })} />
-      <Button variant="ghost" size="icon" aria-label={t('position.remove', { name })} onClick={onRemove}>
+      <Button variant="ghost" size="icon" className="justify-self-end sm:justify-self-auto" aria-label={t('position.remove', { name })} onClick={onRemove}>
         <Trash2Icon />
       </Button>
     </li>

@@ -45,7 +45,7 @@ export function ScoreField({ name, value, onChange, readOnly, label }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1 sm:w-28">
       <Label htmlFor={id} className="text-xs text-muted-foreground">
         {caption}
       </Label>
@@ -57,7 +57,7 @@ export function ScoreField({ name, value, onChange, readOnly, label }: Props) {
         min={0}
         max={100}
         step="any"
-        className="w-full text-right tabular-nums sm:w-28"
+        className="w-full text-right tabular-nums"
         value={value}
         aria-label={t('fields.score_aria', { name })}
         aria-invalid={invalid || undefined}
@@ -66,7 +66,7 @@ export function ScoreField({ name, value, onChange, readOnly, label }: Props) {
         onKeyDown={focusNextScore}
       />
       {invalid ? (
-        <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
+        <p id={`${id}-error`} role="alert" className="text-right text-xs text-destructive">
           {t('errors.score_range')}
         </p>
       ) : null}

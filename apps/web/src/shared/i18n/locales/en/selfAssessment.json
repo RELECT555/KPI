@@ -31,15 +31,15 @@
     "unnamed": "Untitled"
   },
   "errors": {
-    "score_range": "Enter a number from 0 to 100."
+    "score_range": "From 0 to 100."
   },
   "manager_locked": "Manager's score — after publication",
-  "premium_locked": "The manager's scores and your bonus percentage appear after the results are published.",
+  "premium_locked": "Self-assessment does not count towards the bonus. The manager's scores and the bonus percentage appear after the results are published.",
   "preview": {
     "title": "Result of your self-assessment",
     "empty": "nothing to calculate yet",
     "draft_mark": "preliminary",
-    "hint": "Your self-assessment does not count towards the bonus: the bonus percentage is the manager's weighted score."
+    "not_counted": "Self-assessment does not count towards the bonus."
   },
   "reason": {
     "conflict": "First decide which version to keep.",
