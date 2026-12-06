@@ -1,0 +1,14 @@
+{
+  "title": "Profile",
+  "name": "Name",
+  "email": "Email",
+  "department": "Department",
+  "job_title": "Job title",
+  "role": "Role",
+  "roles": { "employee": "Employee", "manager": "Manager" },
+  "admin": "Administrator",
+  "none": "Not set",
+  "no_department": "No department",
+  "language": "Interface language",
+  "languages": { "ru": "Русский", "en": "English" }
+}

@@ -1,0 +1,15 @@
+{
+  "main": "Main navigation",
+  "skip": "Skip to content",
+  "open_menu": "Open menu",
+  "user_menu": "User menu",
+  "overview": "Overview",
+  "metrics": "Metrics",
+  "team": "Team",
+  "self_assessment": "Self-assessment",
+  "result": "My result",
+  "directories": "Directories",
+  "profile": "Profile",
+  "language": "Переключить на русский",
+  "sign_out": "Sign out"
+}

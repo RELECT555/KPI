@@ -3,7 +3,71 @@
   "internal": "Something went wrong. Please try again.",
   "network": "Can't reach the server. Check your connection and retry.",
   "request_id": "Request code: {{requestId}}",
+  "auth": {
+    "required": "Your session has ended. Sign in again.",
+    "invalid_credentials": "Wrong email or password. Check them and try again.",
+    "account_disabled": "Your account is disabled. Contact your manager or an administrator.",
+    "rate_limited": "Too many sign-in attempts. Wait a minute and try again."
+  },
   "validation": {
     "invalid": "Check the values you entered."
+  },
+  "not_found": "Not found. There is no such record, or you do not have access to it.",
+  "service": {
+    "unavailable": "The server is temporarily unavailable. Try again in a minute."
+  },
+  "access": {
+    "forbidden": "You do not have access to this action."
+  },
+  "period": {
+    "not_found": "There is no such quarter, or you do not have access to it.",
+    "locked": "The quarter is published: it cannot be changed.",
+    "active_exists": "There is an active quarter already. Publish it to create the next one.",
+    "exists": "This quarter already exists.",
+    "invalid": "Enter a year and a quarter from the allowed range.",
+    "not_ready": "Cannot publish yet: check the readiness panel.",
+    "already_published": "The quarter is already published.",
+    "version_conflict": "Somebody else changed the quarter. The data was refreshed, repeat the action."
+  },
+  "review": {
+    "not_found": "There is no such review, or you do not have access to it.",
+    "version_conflict": "Somebody else changed this review.",
+    "scores_incomplete": "Fill in all scores to finish the review.",
+    "invalid_state": "This cannot be done in the review’s current status. Reload the page.",
+    "return_reason_required": "Write the reason for sending it back.",
+    "self_not_submitted": "The employee has not submitted the self-assessment yet.",
+    "criterion_not_assigned": "This criterion is not assigned to the employee.",
+    "self_locked": "The self-assessment cannot be edited now: it was submitted and not returned.",
+    "self_incomplete": "Fill in all metrics to submit the self-assessment.",
+    "item_invalid": "Check the items: each needs a name or project and a size, and a project cannot be chosen twice."
+  },
+  "user": {
+    "version_conflict": "Somebody else changed this employee.",
+    "not_employee": "Only an employee’s job title can be changed.",
+    "reset_confirmation_required": "Changing the job title resets scores. Confirm the reset."
+  },
+  "job_title": {
+    "not_found": "There is no such job title.",
+    "name_taken": "A job title with this name already exists.",
+    "version_conflict": "Somebody else changed this job title. The data was refreshed, repeat the action.",
+    "in_use": "The job title is assigned to an employee or a metric. Change the assignment first."
+  },
+  "weight_scale": {
+    "invalid": "Scale values must be from 1 to 100 and strictly increase: S below M, M below L.",
+    "version_conflict": "Somebody else changed the scale. The data was refreshed, repeat the action."
+  },
+  "metric": {
+    "not_found": "There is no such metric, or you do not have access to it.",
+    "version_conflict": "Somebody else changed this metric. The data was refreshed.",
+    "reset_confirmation_required": "This change resets employees' answers. Confirm the reset.",
+    "job_title_unknown": "Pick a job title from the department directory."
+  },
+  "criterion": {
+    "not_found": "There is no such criterion, or you do not have access to it.",
+    "version_conflict": "Somebody else changed this criterion. The data was refreshed.",
+    "project_not_found": "Pick a project from the department directory."
+  },
+  "results": {
+    "not_found": "There is no result for this quarter: you did not take part in it."
   }
 }

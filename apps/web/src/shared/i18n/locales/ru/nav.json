@@ -1,0 +1,15 @@
+{
+  "main": "Основная навигация",
+  "skip": "Перейти к содержимому",
+  "open_menu": "Открыть меню",
+  "user_menu": "Меню пользователя",
+  "overview": "Обзор",
+  "metrics": "Метрики",
+  "team": "Команда",
+  "self_assessment": "Самооценка",
+  "result": "Мой результат",
+  "directories": "Справочники",
+  "profile": "Профиль",
+  "language": "Switch to English",
+  "sign_out": "Выйти"
+}

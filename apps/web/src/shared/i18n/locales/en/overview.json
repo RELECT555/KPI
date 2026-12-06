@@ -1,0 +1,18 @@
+{
+  "title": "Quarter overview",
+  "greeting": "Hello, {{name}}",
+  "period": "Current quarter",
+  "deadline": "Due {{date}}",
+  "status": {
+    "active": "Review in progress",
+    "published": "Results published"
+  },
+  "status_hint": {
+    "active": "Metrics are set and reviews are being filled in. Results appear after publication.",
+    "published": "The quarter is closed: the data is read-only."
+  },
+  "empty": {
+    "title": "No quarters yet",
+    "description": "The manager creates a quarter; its status will appear here."
+  }
+}

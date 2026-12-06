@@ -1,0 +1,26 @@
+import type { ComponentType } from 'react';
+
+/**
+ * Which real page stands behind each guarded route. Until a page is wired in,
+ * its route shows "coming soon". A page is wired by uncommenting ONE line: the
+ * slice `src/pages/<slice>/index.ts` must export the component named below.
+ * Lazy: each page is its own chunk, loaded on first visit.
+ */
+export type PageKey =
+  | 'metrics'
+  | 'team'
+  | 'employeeReview'
+  | 'selfAssessment'
+  | 'myResult'
+  | 'directories';
+
+export type PageLoader = () => Promise<{ Component: ComponentType }>;
+
+export const pageRegistry: Partial<Record<PageKey, PageLoader>> = {
+  // metrics: () => import('@/pages/metrics').then((m) => ({ Component: m.MetricsPage })),
+  // team: () => import('@/pages/team').then((m) => ({ Component: m.TeamPage })),
+  // employeeReview: () => import('@/pages/employee-review').then((m) => ({ Component: m.EmployeeReviewPage })),
+  // selfAssessment: () => import('@/pages/self-assessment').then((m) => ({ Component: m.SelfAssessmentPage })),
+  // myResult: () => import('@/pages/my-result').then((m) => ({ Component: m.MyResultPage })),
+  // directories: () => import('@/pages/directories').then((m) => ({ Component: m.DirectoriesPage })),
+};

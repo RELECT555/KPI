@@ -5,15 +5,33 @@
   },
   "actions": {
     "close": "Close",
-    "reload": "Reload the page"
+    "reload": "Reload the page",
+    "retry": "Try again"
   },
   "route_error": {
     "title": "Something went wrong",
     "app_description": "The app could not load. Reload the page.",
-    "reload": "Reload the page"
+    "reload": "Reload the page",
+    "description": "This screen failed to load. The rest of the app still works: reload the page or open another section."
   },
-  "home": {
-    "status_title": "Scaffold is ready",
-    "status_description": "Screens will appear following the work plan."
+  "coming_soon": {
+    "title": "Coming soon",
+    "description": "This screen is still in progress. Check back later."
+  },
+  "not_found": {
+    "title": "Page not found",
+    "description": "There is no such page, or you do not have access to it.",
+    "action": "Back to overview"
+  },
+  "conflict": {
+    "title": "Someone else changed this",
+    "description": "The data is refreshed. Your edits stay in the form: apply them on top of the new version or accept the other change.",
+    "keep_mine": "Apply mine",
+    "take_theirs": "Accept theirs"
+  },
+  "state": {
+    "loading": "Loading",
+    "load_failed": "Could not load the data",
+    "load_failed_hint": "The server did not answer. Try again."
   }
 }
