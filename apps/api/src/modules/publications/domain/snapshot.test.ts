@@ -85,6 +85,13 @@ describe('buildSnapshot', () => {
     assert.deepEqual(snapshot.quarter.metrics.map((m) => m.title), ['Quality', 'Growth']);
   });
 
+  it('the quarter row keeps only what a snapshot is made of, whatever extra the DTOs of other modules carry', () => {
+    const metric = { id: 'm1', title: 'Quality', jobTitleIds: [], version: 7, departmentId: 'd1', criteria: [{ id: 'c1', kind: 'fixed' as const, title: 'On time', weight: 15, weights: null, source: null, version: 3, position: 0 }] };
+    const snapshot = buildSnapshot(input([item({})], { metrics: [metric] }));
+    assert.deepEqual(Object.keys(snapshot.quarter.metrics[0] ?? {}).sort(), ['criteria', 'id', 'jobTitleIds', 'title']);
+    assert.deepEqual(Object.keys(snapshot.quarter.metrics[0]?.criteria[0] ?? {}).sort(), ['id', 'kind', 'source', 'title', 'weight', 'weights']);
+  });
+
   it('a counted item without a manager score, or nothing to score, is an invariant violation, not a result', () => {
     assert.throws(() => buildSnapshot(input([item({ managerScore: null })])), SnapshotInvariantError);
     assert.throws(() => buildSnapshot(input([])), SnapshotInvariantError);

@@ -537,6 +537,7 @@ test("INV-8: a job-title change resets the manager's scores of the employee in t
         endsOn: '2026-03-31',
         deadlineOn: '2026-04-14',
         status: 'active' as const,
+        publishedAt: null,
         version: 1,
       }),
     },

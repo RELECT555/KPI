@@ -92,6 +92,11 @@ function samples(w: World): Record<string, Sample> {
     reviewsScoresSave: { url: `/reviews/${randomUUID()}/scores`, payload: { version: stale, scores: [] } },
     reviewsFinish: { url: `/reviews/${randomUUID()}/finish`, payload: { version: stale } },
     reviewsReturn: { url: `/reviews/${randomUUID()}/return`, payload: { version: stale, reason: 'Matrix' } },
+    periodsReadiness: { url: `/periods/${randomUUID()}/readiness` },
+    periodsPublish: { url: `/periods/${randomUUID()}/publish`, payload: { version: stale } },
+    resultsMe: { url: `/periods/${randomUUID()}/results/me` },
+    resultsTeam: { url: `/periods/${randomUUID()}/results` },
+    resultsExport: { url: `/periods/${randomUUID()}/results.csv` },
   };
 }
 

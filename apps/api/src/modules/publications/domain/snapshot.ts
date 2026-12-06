@@ -183,7 +183,13 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
         jobTitleId: r.jobTitleId,
         jobTitle: r.jobTitleName,
       })),
-      metrics: input.metrics.map((m) => ({ ...m, jobTitleIds: [...m.jobTitleIds], criteria: m.criteria.map((c) => ({ ...c })) })),
+      // Field by field: the input is a DTO of another module and carries more (versions, ids of the department) than a snapshot keeps.
+      metrics: input.metrics.map((m) => ({
+        id: m.id,
+        title: m.title,
+        jobTitleIds: [...m.jobTitleIds],
+        criteria: m.criteria.map((c) => ({ id: c.id, kind: c.kind, title: c.title, weight: c.weight, weights: c.weights, source: c.source })),
+      })),
     },
     employees: reviews.map((r) => ({ employeeId: r.employeeId, payload: employeePayload(r, nameOf(r.employeeId), metricTitles) })),
   };
