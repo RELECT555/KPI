@@ -29,6 +29,7 @@
 | `dialogMotion` | fade + рост с 95 % | Dialog |
 | `popupMotion` | fade + рост с 95 % + сдвиг на 4 px от триггера | DropdownMenu, Popover, Tooltip |
 | `drawerMotion` | 220 мс внутрь, 140 мс наружу | Sheet |
+| `drawerRightMotion` | то же с правого края | Sheet `side="right"` (редактор рядом со списком) |
 | `arriveMotion` | подъём на 4 px + fade | StateMessage, CommandEmpty |
 
 Анимации-keyframes (`animate-check-draw`, `animate-check-pop`, `animate-shake`, `animate-shimmer`)

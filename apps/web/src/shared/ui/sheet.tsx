@@ -3,7 +3,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { XIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/cn';
-import { drawerMotion, overlayMotion } from '@/shared/lib/motion';
+import { drawerMotion, drawerRightMotion, overlayMotion } from '@/shared/lib/motion';
 
 // A panel that slides over the page from the left edge, built from the same
 // Radix Dialog as `dialog` (no second kit). Used where a side panel collapses on
@@ -18,10 +18,13 @@ function SheetContent({
   className,
   children,
   title,
+  side = 'left',
   ...props
 }: Omit<React.ComponentProps<typeof DialogPrimitive.Content>, 'title'> & {
   /** Read by screen readers only. */
   title: string;
+  /** The edge the panel slides from: navigation on the left, an editor on the right. */
+  side?: 'left' | 'right';
 }) {
   const { t } = useTranslation('common');
   return (
@@ -29,8 +32,9 @@ function SheetContent({
       <DialogPrimitive.Overlay className={cn('fixed inset-0 z-50 bg-overlay', overlayMotion)} />
       <DialogPrimitive.Content
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex h-dvh w-72 max-w-[85vw] flex-col border-r bg-background shadow-float outline-none',
-          drawerMotion,
+          'fixed inset-y-0 z-50 flex h-dvh w-72 max-w-[85vw] flex-col bg-background shadow-float outline-none',
+          side === 'left' ? 'left-0 border-r' : 'right-0 border-l',
+          side === 'left' ? drawerMotion : drawerRightMotion,
           className,
         )}
         {...props}

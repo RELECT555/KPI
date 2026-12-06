@@ -17,6 +17,9 @@ export const popupMotion = `duration-(--motion-base) ease-panel ${exit} data-[si
 /** A panel that travels a long way (sheet): slower in, quicker out. */
 export const drawerMotion = `duration-(--motion-slow) ease-panel data-[state=closed]:duration-(--motion-base) data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:animate-in data-[state=open]:slide-in-from-left`;
 
+/** The same panel from the right edge (an editor beside the list): in 220 ms, out 140 ms. */
+export const drawerRightMotion = `duration-(--motion-slow) ease-panel data-[state=closed]:duration-(--motion-base) data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:animate-in data-[state=open]:slide-in-from-right`;
+
 /** Content that arrives in place (an empty state, a "nothing found" line): rises 4px and fades in. */
 export const arriveMotion = 'animate-in fade-in-0 slide-in-from-bottom-1 duration-(--motion-slow) ease-panel';
 
