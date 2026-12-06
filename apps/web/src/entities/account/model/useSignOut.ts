@@ -11,7 +11,7 @@ export function useSignOut() {
   const [logout] = useAuthLogoutMutation();
   return useCallback(async () => {
     try {
-      await logout().unwrap();
+      await logout({}).unwrap();
     } catch {
       // The session ends locally whatever the server said.
     }
