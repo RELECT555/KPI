@@ -1,1 +1,1 @@
-export { DirectoriesAdmin } from './ui/DirectoriesAdmin';
+export { DirectoryJobTitlesSection, DirectoryProjectsSection, DirectoryScaleSection } from './ui/DirectorySections';

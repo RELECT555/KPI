@@ -12,9 +12,9 @@ export function JobTitlesEditor() {
     <div className="flex flex-col gap-4">
       {query.isLoading ? (
         <div className="flex flex-col gap-2" aria-busy="true">
-          <Skeleton className="h-9 w-full max-w-md" />
-          <Skeleton className="h-9 w-full max-w-md" />
-          <Skeleton className="h-9 w-full max-w-md" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
         </div>
       ) : !query.data ? (
         <StateMessage
@@ -30,9 +30,9 @@ export function JobTitlesEditor() {
       ) : query.data.length === 0 ? (
         <StateMessage layout="row" title={t('job_titles.empty_title')} description={t('job_titles.empty_description')} />
       ) : (
-        <ul className="flex max-w-md flex-col divide-y border-y" aria-label={t('job_titles.list_label')}>
+        <ul className="flex flex-col divide-y border-y" aria-label={t('job_titles.list_label')}>
           {query.data.map((jobTitle) => (
-            <li key={jobTitle.id} className="flex items-center justify-between gap-2 px-3 py-1.5 text-sm">
+            <li key={jobTitle.id} className="flex items-center gap-1 py-1 pr-1 pl-3 text-sm">
               <RenameJobTitle jobTitleId={jobTitle.id} />
               <DeleteJobTitleButton jobTitleId={jobTitle.id} />
             </li>

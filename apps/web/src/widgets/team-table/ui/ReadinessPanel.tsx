@@ -44,7 +44,7 @@ function Panel({ periodId }: { periodId: string }) {
     readiness.action === 'review' && readiness.employeeId
       ? { to: `/team/${readiness.employeeId}`, label: t('readiness.open_review') }
       : readiness.action === 'metrics'
-        ? { to: '/metrics', label: t('readiness.open_metrics') }
+        ? { to: '/admin/metrics', label: t('readiness.open_metrics') }
         : null;
 
   return (

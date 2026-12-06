@@ -1,8 +1,13 @@
 {
   "retry": "Retry",
   "page": {
-    "title": "Directories",
-    "description": "The department's weight scale, job titles and projects."
+    "title": "Directories"
+  },
+  "tabs": {
+    "label": "Directory sections",
+    "scale": "Weight scale",
+    "job_titles": "Job titles",
+    "projects": "Projects"
   },
   "scale": {
     "title": "S/M/L weight scale",
@@ -53,11 +58,11 @@
     "description": "The department's projects. They can be named in criteria.",
     "list_label": "Department projects",
     "empty_title": "No projects yet",
-    "empty_description": "Projects are connected from Azure DevOps.",
+    "empty_description": "Projects appear once Azure DevOps is connected.",
     "load_failed": "Could not load projects"
-  }
-}
   },
   "size": {
     "group_label": "Criterion size",
     "off_scale": "The weight is {{weight}}% now, which is not on the scale. Pick a size."
+  }
+}

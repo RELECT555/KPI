@@ -51,14 +51,16 @@ export function RenameJobTitle({ jobTitleId }: { jobTitleId: string }) {
   }
 
   if (draft === undefined) {
+    // Two flex children of the row, not a wrapper: the name takes the free width, so this button and the
+    // delete button that follows it sit together at the right edge (a 36 px target each).
     return (
-      <div className="flex min-w-0 items-center gap-1">
-        <span className="truncate">{current.name}</span>
+      <>
+        <span className="min-w-0 flex-1 truncate">{current.name}</span>
         {canManage ? (
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 text-muted-foreground"
+            className="text-muted-foreground"
             aria-label={t('job_titles.rename_label', { name: current.name })}
             onClick={() => {
               setInvalid(false);
@@ -69,7 +71,7 @@ export function RenameJobTitle({ jobTitleId }: { jobTitleId: string }) {
             <PencilIcon />
           </Button>
         ) : null}
-      </div>
+      </>
     );
   }
 

@@ -40,7 +40,7 @@ export function DeleteJobTitleButton({ jobTitleId }: { jobTitleId: string }) {
       <Button
         variant="ghost"
         size="icon"
-        className="size-8 text-muted-foreground hover:text-destructive"
+        className="text-muted-foreground hover:text-destructive"
         aria-label={t('job_titles.delete_label', { name: current.name })}
         onClick={() => setOpen(true)}
       >

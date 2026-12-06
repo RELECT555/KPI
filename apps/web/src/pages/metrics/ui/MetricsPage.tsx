@@ -10,7 +10,7 @@ import { MetricsBoard } from '@/widgets/metrics-board';
 const PARAM = 'metric';
 
 /**
- * `/metrics` — the department's metrics and criteria. The editor is an overlay driven by
+ * `/admin/metrics` — the department's metrics and criteria. The editor is an overlay driven by
  * `?metric=<id>|new` (FE-INV-3): the URL says which metric is open, nothing else is kept.
  */
 export function MetricsPage() {
@@ -33,7 +33,7 @@ export function MetricsPage() {
     });
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold">{t('page.title')}</h1>

@@ -24,7 +24,9 @@
   },
   "row": {
     "scored": "Scored {{done}} of {{total}}",
-    "progress_label": "Scored by the manager: {{name}}"
+    "progress_label": "Scored by the manager: {{name}}",
+    "preliminary": "prelim.",
+    "preliminary_hint": "Preliminary: the review is not finished, the figure will change"
   },
   "status": {
     "draft": "Awaiting self-assessment",

@@ -27,7 +27,8 @@ interface Props {
 /**
  * The team of a quarter: one row per employee with status, progress and the preliminary percent.
  * Filters live in search params (`status`, `q`, `jobTitle`); the `period` param is kept so a row opens the same quarter.
- * Below 768 px the grid collapses into cards: the same markup, no second list.
+ * Below 48rem of ITS OWN width (a container query, not the window: the sidebar takes a share of the window)
+ * the grid collapses into cards: the same markup, no second list.
  */
 export function TeamTable({ periodId, published = false }: Props) {
   const { t, i18n } = useTranslation('team');
@@ -127,10 +128,10 @@ export function TeamTable({ periodId, published = false }: Props) {
           }
         />
       ) : (
-        <div>
+        <div className="@container">
           <div
             aria-hidden
-            className="hidden gap-4 px-4 pb-2 text-xs font-medium text-muted-foreground md:grid md:grid-cols-[minmax(11rem,2fr)_minmax(0,1.2fr)_9rem_8rem_5rem]"
+            className="hidden gap-4 px-4 pb-2 text-xs font-medium text-muted-foreground @3xl:grid @3xl:grid-cols-[minmax(11rem,2fr)_minmax(0,1.2fr)_9rem_8rem_5rem]"
           >
             <span>{t('columns.employee')}</span>
             <span>{t('columns.job_title')}</span>
@@ -146,6 +147,8 @@ export function TeamTable({ periodId, published = false }: Props) {
                   percent={member.employeeId in snapshotPercent ? (snapshotPercent[member.employeeId] ?? null) : member.percent}
                   to={`/team/${member.employeeId}${suffix}`}
                   language={i18n.language}
+                  // Not final until the manager has finished the review and the quarter is published.
+                  preliminary={!published && member.status !== 'reviewed'}
                 />
               </li>
             ))}
@@ -156,13 +159,22 @@ export function TeamTable({ periodId, published = false }: Props) {
   );
 }
 
-function MemberRow({ member, percent, to, language }: { member: TeamMember; percent: number | null; to: string; language: string }) {
+interface MemberRowProps {
+  member: TeamMember;
+  percent: number | null;
+  to: string;
+  language: string;
+  /** The percent is computed from the scores entered so far, not a result. */
+  preliminary: boolean;
+}
+
+function MemberRow({ member, percent, to, language, preliminary }: MemberRowProps) {
   const { t } = useTranslation('team');
   const share = member.total === 0 ? 0 : Math.round((member.scored / member.total) * 100);
   return (
     <Link
       to={to}
-      className="grid gap-x-4 gap-y-2 p-4 outline-none transition-colors duration-(--motion-fast) first:rounded-t-xl last:rounded-b-xl hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:grid-cols-[minmax(11rem,2fr)_minmax(0,1.2fr)_9rem_8rem_5rem] md:items-center"
+      className="grid gap-x-4 gap-y-2 p-4 outline-none transition-colors duration-(--motion-fast) first:rounded-t-xl last:rounded-b-xl hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @3xl:grid-cols-[minmax(11rem,2fr)_minmax(0,1.2fr)_9rem_8rem_5rem] @3xl:items-center"
     >
       <span className="flex min-w-0 items-center gap-3">
         <Avatar>
@@ -189,9 +201,14 @@ function MemberRow({ member, percent, to, language }: { member: TeamMember; perc
           <span className="block h-full origin-left bg-primary" style={{ transform: `scaleX(${share / 100})` }} />
         </span>
       </span>
-      <span className="text-sm font-medium tabular-nums md:text-right">
-        <span className="text-xs font-normal text-muted-foreground md:hidden">{t('columns.bonus')}: </span>
+      <span className="text-sm font-medium tabular-nums @3xl:text-right">
+        <span className="text-xs font-normal text-muted-foreground @3xl:hidden">{t('columns.bonus')}: </span>
         {percent === null ? '—' : formatPercent(percent, language)}
+        {percent !== null && preliminary ? (
+          <span className="ml-1 text-[0.6875rem] font-normal text-muted-foreground @3xl:ml-0 @3xl:block" title={t('row.preliminary_hint')}>
+            {t('row.preliminary')}
+          </span>
+        ) : null}
       </span>
     </Link>
   );

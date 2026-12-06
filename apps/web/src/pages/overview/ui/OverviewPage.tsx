@@ -21,7 +21,7 @@ export function OverviewPage() {
   const { data: me, isLoading, isError, refetch } = useMe();
 
   return (
-    <div className="flex flex-col gap-6 pt-4">
+    <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-[28px] leading-[34px] font-semibold">{t('title')}</h1>
         {me ? <p className="text-sm text-muted-foreground">{t('greeting', { name: me.displayName })}</p> : null}

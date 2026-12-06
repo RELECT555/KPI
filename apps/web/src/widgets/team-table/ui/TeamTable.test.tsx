@@ -61,6 +61,17 @@ test('lists the team with status, progress and percent', async () => {
   expect(screen.getByRole('link', { name: /Алексей Громов/ })).toHaveAttribute('href', '/team/e1');
 });
 
+test('a percent of an unfinished review is marked preliminary, a reviewed one is not', async () => {
+  stubApi({ 'GET /periods/p1/reviews': { body: TEAM } });
+  mount('/team');
+  await screen.findByText('Алексей Громов');
+
+  // Only Алексей (submitted, 2 of 4) is preliminary; Мария is reviewed; Дмитрий has no percent to mark.
+  expect(screen.getAllByText('предв.')).toHaveLength(1);
+  expect(screen.getByText('76,7%').parentElement?.textContent).toContain('предв.');
+  expect(screen.getByText('84,2%').parentElement?.textContent).not.toContain('предв.');
+});
+
 test('the status filter narrows the list and lives in the URL', async () => {
   stubApi({ 'GET /periods/p1/reviews': { body: TEAM } });
   mount('/team');

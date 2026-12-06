@@ -2,7 +2,17 @@ import { afterEach, beforeEach, expect, test } from '@rstest/core';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderApp, resetApp, stubApi, useRussian } from '../../../../tests/harness';
 import { JOB_TITLES, MANAGER, envelope } from '../../../../tests/metrics-fixtures';
-import { DirectoriesAdmin } from './DirectoriesAdmin';
+import { DirectoryJobTitlesSection, DirectoryProjectsSection, DirectoryScaleSection } from './DirectorySections';
+
+function AllSections() {
+  return (
+    <>
+      <DirectoryScaleSection />
+      <DirectoryJobTitlesSection />
+      <DirectoryProjectsSection />
+    </>
+  );
+}
 
 beforeEach(async () => {
   await useRussian();
@@ -22,7 +32,7 @@ const base = {
 
 test('shows the scale, the job titles and the projects, each under its own heading', async () => {
   stubApi(base);
-  renderApp(<DirectoriesAdmin />);
+  renderApp(<AllSections />);
 
   expect(await screen.findByRole('heading', { name: 'Шкала весов S/M/L' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Должности' })).toBeInTheDocument();
@@ -34,7 +44,7 @@ test('shows the scale, the job titles and the projects, each under its own headi
 
 test('adds a job title', async () => {
   const calls = stubApi({ ...base, 'POST /job-titles': { status: 201, body: { id: 'j3', name: 'Тестировщик', version: 1 } } });
-  renderApp(<DirectoriesAdmin />);
+  renderApp(<AllSections />);
 
   fireEvent.change(await screen.findByLabelText('Новая должность'), { target: { value: ' Тестировщик ' } });
   fireEvent.click(screen.getByRole('button', { name: 'Добавить' }));
@@ -45,7 +55,7 @@ test('adds a job title', async () => {
 
 test('an empty name is refused', async () => {
   const calls = stubApi(base);
-  renderApp(<DirectoriesAdmin />);
+  renderApp(<AllSections />);
 
   fireEvent.click(await screen.findByRole('button', { name: 'Добавить' }));
 
@@ -55,7 +65,7 @@ test('an empty name is refused', async () => {
 
 test('renames in place with the version of the row', async () => {
   const calls = stubApi({ ...base, 'PATCH /job-titles/j1': { body: { id: 'j1', name: 'Инженер', version: 2 } } });
-  renderApp(<DirectoriesAdmin />);
+  renderApp(<AllSections />);
 
   fireEvent.click(await screen.findByRole('button', { name: 'Переименовать должность «Разработчик»' }));
   fireEvent.change(screen.getByRole('textbox', { name: 'Новое название должности «Разработчик»' }), { target: { value: 'Инженер' } });
@@ -67,7 +77,7 @@ test('renames in place with the version of the row', async () => {
 
 test('a rename conflict is an inline banner inside the row', async () => {
   stubApi({ ...base, 'PATCH /job-titles/j1': { status: 409, body: envelope('job_title.version_conflict', { currentVersion: 2 }) } });
-  renderApp(<DirectoriesAdmin />);
+  renderApp(<AllSections />);
 
   fireEvent.click(await screen.findByRole('button', { name: 'Переименовать должность «Разработчик»' }));
   fireEvent.change(screen.getByRole('textbox', { name: 'Новое название должности «Разработчик»' }), { target: { value: 'Инженер' } });
@@ -80,7 +90,7 @@ test('a rename conflict is an inline banner inside the row', async () => {
 
 test('deleting asks first, then sends the version', async () => {
   const calls = stubApi({ ...base, 'DELETE /job-titles/j2': { status: 204 } });
-  renderApp(<DirectoriesAdmin />);
+  renderApp(<AllSections />);
 
   fireEvent.click(await screen.findByRole('button', { name: 'Удалить должность «Аналитик»' }));
   const dialog = await screen.findByRole('dialog');
@@ -93,7 +103,7 @@ test('deleting asks first, then sends the version', async () => {
 
 test('without directory.manage the lists are text only: no add, rename or delete in the DOM', async () => {
   stubApi({ ...base, 'GET /access/me': { body: { actions: ['directory.read'] } } });
-  renderApp(<DirectoriesAdmin />);
+  renderApp(<AllSections />);
 
   expect(await screen.findByText('Разработчик')).toBeInTheDocument();
   await new Promise((resolve) => setTimeout(resolve, 60));
@@ -109,7 +119,7 @@ test('empty projects and a failing job titles list are said in words', async () 
     'GET /projects': { body: [] },
     'GET /job-titles': { status: 500, body: envelope('internal') },
   });
-  renderApp(<DirectoriesAdmin />);
+  renderApp(<AllSections />);
 
   expect(await screen.findByText('Проектов пока нет')).toBeInTheDocument();
   expect(await screen.findByText('Не удалось загрузить должности')).toBeInTheDocument();

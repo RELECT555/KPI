@@ -20,7 +20,7 @@ export function ProfilePage() {
   const language = i18n.resolvedLanguage === 'en' ? 'en' : 'ru';
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6 pt-4">
+    <div className="flex max-w-2xl flex-col gap-6">
       <h1 className="text-[28px] leading-[34px] font-semibold">{t('title')}</h1>
 
       {isLoading ? (

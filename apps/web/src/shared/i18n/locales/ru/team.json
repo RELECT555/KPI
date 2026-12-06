@@ -24,7 +24,9 @@
   },
   "row": {
     "scored": "Оценено {{done}} из {{total}}",
-    "progress_label": "Оценено руководителем: {{name}}"
+    "progress_label": "Оценено руководителем: {{name}}",
+    "preliminary": "предв.",
+    "preliminary_hint": "Предварительно: оценка ещё не завершена, итог изменится"
   },
   "status": {
     "draft": "Ждём самооценку",

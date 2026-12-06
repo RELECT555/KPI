@@ -49,7 +49,7 @@ export function AddJobTitleForm() {
           <Input
             id="job-title-new"
             autoComplete="off"
-            className="max-w-xs"
+            className="h-10 max-w-xs"
             value={name}
             aria-invalid={invalid ? true : undefined}
             aria-describedby={invalid ? 'job-title-new-error' : undefined}
@@ -58,7 +58,7 @@ export function AddJobTitleForm() {
               setInvalid(false);
             }}
           />
-          <Button type="submit" variant="outline" disabled={isLoading}>
+          <Button type="submit" variant="outline" size="lg" disabled={isLoading}>
             <PlusIcon />
             {t('job_titles.add')}
           </Button>
