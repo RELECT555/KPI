@@ -1,7 +1,7 @@
 import type { TxScoped } from '../../../platform/unit-of-work/index.js';
 import type { DepartmentId, JobTitleId, UserId } from '../../../shared/ids/index.js';
 import type { AccountShape } from '../domain/account.js';
-import type { AzurePersonDto, AzurePersonRecord, GraphUser } from '../domain/azure-person.js';
+import type { AvatarImage, AzurePersonDto, AzurePersonListItem, AzurePersonRecord, GraphUser } from '../domain/azure-person.js';
 import type { Role, User } from '../domain/user.js';
 
 export interface UserRepository {
@@ -90,9 +90,20 @@ export interface PasswordIssuer {
   issue(): Promise<{ plain: string; hash: string }>;
 }
 
-/** The people of the Azure directory, straight from the network: the only thing here that is slow and may fail. */
+/**
+ * The people of the Azure directory, straight from the network: the only thing here that is slow and may fail.
+ * The organization and the PAT are the caller's own, typed for this one read: the token is kept nowhere.
+ */
+export interface AzureCredentials {
+  /** The organization NAME, as in `dev.azure.com/<name>`. */
+  organization: string;
+  pat: string;
+}
+
 export interface AzurePeopleSource {
-  fetchPeople(): Promise<readonly GraphUser[]>;
+  fetchPeople(credentials: AzureCredentials): Promise<readonly GraphUser[]>;
+  /** The picture of one person as Azure sent it; `null` = Azure has none. Any failure throws. */
+  fetchAvatar(credentials: AzureCredentials, descriptor: string): Promise<Uint8Array | null>;
 }
 
 /** The cache of Azure people (`azure_people`). */
@@ -105,7 +116,11 @@ export interface AzurePeopleRepository extends TxScoped<AzurePeopleRepository> {
    * user's, in any department (INV-1): hidden ones are not in the list at all.
    * Keyset by `(lower(name), id)`.
    */
-  listAddable(q: { search: string | null; limit: number; cursor: string | null }): Promise<{ items: AzurePersonDto[]; nextCursor: string | null }>;
+  listAddable(q: { search: string | null; limit: number; cursor: string | null }): Promise<{ items: AzurePersonListItem[]; nextCursor: string | null }>;
+  /** Descriptors of active people whose picture was never asked for, or not since `staleBefore`. */
+  listNeedingAvatar(staleBefore: Date): Promise<string[]>;
+  /** The picture (`null` = asked, none) of one person, and the moment it was asked. */
+  saveAvatar(descriptor: string, image: AvatarImage | null, at: Date): Promise<void>;
   /** One addable person by id; `null` = unknown, linked, inactive or hidden: all the same. */
   findAddable(id: string): Promise<AzurePersonDto | null>;
 }

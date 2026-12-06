@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bytes } from '../../../../platform/db/columns.js';
 import { departments } from '../../../departments/adapters/outbound/tables.js';
 import { jobTitles } from '../../../directories/adapters/outbound/tables.js';
 
@@ -14,6 +15,11 @@ export const azurePeople = pgTable('azure_people', {
   // false = gone from the directory at the last sync; the row stays for its links.
   isActive: boolean('is_active').notNull().default(true),
   syncedAt: timestamp('synced_at', { withTimezone: true }).notNull(),
+  // The picture, kept here because Azure gives it only to a token and the token is never stored.
+  // `avatar_fetched_at` set with no picture = asked and there is none, so it is not asked for again until it is stale.
+  avatar: bytes('avatar'),
+  avatarType: text('avatar_type'),
+  avatarFetchedAt: timestamp('avatar_fetched_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

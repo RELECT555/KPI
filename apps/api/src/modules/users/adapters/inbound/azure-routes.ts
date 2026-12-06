@@ -1,10 +1,10 @@
 import type { FastifyInstance, onRequestAsyncHookHandler, preHandlerAsyncHookHandler } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { ResolveViewer } from '../../../../platform/auth/viewer.js';
-import { idempotencyHeadersSchema, unwrap } from '../../../../platform/http/route-kit.js';
+import { unwrap } from '../../../../platform/http/route-kit.js';
 import type { makeListAzurePeople } from '../../application/list-azure-people.js';
 import type { makeSyncAzurePeople } from '../../application/sync-azure-people.js';
-import { azurePeoplePageSchema, azurePeopleQuerySchema, azurePeopleSyncResultSchema } from './users.schemas.js';
+import { azurePeoplePageSchema, azurePeopleQuerySchema, azurePeopleSyncBodySchema, azurePeopleSyncResultSchema } from './users.schemas.js';
 
 export interface AzureRouteDeps {
   authenticate: onRequestAsyncHookHandler;
@@ -34,12 +34,13 @@ export function registerAzureRoutes(app: FastifyInstance, deps: AzureRouteDeps):
       schema: {
         operationId: 'azurePeopleSync',
         tags: ['users'],
-        headers: idempotencyHeadersSchema,
+        // No Idempotency-Key: a sync is repeatable by nature, and the body holds a secret that must not be hashed into a store.
+        body: azurePeopleSyncBodySchema,
         response: { 200: azurePeopleSyncResultSchema },
       },
       ...auth,
       preHandler: [deps.limitSync],
     },
-    async (req) => unwrap(await deps.syncAzurePeople(await deps.resolveViewer(req))),
+    async (req) => unwrap(await deps.syncAzurePeople(await deps.resolveViewer(req), { organization: req.body.organization, pat: req.body.pat })),
   );
 }

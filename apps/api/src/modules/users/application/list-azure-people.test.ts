@@ -7,12 +7,13 @@ import { makeListAzurePeople } from './list-azure-people.js';
 import type { AzurePeopleRepository } from './ports.js';
 
 const viewer = viewerIn(null);
+const item = { ...azurePerson(), avatar: null };
 
 function setup(checker = allow(TEAM_MEMBER_ADD)) {
   const queries: Parameters<AzurePeopleRepository['listAddable']>[0][] = [];
   const list = makeListAzurePeople({
     people: fakeAzurePeopleRepository({
-      listAddable: async (q) => (queries.push(q), { items: [azurePerson()], nextCursor: 'c2' }),
+      listAddable: async (q) => (queries.push(q), { items: [item], nextCursor: 'c2' }),
     }),
     checker,
   });
@@ -23,7 +24,7 @@ test('passes search, limit and cursor on and returns the page', async () => {
   const { list, queries } = setup();
   const res = await list(viewer, { search: ' ann ', limit: 20, cursor: 'c1' });
   assert.ok(res.ok);
-  assert.deepEqual(res.value, { items: [azurePerson()], nextCursor: 'c2' });
+  assert.deepEqual(res.value, { items: [item], nextCursor: 'c2' });
   assert.deepEqual(queries, [{ search: 'ann', limit: 20, cursor: 'c1' }]);
 });
 

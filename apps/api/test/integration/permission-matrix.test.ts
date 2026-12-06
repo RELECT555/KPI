@@ -101,7 +101,7 @@ function samples(w: World): Record<string, Sample> {
     resultsMe: { url: `/periods/${randomUUID()}/results/me` },
     resultsTeam: { url: `/periods/${randomUUID()}/results` },
     azurePeopleList: { url: '/azure/people' },
-    azurePeopleSync: { url: '/azure/people/sync' },
+    azurePeopleSync: { url: '/azure/people/sync', payload: { organization: 'acme', pat: 'x' } },
     teamMemberAdd: { url: '/team/members', payload: { azurePersonId: randomUUID(), role: 'employee', jobTitleId: analyst } },
     teamMemberRemove: { url: `/team/members/${randomUUID()}` },
     resultsExport: { url: `/periods/${randomUUID()}/results.csv` },

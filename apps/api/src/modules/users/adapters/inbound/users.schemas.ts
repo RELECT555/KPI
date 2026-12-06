@@ -60,7 +60,8 @@ export const userMeSchema = z
 // --- Team made of the Azure directory (04-contracts, azurePeople* / teamMember*) ---
 
 export const azurePersonSchema = z
-  .object({ id: z.string(), name: z.string(), email: z.string() })
+  // `avatar` is a `data:` URL of the picture kept from the last sync, `null` while Azure has none.
+  .object({ id: z.string(), name: z.string(), email: z.string(), avatar: z.string().nullable() })
   .strict()
   .register(z.globalRegistry, { id: 'AzurePerson' });
 
@@ -78,8 +79,20 @@ export const azurePeoplePageSchema = z
   .strict()
   .register(z.globalRegistry, { id: 'AzurePeoplePage' });
 
+/**
+ * What the administrator typed for this one call: the organization NAME (a path segment of
+ * `dev.azure.com`, so letters, digits and hyphens only) and their own PAT, which is never stored or echoed.
+ */
+export const azurePeopleSyncBodySchema = z
+  .object({
+    organization: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,49}$/),
+    pat: z.string().trim().min(1).max(512),
+  })
+  .strict()
+  .register(z.globalRegistry, { id: 'AzurePeopleSyncBody' });
+
 export const azurePeopleSyncResultSchema = z
-  .object({ synced: z.number().int(), ignored: z.number().int() })
+  .object({ synced: z.number().int(), ignored: z.number().int(), avatars: z.number().int() })
   .strict()
   .register(z.globalRegistry, { id: 'AzurePeopleSyncResult' });
 

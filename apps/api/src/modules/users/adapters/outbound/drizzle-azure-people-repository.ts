@@ -1,9 +1,9 @@
-import { and, asc, eq, notInArray, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, isNull, lt, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { db, type Database } from '../../../../platform/db/index.js';
 import type { Tx } from '../../../../platform/unit-of-work/index.js';
 import { ValidationError } from '../../../../shared/errors/index.js';
 import type { AzurePeopleRepository } from '../../application/ports.js';
-import type { AzurePersonDto, AzurePersonRecord } from '../../domain/azure-person.js';
+import { avatarDataUrl, type AvatarImage, type AzurePersonDto, type AzurePersonListItem, type AzurePersonRecord } from '../../domain/azure-person.js';
 import { azurePeople, users } from './tables.js';
 
 const UPSERT_CHUNK = 1000;
@@ -82,7 +82,7 @@ export class DrizzleAzurePeopleRepository implements AzurePeopleRepository {
     const after = q.cursor === null ? null : decodeCursor(q.cursor);
     const pattern = q.search === null ? null : likePattern(q.search);
     const rows = await this.exec
-      .select({ id: azurePeople.id, name: azurePeople.name, email: azurePeople.email, key: sortKey })
+      .select({ id: azurePeople.id, name: azurePeople.name, email: azurePeople.email, key: sortKey, avatar: azurePeople.avatar, avatarType: azurePeople.avatarType })
       .from(azurePeople)
       .where(
         and(
@@ -96,9 +96,31 @@ export class DrizzleAzurePeopleRepository implements AzurePeopleRepository {
     const page = rows.slice(0, q.limit);
     const last = page[page.length - 1];
     return {
-      items: page.map((r): AzurePersonDto => ({ id: r.id, name: r.name, email: r.email })),
+      items: page.map(
+        (r): AzurePersonListItem => ({
+          id: r.id,
+          name: r.name,
+          email: r.email,
+          avatar: r.avatar === null || r.avatarType === null ? null : avatarDataUrl({ type: r.avatarType as AvatarImage['type'], bytes: r.avatar }),
+        }),
+      ),
       nextCursor: rows.length > q.limit && last ? encodeCursor(last.key, last.id) : null,
     };
+  }
+
+  async listNeedingAvatar(staleBefore: Date): Promise<string[]> {
+    const rows = await this.exec
+      .select({ externalId: azurePeople.externalId })
+      .from(azurePeople)
+      .where(and(eq(azurePeople.isActive, true), or(isNull(azurePeople.avatarFetchedAt), lt(azurePeople.avatarFetchedAt, staleBefore))));
+    return rows.map((r) => r.externalId);
+  }
+
+  async saveAvatar(descriptor: string, image: AvatarImage | null, at: Date): Promise<void> {
+    await this.exec
+      .update(azurePeople)
+      .set({ avatar: image?.bytes ?? null, avatarType: image?.type ?? null, avatarFetchedAt: at })
+      .where(eq(azurePeople.externalId, descriptor));
   }
 
   async findAddable(id: string): Promise<AzurePersonDto | null> {

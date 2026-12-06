@@ -1,7 +1,7 @@
 import { ActionForbiddenError, type PermissionChecker, type Viewer } from '../../../platform/extensions/index.js';
 import type { DomainError } from '../../../shared/errors/index.js';
 import { err, ok, type Result } from '../../../shared/result/index.js';
-import type { AzurePersonDto } from '../domain/azure-person.js';
+import type { AzurePersonListItem } from '../domain/azure-person.js';
 import { TEAM_MEMBER_ADD } from './extensions/actions.js';
 import type { AzurePeopleRepository } from './ports.js';
 
@@ -15,7 +15,7 @@ export function makeListAzurePeople(deps: { people: AzurePeopleRepository; check
   return async (
     viewer: Viewer,
     q: { search?: string; limit?: number; cursor?: string },
-  ): Promise<Result<{ items: AzurePersonDto[]; nextCursor: string | null }, DomainError>> => {
+  ): Promise<Result<{ items: AzurePersonListItem[]; nextCursor: string | null }, DomainError>> => {
     if (!(await deps.checker.can(viewer, TEAM_MEMBER_ADD))) return err(new ActionForbiddenError(TEAM_MEMBER_ADD));
     const search = q.search?.trim() ?? '';
     const limit = Math.min(Math.max(Math.trunc(q.limit ?? DEFAULT_LIMIT), 1), MAX_LIMIT);

@@ -25,6 +25,41 @@ export interface AzurePersonDto {
   email: string;
 }
 
+/** A line of the list: the person and the picture as a `data:` URL, or `null` while Azure has none. */
+export interface AzurePersonListItem extends AzurePersonDto {
+  avatar: string | null;
+}
+
+/** A picture we accept: of a kind a browser draws as an image (never svg, which can carry script) and small. */
+export interface AvatarImage {
+  type: 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp';
+  bytes: Uint8Array;
+}
+
+export const AVATAR_MAX_BYTES = 100 * 1024;
+
+const startsWith = (b: Uint8Array, head: readonly number[], at = 0) => head.every((v, i) => b[at + i] === v);
+
+/**
+ * The picture Azure sent, if it is one. The kind is read from the bytes, not from what the server
+ * claims (it may say `octet-stream`, or lie): png, jpeg, gif and webp up to `AVATAR_MAX_BYTES`.
+ */
+export function acceptAvatar(raw: Uint8Array): AvatarImage | null {
+  if (raw.byteLength === 0 || raw.byteLength > AVATAR_MAX_BYTES) return null;
+  const type = startsWith(raw, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+    ? 'image/png'
+    : startsWith(raw, [0xff, 0xd8, 0xff])
+      ? 'image/jpeg'
+      : startsWith(raw, [0x47, 0x49, 0x46, 0x38])
+        ? 'image/gif'
+        : startsWith(raw, [0x52, 0x49, 0x46, 0x46]) && startsWith(raw, [0x57, 0x45, 0x42, 0x50], 8)
+          ? 'image/webp'
+          : null;
+  return type === null ? null : { type, bytes: raw };
+}
+
+export const avatarDataUrl = (image: AvatarImage): string => `data:${image.type};base64,${Buffer.from(image.bytes).toString('base64')}`;
+
 // Build agents and the like live in the directory as users too (roadmap's filter).
 const SERVICE_ACCOUNT =
   /\b(?:agent pool service|build service|(?:project )?collection service accounts?|azure devops service|visual studio team services|team foundation service|release management service|adminpbi)\b/i;

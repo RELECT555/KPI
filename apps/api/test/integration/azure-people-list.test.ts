@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { addUser, startTestApp, type TestApp } from './app.js';
 
 // The Azure people picker and the team add/remove on a real database. The routes
@@ -14,6 +14,9 @@ let b: { id: string; developer: string; employee: string };
 
 type Graph = { descriptor: string; subjectKind: string; displayName: string; mailAddress: string };
 let directory: Graph[] = [];
+/** The pictures Azure would give, by descriptor; and the descriptors a sync asked for. */
+let pictures: Record<string, Uint8Array> = {};
+let asked: string[] = [];
 
 async function compose() {
   const users = await import('../../src/modules/users/users-module.js');
@@ -26,7 +29,7 @@ async function compose() {
   return users.buildTeamModule({
     accounts: new users.DrizzleAccountRepository(),
     people: new users.DrizzleAzurePeopleRepository(),
-    source: { fetchPeople: async () => directory },
+    source: { fetchPeople: async () => directory, fetchAvatar: async (_c: unknown, descriptor: string) => (asked.push(descriptor), pictures[descriptor] ?? null) },
     departments: new DrizzleDepartmentRepository(),
     jobTitles: new DrizzleJobTitleRepository(),
     checker: { can: async () => true },
@@ -151,15 +154,53 @@ test('sync upserts the directory and switches the missing people off; an empty a
     { descriptor: 'ext-sync-1', subjectKind: 'user', displayName: 'Sync One', mailAddress: 'one@sync.test' },
     { descriptor: 'ext-sync-2', subjectKind: 'user', displayName: 'Sync Two', mailAddress: 'two@sync.test' },
   ];
-  const res = await team.syncAzurePeople(viewerA());
+  const res = await team.syncAzurePeople(viewerA(), { organization: 'acme', pat: 'typed-pat' });
   assert.ok(res.ok);
-  assert.deepEqual(res.value, { synced: 2, ignored: 0 });
+  assert.deepEqual(res.value, { synced: 2, ignored: 0, avatars: 0 });
   const rows = await t.db.select().from(t.schema.azurePeople);
   assert.equal(rows.find((r) => r.externalId === 'ext-sync-1')?.isActive, true);
   assert.equal(rows.find((r) => r.externalId === 'ext-Page Alpha')?.isActive, false, 'not in the answer: switched off');
 
   directory = [];
-  await assert.rejects(team.syncAzurePeople(viewerA()), (e: { code?: string }) => e.code === 'azure.unavailable');
+  await assert.rejects(team.syncAzurePeople(viewerA(), { organization: 'acme', pat: 'typed-pat' }), (e: { code?: string }) => e.code === 'azure.unavailable');
   const after = await t.db.select().from(t.schema.azurePeople).where(eq(t.schema.azurePeople.externalId, 'ext-sync-1'));
   assert.equal(after[0]?.isActive, true);
+});
+
+test('sync keeps the pictures: a data URL in the list, "none" is not asked again, a stale one is', async () => {
+  const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+  directory = [
+    { descriptor: 'ext-av-1', subjectKind: 'user', displayName: 'Avatar One', mailAddress: 'one@avatar.test' },
+    { descriptor: 'ext-av-2', subjectKind: 'user', displayName: 'Avatar Two', mailAddress: 'two@avatar.test' },
+  ];
+  pictures = { 'ext-av-1': png };
+  asked = [];
+  const credentials = { organization: 'acme', pat: 'typed-pat' };
+
+  const first = await team.syncAzurePeople(viewerA(), credentials);
+  assert.ok(first.ok);
+  assert.equal(first.value.avatars, 1);
+  assert.ok(asked.includes('ext-av-1') && asked.includes('ext-av-2'));
+  const rows = await t.db.select().from(t.schema.azurePeople).where(inArray(t.schema.azurePeople.externalId, ['ext-av-1', 'ext-av-2']));
+  const one = rows.find((r) => r.externalId === 'ext-av-1');
+  const two = rows.find((r) => r.externalId === 'ext-av-2');
+  assert.deepEqual([...(one?.avatar ?? [])], [...png]);
+  assert.equal(one?.avatarType, 'image/png');
+  assert.equal(two?.avatar, null);
+  assert.ok(two?.avatarFetchedAt instanceof Date, 'asked, and there is none');
+
+  const listed = await team.listAzurePeople(viewerA(), { search: '@avatar.test' });
+  assert.ok(listed.ok);
+  const byName = Object.fromEntries(listed.value.items.map((p) => [p.name, p.avatar]));
+  assert.equal(byName['Avatar One'], `data:image/png;base64,${Buffer.from(png).toString('base64')}`);
+  assert.equal(byName['Avatar Two'], null);
+
+  asked = [];
+  await team.syncAzurePeople(viewerA(), credentials);
+  assert.ok(!asked.includes('ext-av-1') && !asked.includes('ext-av-2'), 'fresh: not asked again');
+
+  await t.db.update(t.schema.azurePeople).set({ avatarFetchedAt: new Date(Date.now() - 8 * 24 * 3600 * 1000) }).where(eq(t.schema.azurePeople.externalId, 'ext-av-2'));
+  asked = [];
+  await team.syncAzurePeople(viewerA(), credentials);
+  assert.deepEqual(asked.filter((d) => d.startsWith('ext-av-')), ['ext-av-2'], 'stale: asked again');
 });

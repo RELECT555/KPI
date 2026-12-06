@@ -48,7 +48,7 @@ test('an employee is forbidden on all four', async () => {
   const h = withKey(employee);
   const codes = [
     (await t.app.inject({ method: 'GET', url: '/azure/people', headers: h })).statusCode,
-    (await t.app.inject({ method: 'POST', url: '/azure/people/sync', headers: h })).statusCode,
+    (await t.app.inject({ method: 'POST', url: '/azure/people/sync', headers: h, payload: { organization: 'acme', pat: 'x' } })).statusCode,
     (await add(employee, { azurePersonId: randomUUID(), role: 'employee', jobTitleId: w.a.jobTitleIds['Разработчик'] })).statusCode,
     (await t.app.inject({ method: 'DELETE', url: `/team/members/${randomUUID()}`, headers: h })).statusCode,
   ];
@@ -123,11 +123,21 @@ test('a manager adding role=manager needs user.manage: forbidden; an administrat
   assert.equal(byAdmin.statusCode, 409);
 });
 
-test('sync without Azure configured is 503, and the header is required', async () => {
-  const res = await t.app.inject({ method: 'POST', url: '/azure/people/sync', headers: withKey(manager) });
-  assert.equal(res.statusCode, 503);
-  const noKey = await t.app.inject({ method: 'POST', url: '/azure/people/sync', headers: as(manager) });
-  assert.equal(noKey.statusCode, 422);
+test('sync needs the organization NAME and a token in the body: anything else is 422 before Azure is asked', async () => {
+  const send = (payload?: Record<string, unknown>) =>
+    t.app.inject({ method: 'POST', url: '/azure/people/sync', headers: as(manager), ...(payload === undefined ? {} : { payload }) });
+  for (const payload of [undefined, {}, { pat: 'x' }, { organization: 'acme' }, { organization: 'acme', pat: ' ' }, { organization: 'https://dev.azure.com/acme', pat: 'x' }, { organization: 'a/b', pat: 'x' }]) {
+    const res = await send(payload);
+    assert.equal(res.statusCode, 422, JSON.stringify(payload));
+    assert.ok(!res.body.includes('"pat":"x"'), 'the token is not echoed back');
+  }
+});
+
+test('sync does not need an Idempotency-Key: nothing of the call is stored', async () => {
+  const res = await t.app.inject({ method: 'POST', url: '/azure/people/sync', headers: as(manager), payload: { organization: 'a/b', pat: 'x' } });
+  assert.equal(res.statusCode, 422);
+  assert.equal((res.json() as { code: string }).code, 'validation.invalid', 'refused for its body, not for a missing key');
+  assert.ok(!(res.json() as { meta: { issues: Array<{ instancePath: string }> } }).meta.issues.some((i) => i.instancePath.includes('idempotency')));
 });
 
 async function idOf(email: string): Promise<string> {
