@@ -85,7 +85,7 @@ CHECK (одной формулой `users_shape_check`, одна из трёх �
 ## 4. Метрики и критерии
 
 ### `metrics` (`metrics`)
-`department_id → departments restrict`, `title text` (≤100), `description text default ''` (≤1000), `version`, `archived_at?`.
+`department_id → departments restrict`, `title text` (≤100), `description text default ''` (≤1000), `version`, `archived_at?`. `DELETE /metrics/:id` и `DELETE /criteria/:id` **архивируют** строку; архивные не видны ни в списках, ни в сводке, а архивная метрика освобождает свои должности (`job_title.in_use` снимается). `version` метрики охраняет и порядок критериев (`criteriaReorder`).
 
 ### `metric_job_titles` (`metrics`)
 PK `(metric_id → metrics cascade, job_title_id → job_titles restrict)`. **Нет строк = вся команда.**
@@ -102,8 +102,10 @@ PK `(metric_id → metrics cascade, job_title_id → job_titles restrict)`. **Н
 | `weight_s`, `weight_m`, `weight_l` | numeric(5,2)? | **manual**: копия шкалы подразделения на момент создания |
 | `project_id` | uuid? → projects restrict | **fixed**: необязательная привязка (справочная) |
 | `version` | int | |
+| `archived_at` | timestamptz? | мягкое удаление: ответы опубликованных кварталов (`review_items`) ссылаются на строку, поэтому критерий не удаляется физически |
 
 CHECK:
+- `char_length(title) BETWEEN 1 AND 100` (так же у `metrics`);
 - `kind='fixed'` ⇒ `weight BETWEEN 1 AND 100`, `source`, `weight_*` — NULL;
 - `kind='manual'` ⇒ `source IS NOT NULL`, `1 <= weight_s < weight_m < weight_l <= 100`, `weight` и `project_id` — NULL.
 

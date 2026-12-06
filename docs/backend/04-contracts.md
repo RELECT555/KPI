@@ -213,15 +213,15 @@
 | Операция | Метод и путь | Доступ | | Примечание |
 | --- | --- | --- | --- | --- |
 | `metricsList` | GET `/metrics` | `metric.manage` | | с критериями и назначением |
-| `metricsSummary` | GET `/metrics/summary` | `metric.manage` | | Σ весов `fixed`, статус «распределено / осталось / превышение» |
+| `metricsSummary` | GET `/metrics/summary` | `metric.manage` | | `{ fixedCount, manualCount, fixedWeightTotal, remaining, excess, status }`; `status` = `distributed` | `remaining` | `exceeded` | `not_required` (есть `manual` — 100% не требуется); только информативно, правило проверяет публикация |
 | `metricsGet` | GET `/metrics/:id` | `metric.manage` | | |
 | `metricsCreate` | POST `/metrics` | `metric.manage` | I | `{ title, description, jobTitleIds[] }` |
 | `metricsUpdate` | PATCH `/metrics/:id` | `metric.manage` | V R | название, описание, назначение; смена назначения затрагивает оценки |
-| `metricsDelete` | DELETE `/metrics/:id?version=&confirmReset=` | `metric.manage` | V R | архивирует |
+| `metricsDelete` | DELETE `/metrics/:id?version=&confirmReset=` | `metric.manage` | V R | архивирует (`archived_at`), 204; ответы назначенных сотрудников сбрасываются |
 | `criteriaCreate` | POST `/metrics/:id/criteria` | `metric.manage` | I R | `fixed {weight}` или `manual {source}`; веса `manual` копируются из шкалы |
 | `criteriaUpdate` | PATCH `/criteria/:id` | `metric.manage` | V R | смена `kind` — сброс всех ответов критерия |
-| `criteriaDelete` | DELETE `/criteria/:id?version=&confirmReset=` | `metric.manage` | V R | |
-| `criteriaReorder` | POST `/metrics/:id/criteria/reorder` | `metric.manage` | V | `{ ids[] }`; порядок не влияет на расчёт, сброса нет |
+| `criteriaDelete` | DELETE `/criteria/:id?version=&confirmReset=` | `metric.manage` | V R | архивирует; чужой критерий — тот же 404, что и несуществующий |
+| `criteriaReorder` | POST `/metrics/:id/criteria/reorder` | `metric.manage` | V | `{ ids[], version }` — версия **метрики**, `ids` ровно её активные критерии (иначе 422); ответ — метрика; порядок не влияет на расчёт, сброса нет |
 
 Все записи метрик: `period.locked`, если последний квартал опубликован и активного нет.
 
