@@ -11,6 +11,7 @@ import type { makeDeleteCriterion } from '../../application/delete-criterion.js'
 import type { makeDeleteMetric } from '../../application/delete-metric.js';
 import type { makeGetMetric } from '../../application/get-metric.js';
 import type { makeGetMetricsSummary } from '../../application/get-metrics-summary.js';
+import type { makeListAssignedMetrics } from '../../application/list-assigned-metrics.js';
 import type { makeListMetrics } from '../../application/list-metrics.js';
 import type { makeReorderCriteria } from '../../application/reorder-criteria.js';
 import { toCriterionDto, toMetricDto } from '../../application/to-dto.js';
@@ -33,6 +34,7 @@ export interface MetricRouteDeps {
   authenticate: onRequestAsyncHookHandler;
   resolveViewer: ResolveViewer;
   listMetrics: ReturnType<typeof makeListMetrics>;
+  listAssignedMetrics: ReturnType<typeof makeListAssignedMetrics>;
   getMetricsSummary: ReturnType<typeof makeGetMetricsSummary>;
   getMetric: ReturnType<typeof makeGetMetric>;
   createMetric: ReturnType<typeof makeCreateMetric>;
@@ -61,6 +63,13 @@ export function registerMetricRoutes(app: FastifyInstance, deps: MetricRouteDeps
   );
 
   // A static segment beats `/metrics/:id` in find-my-way.
+  typed.get(
+    '/metrics/assigned',
+    { schema: { operationId: 'metricsAssigned', tags: ['metrics'], response: { 200: metricListSchema } }, ...auth },
+    // Already DTOs: the port `ReadAssignedMetrics` returns them.
+    async (req) => unwrap(await deps.listAssignedMetrics(await deps.resolveViewer(req))),
+  );
+
   typed.get(
     '/metrics/summary',
     { schema: { operationId: 'metricsSummary', tags: ['metrics'], response: { 200: metricsSummarySchema } }, ...auth },

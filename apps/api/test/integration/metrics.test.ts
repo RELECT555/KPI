@@ -360,6 +360,7 @@ async function resetModule(options: { impact: ResetImpact; failApply?: boolean }
     projects: new DrizzleProjectRepository(),
     weightScales: new DrizzleWeightScaleRepository(),
     periodGate: periods.gate,
+    viewerJobTitles: { find: async () => null },
     listeners: [listener],
     checker: { can: async () => true },
     recorder: activity.recorder,

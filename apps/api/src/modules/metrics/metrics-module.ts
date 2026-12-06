@@ -11,6 +11,7 @@ import { makeDeleteCriterion } from './application/delete-criterion.js';
 import { makeDeleteMetric } from './application/delete-metric.js';
 import { makeGetMetric } from './application/get-metric.js';
 import { makeGetMetricsSummary } from './application/get-metrics-summary.js';
+import { makeListAssignedMetrics, type ViewerJobTitles } from './application/list-assigned-metrics.js';
 import { makeListMetrics } from './application/list-metrics.js';
 import type { CriterionRepository, MetricRepository } from './application/ports.js';
 import { makeReadAssignedMetrics } from './application/read-assigned-metrics.js';
@@ -29,6 +30,8 @@ export function buildMetricsModule(deps: {
   projects: ReadProjects;
   weightScales: ReadWeightScale;
   periodGate: PeriodGate;
+  /** The title of the viewer, for `metricsAssigned`: `users` satisfies it in the composition root. */
+  viewerJobTitles: ViewerJobTitles;
   /** `reviews` registers here (phase 6): which answers a change resets, and the reset itself. */
   listeners: readonly MetricChangeListener[];
   checker: PermissionChecker;
@@ -40,6 +43,11 @@ export function buildMetricsModule(deps: {
 }) {
   return {
     listMetrics: makeListMetrics(deps),
+    listAssignedMetrics: makeListAssignedMetrics({
+      assigned: makeReadAssignedMetrics(deps),
+      viewerJobTitles: deps.viewerJobTitles,
+      checker: deps.checker,
+    }),
     getMetricsSummary: makeGetMetricsSummary(deps),
     getMetric: makeGetMetric(deps),
     createMetric: makeCreateMetric(deps),

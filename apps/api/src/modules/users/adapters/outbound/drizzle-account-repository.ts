@@ -3,7 +3,7 @@ import { departmentFilter } from '../../../../platform/db/access-scope.js';
 import { db, type Database } from '../../../../platform/db/index.js';
 import { pgConstraint, pgErrorCode, UNIQUE_VIOLATION } from '../../../../platform/db/errors.js';
 import type { Tx } from '../../../../platform/unit-of-work/index.js';
-import { brand, type DepartmentId, type UserId } from '../../../../shared/ids/index.js';
+import { brand, type DepartmentId, type JobTitleId, type UserId } from '../../../../shared/ids/index.js';
 import type {
   AccountInsert,
   AccountRepository,
@@ -58,6 +58,15 @@ export class DrizzleAccountRepository implements AccountRepository {
       .limit(1)
       .for('update');
     return row ? toDomain(row) : null;
+  }
+
+  async jobTitleOf(departmentId: DepartmentId, id: UserId): Promise<JobTitleId | null> {
+    const [row] = await this.exec
+      .select({ jobTitleId: users.jobTitleId })
+      .from(users)
+      .where(and(eq(users.id, id), departmentFilter(users.departmentId, { departmentId })))
+      .limit(1);
+    return row?.jobTitleId ? brand<JobTitleId>(row.jobTitleId) : null;
   }
 
   async lockActiveAdmins(): Promise<UserId[]> {

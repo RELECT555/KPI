@@ -74,6 +74,7 @@ function samples(w: World): Record<string, Sample> {
     periodsGet: { url: `/periods/${randomUUID()}` },
     periodsCreate: { url: '/periods', payload: { year: 2026, quarter: 1 } },
     metricsList: { url: '/metrics' },
+    metricsAssigned: { url: '/metrics/assigned' },
     metricsSummary: { url: '/metrics/summary' },
     metricsGet: { url: `/metrics/${randomUUID()}` },
     metricsCreate: { url: '/metrics', payload: { title: 'Matrix', description: '', jobTitleIds: [] } },

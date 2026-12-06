@@ -8,6 +8,12 @@ import type { Tx } from '../../../platform/unit-of-work/index.js';
 // (docs/architecture/module-graph.json). Narrow, named by need; DTOs, not
 // domain objects.
 
+/**
+ * The key of reading the quarters of one's department. Declared by `periods`,
+ * checked here and by `metrics` (which depends on this module), like `user.manage`.
+ */
+export const PERIOD_READ = 'period.read';
+
 export interface PeriodDto {
   id: PeriodId;
   departmentId: DepartmentId;

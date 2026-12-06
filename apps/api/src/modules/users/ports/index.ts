@@ -37,3 +37,11 @@ export interface EmployeeDto {
 export interface ReadDepartmentEmployees {
   listActiveEmployeesInTx(tx: Tx, departmentId: DepartmentId): Promise<EmployeeDto[]>;
 }
+
+/**
+ * The job title of one person of one department (INV-1): `metrics` assigns by
+ * title and must not know the table. `null` = no such person there, or no title.
+ */
+export interface ReadUserJobTitle {
+  find(departmentId: DepartmentId, userId: UserId): Promise<JobTitleId | null>;
+}

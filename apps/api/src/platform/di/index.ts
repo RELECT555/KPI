@@ -27,6 +27,7 @@ import {
 } from '../../modules/periods/periods-module.js';
 import {
   buildAuthIdentity,
+  buildReadUserJobTitle,
   buildUserAccountsModule,
   buildUsersModule,
   DrizzleAccountRepository,
@@ -165,6 +166,8 @@ export async function buildContainer(): Promise<Container> {
     projects: projectRepo,
     weightScales: weightScaleRepo,
     periodGate: periods.gate,
+    // `metricsAssigned` reads the title of the viewer; `metrics` has no edge to `users`.
+    viewerJobTitles: buildReadUserJobTitle(accountRepo),
     // DEFERRED: `reviews` registers here in phase 6 (reset of answers, INV-8).
     listeners: [],
     checker,

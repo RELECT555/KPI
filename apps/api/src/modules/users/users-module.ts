@@ -12,11 +12,12 @@ import { makeAuthIdentity, makeReadViewerAccount } from './application/identity.
 import { makeListUsers } from './application/list-users.js';
 import { makeLogIn } from './application/log-in.js';
 import type { AccountRepository, PasswordIssuer, UserRepository } from './application/ports.js';
+import { makeReadUserJobTitle } from './application/read-user-job-title.js';
 import { makeResetUserPassword } from './application/reset-user-password.js';
 import { makeSetJobTitle } from './application/set-job-title.js';
 import { makeSignOut } from './application/sign-out.js';
 import { makeUpdateUser } from './application/update-user.js';
-import type { ReadViewerAccount } from './ports/index.js';
+import type { ReadUserJobTitle, ReadViewerAccount } from './ports/index.js';
 
 export { DrizzleAccountRepository } from './adapters/outbound/drizzle-account-repository.js';
 export { scryptPasswordIssuer } from './adapters/outbound/scrypt-password-issuer.js';
@@ -43,6 +44,9 @@ export function buildUsersModule(deps: {
     readViewerAccount: makeReadViewerAccount(deps) satisfies ReadViewerAccount,
   };
 }
+
+/** Port `ReadUserJobTitle` for `metrics`; built from the repository alone, before the modules that need it. */
+export const buildReadUserJobTitle = (accounts: AccountRepository): ReadUserJobTitle => makeReadUserJobTitle({ accounts });
 
 /**
  * Account administration: apart from `buildUsersModule` because it needs the

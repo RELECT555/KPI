@@ -53,6 +53,8 @@ export interface AccountRepository extends TxScoped<AccountRepository> {
   lockAnyDepartment(id: UserId): Promise<User | null>;
   /** The by-id route of a manager: a user of another department is as missing as an unknown one. Locks the row. */
   lockInDepartment(departmentId: DepartmentId, id: UserId): Promise<User | null>;
+  /** The job title of one person, only if they belong to the department (INV-1); `null` = not found or none (a manager has no title). */
+  jobTitleOf(departmentId: DepartmentId, id: UserId): Promise<JobTitleId | null>;
   /** Locks every active administrator, in id order, and returns their ids: the guard of `user.last_admin`. */
   lockActiveAdmins(): Promise<UserId[]>;
   insert(account: NewAccount): Promise<AccountInsert>;

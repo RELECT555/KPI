@@ -1,8 +1,9 @@
 import type { ActionDeclaration } from '../../../../platform/extensions/index.js';
+import { PERIOD_READ } from '../../ports/index.js';
 
 // Actions the use-cases of this module CHECK (extension point `ActionDeclaration`).
 // `period.publish` belongs to `publications`.
-export const PERIOD_READ = 'period.read';
+export { PERIOD_READ } from '../../ports/index.js';
 export const PERIOD_CREATE = 'period.create';
 
 export const periodsActions: readonly ActionDeclaration[] = [

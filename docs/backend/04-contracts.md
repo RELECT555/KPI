@@ -213,6 +213,7 @@
 | Операция | Метод и путь | Доступ | | Примечание |
 | --- | --- | --- | --- | --- |
 | `metricsList` | GET `/metrics` | `metric.manage` | | с критериями и назначением |
+| `metricsAssigned` | GET `/metrics/assigned` | `period.read` | | метрики, назначенные зрителю по его должности, и метрики всей команды, с критериями, без архивных; так сотрудник читает `/metrics` без `metric.manage`. Нет должности (руководитель) — `[]`; на этот случай есть `metricsList` |
 | `metricsSummary` | GET `/metrics/summary` | `metric.manage` | | `{ fixedCount, manualCount, fixedWeightTotal, remaining, excess, status }`; `status` = `distributed` | `remaining` | `exceeded` | `not_required` (есть `manual` — 100% не требуется); только информативно, правило проверяет публикация |
 | `metricsGet` | GET `/metrics/:id` | `metric.manage` | | |
 | `metricsCreate` | POST `/metrics` | `metric.manage` | I | `{ title, description, jobTitleIds[] }` |
