@@ -1,0 +1,226 @@
+# 02 — Модель данных
+
+> Авторитетно. Код и документ расходятся — исправить одно из двух в том же PR.
+> Выведено из [бизнес-логики](../product/01-business-logic.md). Владельцы таблиц — [01, §4](01-overview.md). Образец — `Astra/docs/backend/02-data-model.md`.
+
+## 1. Соглашения
+
+| Правило | Деталь |
+| --- | --- |
+| Ключ | `id uuid` PK, `defaultRandom()`; в коде — branded id |
+| Время | `created_at`, `updated_at` — `timestamptz not null default now()`; в таблицах ниже опущены |
+| Версия | `version int not null default 1` у каждой изменяемой строки (INV-5) |
+| Мягкое удаление | `archived_at timestamptz` там, где строка нужна истории (метрики, пользователи — `deactivated_at`) |
+| Деньги/баллы | `numeric`; драйвер возвращает строку — `toDomain` делает `Number()`; в `@kpi/scoring` только числа |
+| Балл | `numeric(5,2)` + `CHECK (x IS NULL OR x BETWEEN 0 AND 100)`; **0 — заполненное значение**, NULL — не заполнено |
+| Перечисления | `text` + `CHECK (… IN (…))`, не `pg_enum`: расширение — обычная миграция |
+| Порядок | `position int` внутри родителя; перенумеровывается целиком под блокировкой родителя (списков > 100 нет) |
+| Подразделение | `department_id` есть в каждой корневой строке; на нём держится INV-1 |
+
+**Внешние ключи.**
+- `ON DELETE restrict` по умолчанию; `cascade` — только чистым детям (`criteria`, `metric_job_titles`, `review_items`, `period_participants`, `invites`); `set null` — для «кто добавил».
+- FK ставится **только вдоль ребра графа** ([модульность](../architecture/03-modularity.md)). Нет ребра — столбец `uuid` без FK, согласованность держит use-case и тест. Такие столбцы помечены «без FK» ниже.
+- Таблица, чей `tables.ts` не реэкспортирован в `platform/db/schema.ts`, не попадёт в миграцию — без ошибки ([03, §5](03-file-structure.md)).
+
+## 2. Подразделения и справочники
+
+### `departments` (`departments`)
+`name text not null` (unique lower), `version`. Руководитель — не колонка, а пользователь с `role='manager'` (§3).
+
+### `job_titles` (`directories`)
+`department_id → departments restrict`, `name text not null`. Unique `(department_id, lower(name))`. На старте сидом: Разработчик, Аналитик, Дизайнер. Создание, переименование и удаление — руководитель (своё подразделение) и администратор, право `directory.manage` (`jobTitlesCreate/Update/Delete`, [D-K13](../decisions.md)); переименование баллов не сбрасывает; удаление запрещено, пока должность назначена сотруднику или метрике (409 `job_title.in_use`).
+
+### `projects` (`directories`)
+`department_id → departments restrict`, `name`, `color text`, `external_id text?` (Azure DevOps). Unique `(department_id, external_id)` where `external_id is not null`. Содержимое справочника — выбор руководителя или администратора из кэша `azure_projects` (`projectsAttach`): строка создаётся с `external_id` = `azure_projects.external_id`, `color` — детерминированно из палитры по `external_id`; снять проект — `projectsDetach` (409 `project.in_use`, если проект используется в критериях). Из UI только чтение, кроме этих двух действий; запись вручную — сид.
+
+### `azure_projects` (`directories`)
+Кэш проектов организации Azure DevOps, не привязан к подразделению. `external_id text not null` (**unique**), `name text not null`, `url text`, `is_active bool not null default true`, `synced_at timestamptz not null`. Наполняется `azureProjectsSync` (вызов Azure вне транзакции, затем upsert); отсутствующие в ответе получают `is_active = false`, строки не удаляются. `projects.external_id` — **значение**, а не ссылка: FK нет, связь держит use-case `projectsAttach`.
+
+### `weight_scales` (`directories`)
+`department_id → departments restrict` **unique**, `s numeric(5,2)`, `m`, `l`, `version`.
+`CHECK (1 <= s AND s < m AND m < l AND l <= 100)` — то же правило проверяет `@kpi/scoring`. Значения по умолчанию 10/15/20 создаются вместе с подразделением. Правка действует на **новые** критерии: у существующих веса скопированы (§4).
+
+## 3. Пользователи
+
+### `users` (`users`)
+| Колонка | Тип | Правило |
+| --- | --- | --- |
+| `email` | text | unique по `lower(email)` |
+| `display_name` | text | |
+| `role` | text | `employee` \| `manager` |
+| `is_admin` | boolean default false | право поверх роли ([05](05-access.md)) |
+| `department_id` | uuid? → departments restrict | `NULL` только у администратора вне подразделения |
+| `job_title_id` | uuid? → job_titles restrict | обязателен у `employee` |
+| `auth_provider` | text default `local` | `local` \| `entra` (`// DEFERRED:`) |
+| `external_id` | text? | unique `(auth_provider, external_id)` where not null |
+| `password_hash` | text? | только `local`; NULL у **ожидающего** — добавлен из Azure, пароль ещё не задан (принятие приглашения) |
+| `azure_person_id` | uuid? → azure_people restrict | человек Azure, из которого создан пользователь; unique where not null |
+| `session_epoch` | int default 0 | выход везде и деактивация |
+| `deactivated_at` | timestamptz? | |
+| `version` | int | |
+
+CHECK: `role='employee'` ⇒ `department_id` и `job_title_id` not null; `role='manager'` ⇒ `department_id` not null, `job_title_id` null; `department_id IS NULL` ⇒ `is_admin`.
+Частичный unique: `(department_id)` where `role='manager' AND deactivated_at IS NULL` — **один руководитель на подразделение**.
+Последний активный администратор защищён: use-case под блокировкой (`user.last_admin`).
+Руководитель в состав кварталов не входит и не оценивается.
+**Ожидающий** — пользователь с `password_hash IS NULL`: статус выводится, отдельной колонки нет. В подразделении, кварталах и оценках он считается обычным сотрудником или руководителем. Физически удаляется `teamMemberRemove` только пока пароль не задан и ссылок нет (`team_member.in_use` иначе).
+
+### `azure_people` (`users`)
+Кэш людей Azure DevOps, не привязан к подразделению. `external_id text not null` (descriptor, **unique**), `name text not null`, `email text not null`, `is_active bool not null default true`, `synced_at timestamptz not null`. Владелец — `users`, а не `directories`: ребро `users → directories` уже есть, обратное дало бы цикл, а запрос «кого ещё нет среди пользователей» должен быть одним SQL. Наполняется `azurePeopleSync` (вызов Azure вне транзакции, затем upsert); пустой или полностью отфильтрованный ответ не меняет кэш; отсутствующие в ответе получают `is_active = false`, пользователей KPI это не деактивирует. Человек, чей `id` уже есть в `users.azure_person_id` или чей e-mail (без учёта регистра) совпадает с e-mail любого пользователя, из `azurePeopleList` скрыт и неотличим от отсутствующего (INV-1).
+
+### `invites` (`invites`)
+| Колонка | Тип | Правило |
+| --- | --- | --- |
+| `user_id` | uuid → users cascade | приглашённый (ожидающий) |
+| `department_id` | uuid? | копия подразделения приглашённого, **без FK**: join с `users` запрещён графом; NULL у приглашения администратора вне подразделения |
+| `token_hash` | text | `sha256` токена, unique; токен в базе открытым не хранится |
+| `token_sealed` | text? | токен, запечатанный AES-256-GCM (`platform/auth/secret-box`, ключ из `AUTH_JWT_SECRET`): ссылку можно показать снова; для `grants_admin` не хранится |
+| `grants_admin` | boolean default false | приглашение, созданное командой `invite-admin` |
+| `created_by` | uuid? → users set null | пригласивший; NULL у `invite-admin` |
+| `expires_at` | timestamptz | срок 7 дней |
+| `used_at`, `revoked_at` | timestamptz? | принято / отозвано |
+
+Ожидающее приглашение — `used_at`, `revoked_at` NULL и `expires_at` в будущем. Перевыпуск (`invitesCreate` для того же пользователя) отзывает прежние ожидающие приглашения в той же транзакции; принятие идёт под блокировкой строки приглашения. Изменения пишут `record_changes` с `record_type = 'invite'`; токен и пароль в `delta` не попадают.
+
+## 4. Метрики и критерии
+
+### `metrics` (`metrics`)
+`department_id → departments restrict`, `title text` (≤100), `description text default ''` (≤1000), `version`, `archived_at?`.
+
+### `metric_job_titles` (`metrics`)
+PK `(metric_id → metrics cascade, job_title_id → job_titles restrict)`. **Нет строк = вся команда.**
+
+### `criteria` (`metrics`)
+| Колонка | Тип | Правило |
+| --- | --- | --- |
+| `metric_id` | uuid → metrics cascade | |
+| `kind` | text | `fixed` \| `manual` |
+| `title`, `description` | text | название обязательно |
+| `position` | int | порядок внутри метрики |
+| `weight` | numeric(6,3)? | **fixed**: вес, % (1–100) |
+| `source` | text? | **manual**: `free` (свободный текст) \| `projects` (из справочника) |
+| `weight_s`, `weight_m`, `weight_l` | numeric(5,2)? | **manual**: копия шкалы подразделения на момент создания |
+| `project_id` | uuid? → projects restrict | **fixed**: необязательная привязка (справочная) |
+| `version` | int | |
+
+CHECK:
+- `kind='fixed'` ⇒ `weight BETWEEN 1 AND 100`, `source`, `weight_*` — NULL;
+- `kind='manual'` ⇒ `source IS NOT NULL`, `1 <= weight_s < weight_m < weight_l <= 100`, `weight` и `project_id` — NULL.
+
+Копия весов при создании реализует правило «правка шкалы действует на новые, у существующих не меняется». Тип критерия не меняется на месте: «смена типа» — одна транзакция «удалить `review_items` критерия → сменить `kind` и поля» с подтверждением сброса (INV-8).
+Сумма весов `fixed` проверяется **при публикации**, а не при записи: если у подразделения нет `manual`-критериев, Σ `weight` всех `fixed` = 100 (допуск 0,001). Шире — [04, §5](04-contracts.md) (`period.not_ready`). Вопрос о снятии ограничения — [бизнес-логика, §11](../product/01-business-logic.md).
+
+## 5. Кварталы
+
+### `periods` (`periods`)
+`department_id → departments restrict`, `year int`, `quarter int` (1–4), `title text`, `starts_on date`, `ends_on date`, `deadline_on date`, `status text` (`active` \| `published`), `published_at?`, `published_by? → users set null`, `version`.
+- unique `(department_id, year, quarter)`;
+- частичный unique `(department_id)` where `status='active'` — **не более одного активного**;
+- CHECK `starts_on <= ends_on`, `status='published'` ⇒ `published_at IS NOT NULL`.
+Название, даты и срок считает сервер из `(year, quarter)`. Создать можно, только если нет `active` (use-case + индекс).
+
+### `period_participants` (`periods`)
+PK `(period_id → periods cascade, employee_id → users restrict)`, `job_title_id uuid` (**без FK**: ребра `periods → directories` нет), `added_at`.
+Состав фиксируется при создании квартала: текущие сотрудники подразделения. `job_title_id` — должность в квартале; назначение метрик идёт по ней и обновляется при смене должности ([01, §4](01-overview.md)).
+
+## 6. Оценки
+
+### `reviews` (`reviews`)
+| Колонка | Тип | Правило |
+| --- | --- | --- |
+| `period_id` | uuid → periods restrict | |
+| `employee_id` | uuid → users restrict | |
+| `department_id` | uuid | **без FK** (ребра `reviews → departments` нет), копия из квартала; фильтр INV-1 |
+| `status` | text | `draft` \| `submitted` \| `reviewed` |
+| `self_comment`, `manager_comment` | text default '' | |
+| `return_comment` | text? | причина возврата; чистится при следующей отправке |
+| `submitted_at`, `reviewed_at` | timestamptz? | |
+| `version` | int | |
+
+Unique `(period_id, employee_id)` — **одна оценка на сотрудника в квартале**. Создаётся при создании квартала (`PeriodParticipantListener`), статус `draft`.
+CHECK: `status='draft'` ⇒ `reviewed_at IS NULL`; `status='reviewed'` ⇒ `submitted_at` и `reviewed_at` not null **кроме** случая «критерии только `fixed`, самооценки не было» — тогда `submitted_at` может быть NULL.
+Итоговый процент **не хранится** в живых строках: считается `@kpi/scoring` при чтении; фиксируется в снимке.
+
+### `review_items` (`reviews`)
+Единая таблица ответов и баллов.
+| Колонка | Тип | Правило |
+| --- | --- | --- |
+| `review_id` | uuid → reviews cascade | |
+| `criterion_id` | uuid → criteria restrict | |
+| `criterion_kind` | text | `fixed` \| `manual`, копия `criteria.kind` (для индексов и CHECK) |
+| `position` | int | порядок позиций ручного критерия |
+| `title` | text? | manual/`free`: название работы |
+| `project_id` | uuid? → projects restrict | manual/`projects`: проект |
+| `size` | text? | `S` \| `M` \| `L` (manual) |
+| `self_score` | numeric(5,2)? | 0–100 |
+| `manager_score` | numeric(5,2)? | 0–100; **не отдаётся сотруднику до публикации** (INV-3) |
+
+- `fixed` ⇒ **одна строка** на `(review_id, criterion_id)`: `title`, `project_id`, `size` — NULL. Частичный unique `(review_id, criterion_id)` where `criterion_kind='fixed'`.
+- `manual` ⇒ **строка на позицию** сотрудника; `size` обязателен для заполненной позиции; unique `(review_id, criterion_id, project_id)` where `project_id IS NOT NULL` (проект без повторов).
+- Позиция считается в расчёте, только если есть название (`free`) или проект (`projects`) **и** размер; иначе вес 0 (правило `@kpi/scoring`).
+- `id` позиции — постоянный UUID, генерирует клиент; переживает сохранения.
+- Вес позиции не хранится: берётся из критерия (`weight` или `weight_{s|m|l}` по `size`). В снимок кладётся уже вычисленный.
+- Баллы руководителя по `manual` ставятся **на позицию сотрудника** (`manager_score` той же строки).
+
+## 7. Публикация
+
+### `publication_snapshots` (`publications`)
+`period_id → periods restrict`, `employee_id? → users restrict`, `department_id uuid` (**без FK**), `formula_version text`, `payload jsonb not null`, `created_by? uuid` (без FK), `created_at`.
+- `employee_id IS NULL` — **строка квартала**; иначе — **строка сотрудника**. Unique `(period_id, employee_id)` **NULLS NOT DISTINCT** (PostgreSQL 15+).
+- Таблица только дополняется: триггер отклоняет `UPDATE` и `DELETE` (INV-2). SQL триггера дописывается в миграцию руками — `drizzle-kit` триггеров не знает.
+- Все строки квартала пишутся в той же транзакции, что и `periods.status='published'`.
+
+`payload` строки квартала: `{ period: {title, starts_on, ends_on}, participants: [{id, name, jobTitle}], metrics: [{id, title, jobTitleIds, criteria: [{id, kind, title, weight | {s,m,l}, source}]}], weightScale: {s,m,l} }`.
+`payload` строки сотрудника: `{ employee: {id, name, jobTitle}, items: [{criterionId, title?, projectName?, size?, weight, selfScore, managerScore}], selfComment, managerComment, total, perMetric: [{metricId, score, weightPercent, contribution}] }`, где `total` — процент премии (одна цифра после запятой). `formula_version` — например `weighted-v1`.
+Последующая смена должностей, метрик, проектов снимок не меняет. Сотрудник читает только **свою** строку: фильтр `employee_id = viewer.id` в SQL.
+
+## 8. Аудит и платформа
+
+### `record_changes` (`activity`, ядро)
+`department_id uuid?` (без FK), `record_type text` (`metric`, `criterion`, `period`, `review`, `user`, `weight_scale`, …), `record_id uuid`, `record_version int?`, `actor_id uuid` (без FK), `origin text` (`user` \| `system` \| `reset`), `kind text` (`created` \| `updated` \| `deleted` \| `submitted` \| `reviewed` \| `returned` \| `published` \| …), `delta jsonb` (`{поле: [было, стало]}`), `created_at`.
+Только дополняется (триггер, как в `publication_snapshots`). Индекс `(record_type, record_id, created_at)`, `(department_id, created_at)`. Содержимое комментариев и пароли в `delta` не пишутся.
+
+### `idempotency_keys` (platform)
+PK `(user_id, operation, key)`, `request_hash text`, `result jsonb?` (ссылка на результат, не его рендер), `expires_at` (24 ч). Очистка просроченных — при `claim` того же пользователя (`// DEFERRED:` общее задание).
+
+### `rate_limit_buckets` (platform)
+PK `(key, window_start)`, `count int`. Используется входом (`auth.rate_limited`); счётчики в Postgres, не в памяти (INV-9).
+
+## 9. Диаграмма связей
+
+```
+departments ─┬─ job_titles ─────────────┐
+             ├─ projects                │
+             ├─ weight_scales (1:1)     │
+             ├─ users ──────────────────┤
+             ├─ metrics ─┬ metric_job_titles
+             │           └ criteria ────┐
+             └─ periods ─┬ period_participants
+                         ├ reviews ── review_items ─→ criteria
+                         └ publication_snapshots
+record_changes, idempotency_keys, rate_limit_buckets — без FK
+azure_people ──→ users (users.azure_person_id)      invites ──→ users (user_id), invites.department_id — без FK
+azure_projects — без FK: projects.external_id совпадает по значению
+```
+
+## 10. Миграции
+
+- Схема в TypeScript — единственный источник истины. `drizzle-kit generate` создаёт миграцию **из** схемы; `pull`/интроспекцию не запускать.
+- `drizzle.config.ts`: `schema: ./src/platform/db/schema.ts` (барель), `out: ./src/db/migrations`, `dialect: 'postgresql'`; `.env` читается через `process.loadEnvFile`, не перекрывая заданное окружение.
+- Применение — отдельный шаг (`npm run migrate`), не при старте сервера. `npm run makemigration` — генерация. `_journal.json` руками не править; перед `generate` — rebase на `main`: иначе миграция будет пропущена навсегда с отчётом об успехе. `npm run check-journal` — в `npm run check`.
+- **Миграция N работает с кодом N−1** (выкладка без остановки: сначала миграция, потом реплики). Expand/contract:
+
+| Изменение | Шаги |
+| --- | --- |
+| Добавить колонку | nullable или с default → код → при нужде `NOT NULL` через `CHECK … NOT VALID` + `VALIDATE` |
+| Переименовать / сменить тип | новая колонка → пишем в обе → перенос пачками → читаем новую → удаляем старую **следующим** релизом |
+| Удалить | убрать использование → через релиз удалить |
+| Индекс | `CREATE INDEX CONCURRENTLY` отдельной миграцией вне транзакции |
+| Триггеры, частичные индексы с `NULLS NOT DISTINCT` | SQL дописан руками в сгенерированную миграцию, с комментарием «hand-written» |
+
+- В миграции `SET lock_timeout = '3s'`. Обратных миграций нет; откат — восстановление из резервной копии или компенсирующая миграция вперёд.
+- Сид справочников (три должности, шкала 10/15/20) — отдельная миграция данных, идемпотентная (`ON CONFLICT DO NOTHING`).
+
+## 11. Сиды для разработки
+
+`npm run seed-dev` (только `NODE_ENV != production`, идемпотентно): подразделение «Демо», руководитель, три сотрудника (Разработчик, Аналитик, Дизайнер), администратор вне подразделения, две метрики (одна с `fixed`-критериями Σ=100, одна с `manual` `free`), проекты, активный квартал с пустыми оценками. Пароли — из `apps/api/.env.example` (только dev). Первый администратор production — `npm run invite-admin` ([05, §6](05-access.md)); сид в production не запускается.
