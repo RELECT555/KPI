@@ -18,37 +18,6 @@ const base = {
   'GET /periods/current': { status: 404, body: envelope('period.not_found') },
 };
 
-test('creates a metric: sends the typed fields and the chosen assignment', async () => {
-  let saved: unknown;
-  const calls = stubApi({
-    ...base,
-    'POST /metrics': (request) => {
-      saved = request;
-      return { status: 201, body: metric({ id: 'm9', title: 'Новая', criteria: [] }) };
-    },
-  });
-  renderApp(<SaveMetricForm metricId="new" onSaved={() => {}} />);
-
-  fireEvent.change(await screen.findByLabelText('Название'), { target: { value: '  Командная работа  ' } });
-  fireEvent.click(await screen.findByRole('button', { name: 'Аналитик' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Создать метрику' }));
-
-  await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/metrics')).toBe(true));
-  const post = calls.find((c) => c.method === 'POST');
-  expect(post?.body).toEqual({ title: 'Командная работа', description: '', jobTitleIds: ['j2'] });
-  expect(saved).toBeDefined();
-});
-
-test('an empty title is refused in the form and nothing is sent', async () => {
-  const calls = stubApi(base);
-  renderApp(<SaveMetricForm metricId="new" onSaved={() => {}} />);
-
-  fireEvent.click(await screen.findByRole('button', { name: 'Создать метрику' }));
-
-  expect(await screen.findByText('Введите название.')).toBeInTheDocument();
-  expect(calls.some((c) => c.method === 'POST')).toBe(false);
-});
-
 test('a change that would reset answers asks first, then repeats the SAME request with confirmReset', async () => {
   let attempt = 0;
   const calls = stubApi({

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from '@rstest/core';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderApp, resetApp, stubApi, useRussian } from '../../../../tests/harness';
 import { MANAGER, envelope } from '../../../../tests/metrics-fixtures';
 import { EditWeightScaleForm } from './EditWeightScaleForm';
@@ -29,6 +29,52 @@ test('S not below M is refused with the reason and the save button stays off', a
   expect(await screen.findByText('Значения должны строго расти: S меньше M, M меньше L.')).toBeInTheDocument();
   expect(await screen.findByRole('button', { name: 'Сохранить шкалу' })).toBeDisabled();
   expect(calls.some((c) => c.method === 'PUT')).toBe(false);
+});
+
+test('the three sizes are one named group, so the bare letters read as weights by size', async () => {
+  stubApi(base);
+  renderApp(<EditWeightScaleForm />);
+
+  const group = await screen.findByRole('group', { name: 'Вес позиции по размеру' });
+  expect(within(group).getAllByRole('textbox')).toHaveLength(3);
+});
+
+test('with nothing changed there is no save button; it comes with a change and goes when the value is put back', async () => {
+  stubApi(base);
+  renderApp(<EditWeightScaleForm />);
+
+  const s = await field('S');
+  expect(screen.queryByRole('button', { name: 'Сохранить шкалу' })).toBeNull();
+
+  fireEvent.change(s, { target: { value: '5' } });
+  expect(await screen.findByRole('button', { name: 'Сохранить шкалу' })).toBeEnabled();
+
+  fireEvent.change(s, { target: { value: '10' } });
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Сохранить шкалу' })).toBeNull());
+});
+
+test('only the fields that break the rule are marked, and the rule stays on screen with the reason', async () => {
+  stubApi(base);
+  renderApp(<EditWeightScaleForm />);
+
+  fireEvent.change(await field('M'), { target: { value: '5' } });
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Значения должны строго расти');
+  expect(await field('S')).toHaveAttribute('aria-invalid', 'true');
+  expect(await field('M')).toHaveAttribute('aria-invalid', 'true');
+  expect((await field('L')).getAttribute('aria-invalid')).toBeNull();
+  expect(screen.getByText(/Целые числа от 1 до 100/)).toBeInTheDocument();
+});
+
+test('after a save the focus goes to the group, not onto the page', async () => {
+  stubApi({ ...base, 'PUT /weight-scale': { body: { s: 5, m: 15, l: 20, version: 3 } } });
+  renderApp(<EditWeightScaleForm />);
+
+  fireEvent.change(await field('S'), { target: { value: '5' } });
+  fireEvent.click(await screen.findByRole('button', { name: 'Сохранить шкалу' }));
+
+  const group = screen.getByRole('group', { name: 'Вес позиции по размеру' });
+  await waitFor(() => expect(group).toHaveFocus());
 });
 
 test.each([

@@ -36,26 +36,17 @@ describe('checkReadiness: the first reason by order', () => {
     assert.equal((checkReadiness({ ...ready(), metrics: [blankCriterion] }) as { reason: string }).reason, 'metric_title_empty');
   });
 
-  it('4 weights_sum: only fixed criteria and the sum is not 100, with the sum in the answer', () => {
-    const res = checkReadiness({ ...ready(), metrics: [metric(fixed(60), fixed(30))] });
-    assert.deepEqual(res, { ready: false, reason: 'weights_sum', action: 'metrics', sum: 90 });
+  it('weights are normalised, so no total is required: fixed weights that do not add up to 100 are ready (Q-K2)', () => {
+    for (const weights of [[60, 30], [10, 15, 20], [100, 100], [33.33, 33.33, 33.33]]) {
+      const res = checkReadiness({ ...ready(), metrics: [metric(...weights.map((w) => fixed(w)))] });
+      assert.deepEqual(res, { ready: true }, weights.join('+'));
+    }
   });
 
-  it('4 weights_sum: tolerance 0.001 — 33.333 × 3 is 100', () => {
-    assert.deepEqual(checkReadiness({ ...ready(), metrics: [metric(fixed(33.333), fixed(33.333), fixed(33.333))] }), { ready: true });
-    const off = checkReadiness({ ...ready(), metrics: [metric(fixed(33.33), fixed(33.33), fixed(33.33))] });
-    assert.equal((off as { reason: string }).reason, 'weights_sum');
-  });
-
-  it('4 weights_sum: a department with a manual criterion needs no 100% (Q-K2)', () => {
+  it('a manual criterion changes nothing about weights either', () => {
     const mixed = metric(fixed(10), { title: 'Own work', kind: 'manual', weight: null });
     const res = checkReadiness({ employees: [employee('Ann', { hasManualCriterion: true, selfComplete: true })], metrics: [mixed] });
     assert.deepEqual(res, { ready: true });
-  });
-
-  it('4 weights_sum: metrics without criteria add up to 0, not 100', () => {
-    const res = checkReadiness({ ...ready(), metrics: [metric()] });
-    assert.deepEqual(res, { ready: false, reason: 'weights_sum', action: 'metrics', sum: 0 });
   });
 
   it('5 employee_without_metrics names the first such employee', () => {

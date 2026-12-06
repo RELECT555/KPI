@@ -3,14 +3,13 @@
 // finding is the answer. The same function serves `periodsReadiness` (a plain
 // answer) and `periodsPublish` (re-run under the lock of the quarter, a refusal).
 //
-// DEFERRED: Q-K2 — "Σ of the fixed weights = 100" is required only when the
-// department has no manual criterion (the default of the open question).
+// Q-K2 (decided): there is no "Σ of the weights = 100" check. A weight is the percent of a
+// size S/M/L of the department scale and the formula normalises weights by itself.
 
 export type ReadinessReason =
   | 'no_employees'
   | 'no_metrics'
   | 'metric_title_empty'
-  | 'weights_sum'
   | 'employee_without_metrics'
   | 'review_not_reviewed'
   | 'scores_incomplete';
@@ -24,8 +23,6 @@ export interface NotReady {
   action?: ReadinessAction;
   employeeId?: string;
   employeeName?: string;
-  /** `weights_sum`: what the fixed weights add up to now. */
-  sum?: number;
 }
 
 export type Readiness = { ready: true } | NotReady;
@@ -61,20 +58,7 @@ export interface ReadinessInput {
   metrics: readonly ReadinessMetric[];
 }
 
-/** Weights are compared in integer thousandths, so that 33.333 × 3 does not trip on float noise. */
-const MILLI = 1000;
-const TOTAL_MILLI = 100 * MILLI;
-const TOLERANCE_MILLI = 1;
-
 const blank = (title: string): boolean => title.trim().length === 0;
-
-/** `null` = the rule holds. A department with a manual criterion needs no 100% (the weights are normalised). */
-function fixedWeightsSum(metrics: readonly ReadinessMetric[]): number | null {
-  const criteria = metrics.flatMap((m) => m.criteria);
-  if (criteria.some((c) => c.kind === 'manual')) return null;
-  const milli = criteria.reduce((acc, c) => acc + Math.round((c.weight ?? 0) * MILLI), 0);
-  return Math.abs(TOTAL_MILLI - milli) <= TOLERANCE_MILLI ? null : milli / MILLI;
-}
 
 const about = (e: ReadinessEmployee) => ({ employeeId: e.employeeId, employeeName: e.displayName });
 
@@ -85,8 +69,6 @@ export function checkReadiness(input: ReadinessInput): Readiness {
   if (metrics.some((m) => blank(m.title) || m.criteria.some((c) => blank(c.title)))) {
     return { ready: false, reason: 'metric_title_empty', action: 'metrics' };
   }
-  const sum = fixedWeightsSum(metrics);
-  if (sum !== null) return { ready: false, reason: 'weights_sum', action: 'metrics', sum };
 
   const withoutMetrics = employees.find((e) => !e.hasAssignedMetrics);
   if (withoutMetrics) return { ready: false, reason: 'employee_without_metrics', action: 'metrics', ...about(withoutMetrics) };

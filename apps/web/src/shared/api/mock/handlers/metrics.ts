@@ -95,12 +95,23 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
 const isStringArray = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
 const validTitle = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '' && v.length <= 110;
 
+// The shape and the arithmetic of the server's `metricsSummary` (docs/backend/04-contracts.md).
 function summary() {
-  const fixedTotal = criteria.reduce((sum, c) => sum + (c.kind === 'fixed' ? (c.weight ?? 0) : 0), 0);
-  const hasManual = criteria.some((c) => c.kind === 'manual');
-  const remaining = Math.round((100 - fixedTotal) * 1000) / 1000;
-  const status = Math.abs(fixedTotal - 100) < 0.001 ? 'exact' : fixedTotal < 100 ? 'under' : 'over';
-  return { fixedTotal, remaining, status, hasManual };
+  const fixed = criteria.filter((c) => c.kind === 'fixed');
+  const manualCount = criteria.length - fixed.length;
+  const milli = fixed.reduce((sum, c) => sum + Math.round((c.weight ?? 0) * 1000), 0);
+  const gap = 100_000 - milli;
+  const reached = Math.abs(gap) <= 1;
+  const status =
+    manualCount > 0 ? 'not_required' : reached ? 'distributed' : gap > 0 ? 'remaining' : 'exceeded';
+  return {
+    fixedCount: fixed.length,
+    manualCount,
+    fixedWeightTotal: milli / 1000,
+    remaining: reached || gap < 0 ? 0 : gap / 1000,
+    excess: reached || gap > 0 ? 0 : -gap / 1000,
+    status,
+  };
 }
 
 function applyCriterion(target: MockCriterion, body: Record<string, unknown>): MockResponse | undefined {

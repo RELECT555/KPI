@@ -1,10 +1,11 @@
-import { randomBytes } from 'node:crypto';
 import postgres from 'postgres';
 import { hashPassword } from '../platform/auth/password.js';
 
 // `npm run seed-dev` — dev accounts for signing in (docs/backend/02-data-model.md
-// §"seed-dev"). Idempotent: re-running keeps the department and job title and
-// RESETS the demo passwords, printing the new ones. Never runs in production.
+// §"seed-dev"). Local sign-in never provisions a user, so a fresh database has
+// no one to sign in as; this script is that someone. Idempotent: re-running
+// keeps the department and job title and RESETS the demo password to
+// DEV_PASSWORD. A TEST value for this machine's database; never runs in production.
 //
 // DEFERRED (the doc lists more): projects, metrics, the active quarter, the
 // administrator outside a department. Add them with their modules.
@@ -18,6 +19,7 @@ if (!url) {
   process.exit(1);
 }
 
+export const DEV_PASSWORD = 'kpi-dev-password';
 const DEPARTMENT = 'Демо';
 const JOB_TITLE = 'Разработчик';
 const ACCOUNTS = [
@@ -27,20 +29,21 @@ const ACCOUNTS = [
 
 const sql = postgres(url, { max: 1, onnotice: () => {} });
 try {
-  const passwords = new Map<string, string>();
   await sql.begin(async (tx) => {
     const [dept] = await tx<{ id: string }[]>`
       insert into departments (name) values (${DEPARTMENT})
       on conflict (lower(name)) do update set name = departments.name
       returning id`;
+    // A department made through the app gets its S/M/L scale from `department-defaults`; a direct insert must too.
+    await tx`
+      insert into weight_scales (department_id, s, m, l) values (${dept!.id}, 10, 15, 20)
+      on conflict (department_id) do nothing`;
     const [title] = await tx<{ id: string }[]>`
       insert into job_titles (department_id, name) values (${dept!.id}, ${JOB_TITLE})
       on conflict (department_id, lower(name)) do update set name = job_titles.name
       returning id`;
     for (const a of ACCOUNTS) {
-      const password = randomBytes(9).toString('base64url');
-      passwords.set(a.email, password);
-      const hash = await hashPassword(password);
+      const hash = await hashPassword(DEV_PASSWORD);
       const jobTitleId = a.role === 'employee' ? title!.id : null;
       await tx`
         insert into users (email, display_name, role, department_id, job_title_id, auth_provider, password_hash)
@@ -52,8 +55,8 @@ try {
               updated_at = now()`;
     }
   });
-  console.log('Dev accounts (local provider):');
-  for (const [email, password] of passwords) console.log(`  ${email}  ${password}`);
+  for (const a of ACCOUNTS) console.log(`${a.email}: ready`);
+  console.log('Password for all: DEV_PASSWORD in apps/api/src/db/seed-dev.ts');
 } finally {
   await sql.end({ timeout: 2 });
 }

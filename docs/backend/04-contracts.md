@@ -144,12 +144,11 @@
 | 1 | `no_employees` | в подразделении нет сотрудников | — |
 | 2 | `no_metrics` | метрик нет | `metrics` |
 | 3 | `metric_title_empty` | пустое название метрики/критерия | `metrics` |
-| 4 | `weights_sum` | только `fixed`-критерии и Σ весов ≠ 100 (допуск 0,001); `meta.sum` | `metrics` |
-| 5 | `employee_without_metrics` | сотруднику не назначено метрик | `metrics` |
-| 6 | `review_not_reviewed` | оценка не `reviewed` | `review` |
-| 7 | `scores_incomplete` | не все баллы руководителя 0–100 (для manual ещё и самооценка) | `review` |
+| 4 | `employee_without_metrics` | сотруднику не назначено метрик | `metrics` |
+| 5 | `review_not_reviewed` | оценка не `reviewed` | `review` |
+| 6 | `scores_incomplete` | не все баллы руководителя 0–100 (для manual ещё и самооценка) | `review` |
 
-Публикация повторяет проверку **внутри транзакции** под блокировкой квартала: между `readiness` и `publish` состояние могло измениться. Порядок шагов: `markPublishedInTx` (исключительная блокировка + статус) → факты → проверка → снимок → запись истории; отказ откатывает всё, включая смену статуса. Кроме `meta.employeeId` отдаётся `meta.employeeName` (экран показывает имя без второго запроса). Правило 4 (Q-K2): сумма весов проверяется, только если у подразделения нет ни одного `manual`-критерия.
+Публикация повторяет проверку **внутри транзакции** под блокировкой квартала: между `readiness` и `publish` состояние могло измениться. Порядок шагов: `markPublishedInTx` (исключительная блокировка + статус) → факты → проверка → снимок → запись истории; отказ откатывает всё, включая смену статуса. Кроме `meta.employeeId` отдаётся `meta.employeeName` (экран показывает имя без второго запроса). Суммы весов не проверяются (Q-K2 закрыт 2026-12-07): `weights_sum` и `meta.sum` из ответа убраны.
 
 ## 6. Каталог маршрутов
 
@@ -219,7 +218,7 @@
 | --- | --- | --- | --- | --- |
 | `metricsList` | GET `/metrics` | `metric.manage` | | с критериями и назначением |
 | `metricsAssigned` | GET `/metrics/assigned` | `period.read` | | метрики, назначенные зрителю по его должности, и метрики всей команды, с критериями, без архивных; так сотрудник читает `/metrics` без `metric.manage`. Нет должности (руководитель) — `[]`; на этот случай есть `metricsList` |
-| `metricsSummary` | GET `/metrics/summary` | `metric.manage` | | `{ fixedCount, manualCount, fixedWeightTotal, remaining, excess, status }`; `status` = `distributed` | `remaining` | `exceeded` | `not_required` (есть `manual` — 100% не требуется); только информативно, правило проверяет публикация |
+| `metricsSummary` | GET `/metrics/summary` | `metric.manage` | | `{ fixedCount, manualCount, fixedWeightTotal, remaining, excess, status }`; `status` = `distributed` | `remaining` | `exceeded` | `not_required` (есть `manual` — 100% не требуется); только информативно: публикацию не блокирует (Q-K2 закрыт), экраны его не показывают |
 | `metricsGet` | GET `/metrics/:id` | `metric.manage` | | |
 | `metricsCreate` | POST `/metrics` | `metric.manage` | I | `{ title, description, jobTitleIds[] }` |
 | `metricsUpdate` | PATCH `/metrics/:id` | `metric.manage` | V R | название, описание, назначение; смена назначения затрагивает оценки |

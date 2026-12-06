@@ -5,13 +5,14 @@ import { Banner, Sheet, SheetContent } from '@/shared/ui';
 import { Can } from '@/entities/permission';
 import { useMetricsGetQuery, useSettingsLocked } from '@/entities/metric';
 import { DeleteMetricButton } from '@/features/delete-metric';
+import { CreateMetricForm } from '@/features/create-metric';
 import { NEW_METRIC, SaveMetricForm } from '@/features/save-metric';
 import { CriteriaList } from './CriteriaList';
 
 interface Props {
   /** `'new'` or a metric id opens the panel; `undefined` closes it. The URL owns this (`?metric=`). */
   metricId: string | undefined;
-  /** A new metric was created: switch the panel to it so criteria can be added. */
+  /** A new metric was created but one of its criteria did not save: open the metric to finish it. */
   onCreated: (metricId: string) => void;
   onClose: () => void;
 }
@@ -39,9 +40,11 @@ export function MetricEditor({ metricId, onCreated, onClose }: Props) {
     if (metricId !== undefined) setShown(metricId);
   }, [metricId]);
   const id = metricId ?? shown;
+  // A new metric is being written to the server: closing now would leave it half made, unseen.
+  const [saving, setSaving] = useState(false);
 
   return (
-    <Sheet open={metricId !== undefined} onOpenChange={(open) => !open && onClose()}>
+    <Sheet open={metricId !== undefined} onOpenChange={(open) => !open && !saving && onClose()}>
       <SheetContent side="right" title={t('editor.title')} className="w-full max-w-full overflow-y-auto sm:w-[40rem] sm:max-w-[40rem]">
         {id === undefined ? null : (
           <div className="flex flex-col gap-6 p-6">
@@ -51,11 +54,11 @@ export function MetricEditor({ metricId, onCreated, onClose }: Props) {
                 {t('board.locked_description')}
               </Banner>
             ) : null}
-            <SaveMetricForm metricId={id} onSaved={(savedId) => savedId !== id && onCreated(savedId)} />
             {id === NEW_METRIC ? (
-              <p className="text-sm text-muted-foreground">{t('editor.criteria_after_create')}</p>
+              <CreateMetricForm onDone={onClose} onPartial={onCreated} onCancel={onClose} onSavingChange={setSaving} />
             ) : (
               <>
+                <SaveMetricForm metricId={id} />
                 <CriteriaList metricId={id} />
                 {locked ? null : (
                   <Can action="metric.manage">

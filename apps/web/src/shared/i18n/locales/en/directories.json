@@ -6,7 +6,8 @@
   },
   "scale": {
     "title": "S/M/L weight scale",
-    "description": "The weight of a manual position depends on its size. Edits apply to new criteria only.",
+    "description": "A criterion's weight comes from its size: S, M or L. Edits apply to new criteria only.",
+    "sizes_label": "Position weight by size",
     "size": {
       "s": "S",
       "m": "M",
@@ -56,3 +57,7 @@
     "load_failed": "Could not load projects"
   }
 }
+  },
+  "size": {
+    "group_label": "Criterion size",
+    "off_scale": "The weight is {{weight}}% now, which is not on the scale. Pick a size."

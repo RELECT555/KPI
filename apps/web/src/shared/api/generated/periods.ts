@@ -101,14 +101,12 @@ export type Readiness = {
     | 'no_employees'
     | 'no_metrics'
     | 'metric_title_empty'
-    | 'weights_sum'
     | 'employee_without_metrics'
     | 'review_not_reviewed'
     | 'scores_incomplete';
   action?: 'metrics' | 'review';
   employeeId?: string;
   employeeName?: string;
-  sum?: number;
 };
 export type PublishedPeriod = {
   id: string;

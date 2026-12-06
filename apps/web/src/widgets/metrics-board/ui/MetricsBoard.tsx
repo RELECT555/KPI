@@ -4,8 +4,7 @@ import { Banner, Button, Skeleton, StateMessage } from '@/shared/ui';
 import { Can, useCan } from '@/entities/permission';
 import { useJobTitlesListQuery, useProjectsListQuery } from '@/entities/directory';
 import { useMetricsListQuery, useSettingsLocked } from '@/entities/metric';
-import { MetricRow } from './MetricRow';
-import { WeightDistribution } from './WeightDistribution';
+import { MetricCard } from './MetricCard';
 
 interface Props {
   /** The metric whose editor is open. */
@@ -79,10 +78,9 @@ export function MetricsBoard({ selectedId, onOpen }: Props) {
           {t('board.locked_description')}
         </Banner>
       ) : null}
-      <WeightDistribution />
-      <ul className="flex flex-col gap-3" aria-label={t('board.list_label')}>
+      <ul className="grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label={t('board.list_label')}>
         {list.data.map((metric) => (
-          <MetricRow
+          <MetricCard
             key={metric.id}
             metric={metric}
             jobTitles={jobTitles.data ?? []}

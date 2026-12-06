@@ -4,13 +4,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { Button, Input, Label, Skeleton, StateMessage, Textarea, Toggle, VersionConflictBanner } from '@/shared/ui';
+import { Button, Input, Label, Skeleton, StateMessage, Textarea, VersionConflictBanner } from '@/shared/ui';
 import { isVersionConflict, useErrorToast } from '@/shared/lib';
 import { Can } from '@/entities/permission';
-import { useJobTitlesListQuery } from '@/entities/directory';
+import { JobTitleToggles } from '@/entities/directory';
 import {
   ResetConfirmDialog,
-  useMetricsCreateMutation,
   useMetricsGetQuery,
   useMetricsUpdateMutation,
   useResetGuard,
@@ -19,7 +18,7 @@ import {
   type MetricInput,
 } from '@/entities/metric';
 
-/** The id that stands for "a metric that does not exist yet" (`?metric=new`). */
+/** The id that stands for "a metric that does not exist yet" (`?metric=new`); creating is `create-metric`'s. */
 export const NEW_METRIC = 'new';
 
 const schema = z.object({
@@ -29,10 +28,10 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-const valuesOf = (metric: Metric | undefined): Values => ({
-  title: metric?.title ?? '',
-  description: metric?.description ?? '',
-  jobTitleIds: metric?.jobTitleIds ?? [],
+const valuesOf = (metric: Metric): Values => ({
+  title: metric.title,
+  description: metric.description,
+  jobTitleIds: metric.jobTitleIds,
 });
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
@@ -47,8 +46,8 @@ function changesOf(metric: Metric, values: Values): Partial<MetricInput> {
 }
 
 interface FormProps {
-  metric: Metric | undefined;
-  onSaved: (metricId: string) => void;
+  metric: Metric;
+  onSaved?: (metricId: string) => void;
   /** Re-read the row after a conflict. */
   reload?: () => void;
   reloading?: boolean;
@@ -58,13 +57,11 @@ function MetricForm({ metric, onSaved, reload, reloading }: FormProps) {
   const { t } = useTranslation('metrics');
   const notifyError = useErrorToast();
   const locked = useSettingsLocked();
-  const jobTitles = useJobTitlesListQuery();
-  const [create, { isLoading: creating }] = useMetricsCreateMutation();
   const [update, { isLoading: updating }] = useMetricsUpdateMutation();
   const guard = useResetGuard();
   const [conflict, setConflict] = useState(false);
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: valuesOf(metric) });
-  const { errors } = form.formState;
+  const { errors, isDirty, dirtyFields } = form.formState;
 
   function onError(error: unknown) {
     if (isVersionConflict(error)) {
@@ -75,18 +72,6 @@ function MetricForm({ metric, onSaved, reload, reloading }: FormProps) {
 
   async function save(values: Values) {
     setConflict(false);
-    if (!metric) {
-      try {
-        const created = await create({
-          body: { title: values.title.trim(), description: values.description, jobTitleIds: values.jobTitleIds },
-        }).unwrap();
-        toast.success(t('save.created'));
-        onSaved(created.id);
-      } catch (error) {
-        notifyError(error);
-      }
-      return;
-    }
     const changes = changesOf(metric, values);
     if (Object.keys(changes).length === 0) return;
     await guard.run(async (confirmReset) => {
@@ -96,12 +81,12 @@ function MetricForm({ metric, onSaved, reload, reloading }: FormProps) {
       }).unwrap();
       toast.success(t('save.saved'));
       form.reset({ ...values, title: values.title.trim() });
-      onSaved(metric.id);
+      onSaved?.(metric.id);
     }, onError);
   }
 
   const submit = form.handleSubmit((values) => save(values));
-  const busy = creating || updating || guard.busy;
+  const busy = updating || guard.busy;
 
   return (
     <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-5">
@@ -137,7 +122,7 @@ function MetricForm({ metric, onSaved, reload, reloading }: FormProps) {
         <Label htmlFor="metric-description">{t('form.description')}</Label>
         <Textarea
           id="metric-description"
-          rows={3}
+          rows={2}
           disabled={locked}
           aria-invalid={errors.description ? true : undefined}
           aria-describedby={errors.description ? 'metric-description-error' : undefined}
@@ -154,52 +139,22 @@ function MetricForm({ metric, onSaved, reload, reloading }: FormProps) {
         <span id="metric-assignment-label" className="text-sm font-medium">
           {t('form.assignment')}
         </span>
-        {jobTitles.isLoading ? (
-          <Skeleton className="h-8 w-64" />
-        ) : jobTitles.isError ? (
-          <StateMessage
-            layout="row"
-            role="alert"
-            title={t('form.job_titles_failed')}
-            action={
-              <Button type="button" size="sm" variant="outline" onClick={() => void jobTitles.refetch()}>
-                {t('form.retry')}
-              </Button>
-            }
-          />
-        ) : (
-          <Controller
-            control={form.control}
-            name="jobTitleIds"
-            render={({ field }) => (
-              <div className="flex flex-wrap gap-1.5">
-                {(jobTitles.data ?? []).map((title) => (
-                  <Toggle
-                    key={title.id}
-                    size="sm"
-                    variant="outline"
-                    disabled={locked}
-                    pressed={field.value.includes(title.id)}
-                    onPressedChange={(on) =>
-                      field.onChange(on ? [...field.value, title.id] : field.value.filter((id) => id !== title.id))
-                    }
-                  >
-                    {title.name}
-                  </Toggle>
-                ))}
-              </div>
-            )}
-          />
-        )}
+        <Controller
+          control={form.control}
+          name="jobTitleIds"
+          render={({ field }) => <JobTitleToggles value={field.value} onChange={field.onChange} disabled={locked} />}
+        />
         <p className="text-sm text-muted-foreground">{t('form.assignment_hint')}</p>
-        {metric ? <p className="text-sm text-muted-foreground">{t('form.assignment_reset_hint')}</p> : null}
+        {dirtyFields.jobTitleIds ? (
+          <p className="text-sm text-muted-foreground">{t('form.assignment_reset_hint')}</p>
+        ) : null}
       </div>
 
-      {locked ? null : (
+      {locked || !isDirty ? null : (
         <Can action="metric.manage">
           <div>
             <Button type="submit" disabled={busy}>
-              {metric ? t('save.update') : t('save.create')}
+              {t('save.update')}
             </Button>
           </div>
         </Can>
@@ -211,15 +166,10 @@ function MetricForm({ metric, onSaved, reload, reloading }: FormProps) {
 }
 
 /**
- * Create (`metricId="new"`) or edit one metric's own fields: title, description and
+ * Edit one metric's own fields: title, description and
  * the job titles it is assigned to. Criteria are `save-criterion`'s. Props are ids only.
  */
-export function SaveMetricForm({ metricId, onSaved }: { metricId: string; onSaved: (metricId: string) => void }) {
-  if (metricId === NEW_METRIC) return <MetricForm metric={undefined} onSaved={onSaved} />;
-  return <ExistingMetricForm metricId={metricId} onSaved={onSaved} />;
-}
-
-function ExistingMetricForm({ metricId, onSaved }: { metricId: string; onSaved: (metricId: string) => void }) {
+export function SaveMetricForm({ metricId, onSaved }: { metricId: string; onSaved?: (metricId: string) => void }) {
   const { t } = useTranslation('metrics');
   const query = useMetricsGetQuery({ id: metricId });
   if (query.isLoading) return <Skeleton className="h-48 w-full" />;

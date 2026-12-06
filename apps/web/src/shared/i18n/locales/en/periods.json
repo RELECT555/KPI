@@ -38,7 +38,6 @@
     "no_employees": "The department has no employees. Add people and create the quarter again.",
     "no_metrics": "Create at least one metric.",
     "metric_title_empty": "A metric or criterion has no title. Fill it in.",
-    "weights_sum": "Criteria weights must add up to 100%, now {{sum}}%. Adjust the weights.",
     "employee_without_metrics": "An employee has no metrics assigned. Assign a metric to their job title.",
     "review_not_reviewed": "Finish the review of {{employee}}.",
     "scores_incomplete": "Fill in all scores of {{employee}}."

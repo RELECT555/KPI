@@ -1,7 +1,7 @@
 {
   "page": {
     "title": "Metrics",
-    "description": "What is assessed in a quarter. Each metric has criteria: with a fixed weight or filled in by hand."
+    "description": "What is assessed in a quarter."
   },
   "board": {
     "create": "New metric",
@@ -21,18 +21,9 @@
     "no_access_title": "This section is unavailable",
     "no_access_description": "Metrics are set up by the department manager."
   },
-  "distribution": {
-    "title": "Weight distribution",
-    "of": "{{total}}% of 100%",
-    "exact": "Fixed weights are fully distributed: 100%.",
-    "under": "{{rest}}% left to distribute. Publishing requires exactly 100%.",
-    "over": "Fixed weights exceed 100% by {{over}}%. Lower the weight of some criteria.",
-    "normalised": "There are manual criteria: weights are normalised, exactly 100% is not required."
-  },
   "editor": {
     "title": "Metric",
     "new_title": "New metric",
-    "criteria_after_create": "You can add criteria after the metric is created.",
     "not_found_title": "Metric not found",
     "not_found_description": "It may have been deleted. Close the panel and pick another.",
     "error_title": "Could not load the metric"
@@ -49,13 +40,13 @@
       "title_required": "Enter a title.",
       "title_too_long": "At most 100 characters.",
       "description_too_long": "At most 1000 characters.",
-      "weight_required": "Enter the weight as a number.",
+      "weight_required": "Pick a size: S, M or L.",
       "weight_range": "Weight from 1 to 100%.",
-      "weight_precision": "At most three decimal places."
+      "weight_precision": "At most three decimal places.",
+      "criteria_required": "Add at least one criterion."
     }
   },
   "save": {
-    "create": "Create metric",
     "update": "Save",
     "created": "Metric created",
     "saved": "Metric saved"
@@ -86,42 +77,20 @@
   },
   "criterion": {
     "kind": {
-      "fixed": "Fixed weight",
       "manual": "Manual entry"
     },
-    "kind_label": "Criterion type",
-    "kind_hint": {
-      "fixed": "You set the weight in percent. The employee gives one score for the criterion.",
-      "manual": "The employee adds positions in the self-assessment and picks a size S, M or L. The weight comes from the scale."
-    },
-    "kind_change_hint": "Changing the type resets the answers to this criterion. We will ask you to confirm before saving.",
     "title": "Criterion title",
     "description": "Description",
+    "add_description": "Add a description",
     "weight": "Weight",
-    "weight_hint": "Weight from 1 to 100%.",
-    "weight_normalised": "There are manual criteria: weights are normalised.",
-    "weight_total_exact": "After saving, the fixed weights add up to exactly 100%.",
-    "weight_total_under": "After saving, the fixed weights add up to {{total}}%, {{rest}}% will remain.",
-    "weight_total_over": "After saving, the fixed weights add up to {{total}}%: over 100% by {{over}}%.",
     "project": "Project",
     "project_none": "No project",
     "project_hint": "Optional. The project only explains the criterion and does not affect the weight.",
-    "source_label": "What the employee enters in a position",
-    "source": {
-      "free": "Own text",
-      "projects": "Project from the directory"
-    },
-    "source_hint": {
-      "free": "The employee types the name of the work as free text.",
-      "projects": "The employee picks a project from the directory, each project once."
-    },
-    "sizes_label": "Weights by size",
-    "sizes_hint_new": "Taken from the department's scale at creation. Editing the scale later does not change this criterion.",
-    "sizes_hint_saved": "Copied from the scale when the criterion was created and no longer change.",
     "sizes_inline": "S {{s}} · M {{m}} · L {{l}}",
     "save": "Save criterion",
     "add_submit": "Add criterion",
     "cancel": "Cancel",
+    "close": "Done",
     "saved": "Criterion saved",
     "deleted": "Criterion deleted",
     "not_found": "Criterion not found. It may have been deleted.",
@@ -130,6 +99,19 @@
     "delete_title": "Delete the criterion \"{{title}}\"?",
     "delete_description": "The criterion will disappear from the metric. This cannot be undone.",
     "move_up": "Move the criterion \"{{title}}\" up",
-    "move_down": "Move the criterion \"{{title}}\" down"
+    "move_down": "Move the criterion \"{{title}}\" down",
+    "size_label": "Size"
+  },
+  "create": {
+    "criteria_label": "Criteria",
+    "criterion_title": "Criterion title",
+    "remove": "Remove criterion “{{title}}”",
+    "submit": "Create metric",
+    "cancel": "Cancel",
+    "partial": "The metric was created, but the criterion “{{title}}” was not saved. You can add the rest here.",
+    "source_projects": "The employee picks a project from the directory",
+    "criterion_size": "Size of the criterion “{{title}}”",
+    "employee_fills": "The employee adds the criteria himself",
+    "employee_fills_hint": "They enter the criteria in the self-assessment, pick S, M or L for each and score themselves."
   }
 }

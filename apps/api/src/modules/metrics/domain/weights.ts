@@ -1,7 +1,6 @@
-
-// The "weights add up" rule of business logic §4.2 / Q-K2. It is checked at
-// PUBLICATION (`period.not_ready: weights_sum`); here it is only shown to the
-// manager while they work. The normalising formula itself is `@kpi/scoring`.
+// The "weights add up" figure of business logic §4.2 / Q-K2. It is NOT a publication
+// condition any more (a weight is the percent of an S/M/L size, the formula normalises):
+// the summary is information only. The normalising formula itself is `@kpi/scoring`.
 
 export const WEIGHT_TOTAL = 100;
 /** Tolerance 0.001, worked in integer thousandths so that 33.333 × 3 does not trip on float noise. */

@@ -145,19 +145,20 @@ let criteriaA: { id: string; version: number }[] = [];
 let reviewA = '';
 let reviewA2 = '';
 
-test('readiness is a plain answer that walks the reasons in order: no metrics, weights not 100, reviews not reviewed', async () => {
+test('readiness is a plain answer that walks the reasons in order: no metrics, then reviews not reviewed; the sum of weights is never asked', async () => {
   periodA = (await createPeriod(tokens.managerA)).id;
   const readiness = async () => {
     const res = await get(`/periods/${periodA}/readiness`, tokens.managerA);
     assert.equal(res.statusCode, 200, res.body);
-    return res.json() as { ready: boolean; reason?: string; action?: string; employeeId?: string; employeeName?: string; sum?: number };
+    return res.json() as { ready: boolean; reason?: string; action?: string; employeeId?: string; employeeName?: string };
   };
 
   assert.deepEqual(await readiness(), { ready: false, reason: 'no_metrics', action: 'metrics' });
 
   metricA = (await createMetric(tokens.managerA, 'Delivery')).id;
   criteriaA = [await addFixed(tokens.managerA, metricA, 'On time', 60)];
-  assert.deepEqual(await readiness(), { ready: false, reason: 'weights_sum', action: 'metrics', sum: 60 });
+  const first = await readiness();
+  assert.deepEqual([first.ready, first.reason, first.action], [false, 'review_not_reviewed', 'review'], '60% in total is not a reason');
 
   criteriaA.push(await addFixed(tokens.managerA, metricA, 'Quality', 40));
   const next = await readiness();

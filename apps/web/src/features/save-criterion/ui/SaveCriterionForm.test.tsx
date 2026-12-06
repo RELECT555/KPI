@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from '@rstest/core';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderApp, resetApp, stubApi, useRussian } from '../../../../tests/harness';
 import { MANAGER, criterion, envelope, metric, summary } from '../../../../tests/metrics-fixtures';
 import { SaveCriterionForm } from './SaveCriterionForm';
@@ -21,106 +21,79 @@ const base = {
   'GET /metrics/m1': { body: metric({ criteria: [] }) },
 };
 
-const weightField = () => screen.findByLabelText('Вес');
+const size = (name: 'S' | 'M' | 'L') => screen.findByRole('button', { name: (accessibleName) => accessibleName.startsWith(`${name} `) });
 const submit = () => screen.findByRole('button', { name: 'Добавить критерий' });
 
-test.each([['0'], ['101'], ['abc'], ['']])('weight "%s" is refused: nothing is sent', async (typed) => {
+test('a new criterion offers S, M and L with the percent of the scale and no free percent field', async () => {
+  stubApi(base);
+  renderApp(<SaveCriterionForm metricId="m1" criterionId="new" onDone={() => {}} />);
+
+  expect(await size('S')).toHaveTextContent('10%');
+  expect(await size('M')).toHaveTextContent('15%');
+  expect(await size('L')).toHaveTextContent('20%');
+  expect(screen.queryByLabelText('Вес')).toBeNull();
+  expect(screen.queryByText(/100%/)).toBeNull();
+});
+
+test('no size picked: the criterion is refused and nothing is sent', async () => {
   const calls = stubApi(base);
   renderApp(<SaveCriterionForm metricId="m1" criterionId="new" onDone={() => {}} />);
 
   fireEvent.change(await screen.findByLabelText('Название критерия'), { target: { value: 'Сроки' } });
-  fireEvent.change(await weightField(), { target: { value: typed } });
   fireEvent.click(await submit());
 
-  await waitFor(() => expect(screen.getAllByRole('alert').length).toBeGreaterThan(0));
+  expect(await screen.findByText('Выберите размер: S, M или L.')).toBeInTheDocument();
   expect(calls.some((c) => c.method === 'POST')).toBe(false);
 });
 
-test('shows how the sum of fixed weights changes: 40 + 35 leaves 25 %', async () => {
-  stubApi(base);
-  renderApp(<SaveCriterionForm metricId="m1" criterionId="new" onDone={() => {}} />);
-
-  fireEvent.change(await weightField(), { target: { value: '35' } });
-
-  expect(await screen.findByText('После сохранения сумма заданных весов — 75%, останется 25%.')).toBeInTheDocument();
-});
-
-test('a sum over 100 % is shown as a warning but does not block the save', async () => {
-  const calls = stubApi({ ...base, 'POST /metrics/m1/criteria': { status: 201, body: criterion({ id: 'c2', weight: 70 }) } });
+test('the chosen size sends its scale value as the weight', async () => {
+  const calls = stubApi({ ...base, 'POST /metrics/m1/criteria': { status: 201, body: criterion({ id: 'c2', weight: 20 }) } });
   renderApp(<SaveCriterionForm metricId="m1" criterionId="new" onDone={() => {}} />);
 
   fireEvent.change(await screen.findByLabelText('Название критерия'), { target: { value: 'Много' } });
-  fireEvent.change(await weightField(), { target: { value: '70' } });
-
-  expect(await screen.findByText(/больше 100% на 10%/)).toBeInTheDocument();
+  fireEvent.click(await size('L'));
   fireEvent.click(await submit());
+
   await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
   expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
     kind: 'fixed',
     title: 'Много',
     description: '',
-    weight: 70,
+    weight: 20,
     projectId: null,
   });
 });
 
-test('a comma is a decimal separator: 12,5 is sent as 12.5', async () => {
-  const calls = stubApi({ ...base, 'POST /metrics/m1/criteria': { status: 201, body: criterion({ id: 'c2' }) } });
-  renderApp(<SaveCriterionForm metricId="m1" criterionId="new" onDone={() => {}} />);
+test('a saved criterion whose weight is on the scale shows that size pressed', async () => {
+  stubApi({ ...base, 'GET /metrics/m1': { body: metric({ criteria: [criterion({ weight: 15 })] }) } });
+  renderApp(<SaveCriterionForm metricId="m1" criterionId="c1" onDone={() => {}} />);
 
-  fireEvent.change(await screen.findByLabelText('Название критерия'), { target: { value: 'Дробный' } });
-  fireEvent.change(await weightField(), { target: { value: '12,5' } });
-  fireEvent.click(await submit());
-
-  await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
-  expect((calls.find((c) => c.method === 'POST')?.body as { weight: number }).weight).toBe(12.5);
+  expect(await size('M')).toHaveAttribute('aria-pressed', 'true');
+  expect(await size('S')).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('a manual criterion shows the scale it will copy and sends no weight', async () => {
-  const calls = stubApi({ ...base, 'POST /metrics/m1/criteria': { status: 201, body: criterion({ id: 'c3', kind: 'manual' }) } });
-  renderApp(<SaveCriterionForm metricId="m1" criterionId="new" onDone={() => {}} />);
-
-  fireEvent.click(await screen.findByRole('button', { name: 'Ручное заполнение' }));
-  const sizes = await screen.findByText('Веса по размеру');
-  const group = sizes.parentElement as HTMLElement;
-  expect(await within(group).findByText('15')).toBeInTheDocument();
-  expect(screen.queryByLabelText('Вес')).toBeNull();
-
-  fireEvent.change(screen.getByLabelText('Название критерия'), { target: { value: 'Проекты' } });
-  fireEvent.click(await submit());
-
-  await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
-  expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
-    kind: 'manual',
-    title: 'Проекты',
-    description: '',
-    source: 'free',
-  });
-});
-
-test('changing the kind of a saved criterion asks to confirm the reset, then repeats with the flag', async () => {
-  let attempt = 0;
+test('an old weight that is not on the scale is named, no size is pressed, and saving keeps it', async () => {
   const calls = stubApi({
     ...base,
-    'GET /metrics/m1': { body: metric() },
-    'PATCH /criteria/c1': () => {
-      attempt += 1;
-      return attempt === 1
-        ? { status: 409, body: envelope('metric.reset_confirmation_required', { affected: { employees: 2, reviews: 2, items: 2 } }) }
-        : { body: criterion({ kind: 'manual', version: 2 }) };
-    },
+    'GET /metrics/m1': { body: metric({ criteria: [criterion({ weight: 40 })] }) },
+    'PATCH /criteria/c1': { body: criterion({ weight: 40, version: 2 }) },
   });
   renderApp(<SaveCriterionForm metricId="m1" criterionId="c1" onDone={() => {}} />);
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Ручное заполнение' }));
-  expect(await screen.findByText(/Смена типа сбросит ответы/)).toBeInTheDocument();
+  expect(await screen.findByText(/Сейчас вес 40%, его нет в шкале/)).toBeInTheDocument();
+  for (const name of ['S', 'M', 'L'] as const) expect(await size(name)).toHaveAttribute('aria-pressed', 'false');
   fireEvent.click(await screen.findByRole('button', { name: 'Сохранить критерий' }));
 
-  const dialog = await screen.findByRole('dialog');
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Сбросить и сохранить' }));
+  await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+  expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({ kind: 'fixed', weight: 40, version: 1 });
+});
 
-  await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(2));
-  const [first, second] = calls.filter((c) => c.method === 'PATCH');
-  expect(first?.body).not.toHaveProperty('confirmReset');
-  expect(second?.body).toMatchObject({ kind: 'manual', version: 1, confirmReset: true });
+test('there is no choice of a criterion type: a criterion is a title and a size', async () => {
+  stubApi(base);
+  renderApp(<SaveCriterionForm metricId="m1" criterionId="new" onDone={() => {}} />);
+
+  await screen.findByLabelText('Название критерия');
+  expect(screen.queryByText('Тип критерия')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Ручное заполнение' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Размер задаёте вы' })).toBeNull();
 });

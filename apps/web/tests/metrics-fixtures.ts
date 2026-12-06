@@ -36,10 +36,12 @@ export const JOB_TITLES = [
 ];
 
 export const summary = (over: Record<string, unknown> = {}) => ({
-  fixedTotal: 40,
+  fixedCount: 2,
+  manualCount: 0,
+  fixedWeightTotal: 40,
   remaining: 60,
-  status: 'under',
-  hasManual: false,
+  excess: 0,
+  status: 'remaining',
   ...over,
 });
 

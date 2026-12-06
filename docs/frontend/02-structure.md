@@ -67,7 +67,7 @@ src/
 │              directories  profile  not-found  ui-catalog (dev)  invite  team-admin
 ├─ widgets/    app-shell  metrics-board  metric-editor  team-table  review-form  result-breakdown  directories-admin
 │              team-members  azure-people-picker  job-titles-editor  projects-picker
-├─ features/   auth-login  save-metric  delete-metric  save-criterion  delete-criterion  reorder-criteria  create-period  publish-period
+├─ features/   auth-login  create-metric  save-metric  delete-metric  save-criterion  employee-fills  delete-criterion  reorder-criteria  create-period  publish-period
 │              save-self-assessment  submit-self-assessment  score-employee  finish-review  return-review
 │              change-job-title  edit-weights  export-results
 │              accept-invite  manage-invites  add-team-member  manage-job-titles  attach-projects
@@ -90,7 +90,7 @@ src/
 | `period` | квартал, статус `active`/`published`, срок, `Readiness` (причины, мешающие публикации), текущий период |
 | `review` | оценка «сотрудник × квартал» **глазами сотрудника** (`reviewsMine`, `reviewsSelfSave`, `reviewsSelfSubmit`): метрики с критериями, самооценка, статус (`draft`/`submitted`/`reviewed`), причина возврата, `ReviewStatusBadge`, хуки записи с разбором отказа (`classifyFailure`: конфликт / устарело / прочее). В DTO **нет** баллов руководителя (INV-3); баллы руководителя — `manager-review` |
 | `result` | опубликованный итог сотрудника (`resultsMe`): до публикации `{ published: false, reviewStatus }`, после — процент, разбивка по метрикам и позициям (`kind`, десятичные `weightPercent`/`contribution`), комментарии; `resultsTeam` — итоги команды (процент опубликованного квартала берёт `team-table` из него); `resultsExport` (CSV, вручную); `formatPercent`, `groupByMetric`, `PercentFigure`; выгрузка — у руководителя |
-| `directory` | подсрезы `project`, `job-title`, `weight-scale` (S/M/L); мутации `jobTitles*`, `projectsAttach/Detach`, `azureProjects*` и их теги — здесь |
+| `directory` | подсрезы `project`, `job-title`, `weight-scale` (S/M/L; `WeightSizePicker` выбор размера с процентами шкалы); мутации `jobTitles*`, `projectsAttach/Detach`, `azureProjects*` и их теги — здесь |
 | `invite` | приглашения: `invitesList/Create/Revoke/Check/Accept` (тег `Invite`), `inviteLink`, `readInviteToken` |
 | `azure` | люди Azure DevOps: `azurePeopleList/Sync` |
 | `permission` | `GET /access/me`, `can`, `canInLoader`, `useCan`, `<Can>` |
@@ -100,8 +100,10 @@ src/
 | Срез | Действие | Право | Мутации и теги |
 | --- | --- | --- | --- |
 | `auth-login` | вход, `safeNextPath` | — | `authLogin`; кладёт `kpi_token` |
-| `save-metric` | создать/изменить метрику (название, описание, назначение по должностям); подтверждение сброса; конфликт версий — баннер | `metric.manage` | `metricsCreate/Update` → [01, §5](01-overview.md) |
-| `save-criterion` | создать/изменить критерий обоих типов (заданный вес; ручное заполнение со шкалой S/M/L); смена типа — с подтверждением сброса | `metric.manage` | `criteriaCreate/Update` |
+| `create-metric` | создать метрику одной колонкой: название, назначение по должностям, критерии строками (название и размер S/M/L с процентом из шкалы) либо галочка «Сотрудник сам добавляет критерии» (тогда строк нет и создаётся один ручной критерий); метрика и критерии сохраняются одной кнопкой, до неё ничего не уходит на сервер; сбой на критерии оставляет метрику и открывает её редактор | `metric.manage` | `metricsCreate` + `criteriaCreate` по строкам |
+| `save-metric` | изменить метрику (название, описание, назначение по должностям); подтверждение сброса; конфликт версий — баннер | `metric.manage` | `metricsUpdate` → [01, §5](01-overview.md) |
+| `save-criterion` | создать/изменить критерий, который пишет руководитель: название и размер S/M/L из шкалы (процент руками не вводится), без выбора «типа»; смена веса — с подтверждением сброса | `metric.manage` | `criteriaCreate/Update` |
+| `employee-fills` | галочка «Сотрудник сам добавляет критерии» у существующей метрики: создаёт/удаляет один ручной критерий (название как у метрики), переключает «проект из справочника»; сброс ответов с подтверждением | `metric.manage` | `criteriaCreate/Update/Delete` |
 | `delete-criterion` | удалить критерий с подтверждением (и вопросом о сбросе) | `metric.manage` | `criteriaDelete` |
 | `reorder-criteria` | порядок критериев (вверх/вниз), оптимистично в кэше | `metric.manage` | `criteriaReorder` |
 | `delete-metric` | удалить с подтверждением и вопросом о сбросе | `metric.manage` | `metricsDelete` |

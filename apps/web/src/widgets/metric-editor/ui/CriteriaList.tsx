@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Button, Skeleton, StateMessage } from '@/shared/ui';
 import { Can } from '@/entities/permission';
 import { useProjectsListQuery } from '@/entities/directory';
-import { CriterionKindBadge, formatWeight, useMetricsGetQuery, useSettingsLocked, type Criterion } from '@/entities/metric';
+import { formatWeight, useMetricsGetQuery, useSettingsLocked, type Criterion } from '@/entities/metric';
+import { EmployeeFillsToggle } from '@/features/employee-fills';
 import { DeleteCriterionButton } from '@/features/delete-criterion';
 import { MoveCriterionButtons } from '@/features/reorder-criteria';
 import { NEW_CRITERION, SaveCriterionForm } from '@/features/save-criterion';
@@ -24,10 +25,15 @@ export function CriteriaList({ metricId }: { metricId: string }) {
   const locked = useSettingsLocked();
   // 'new' = the add form, an id = that criterion's form, undefined = none.
   const [editing, setEditing] = useState<string | undefined>();
+  // Bumped after each saved criterion: the add form stays open and starts clean, for the next one.
+  const [round, setRound] = useState(0);
 
   if (query.isLoading) return <Skeleton className="h-24 w-full" />;
   if (!query.data) return null;
-  const criteria = query.data.criteria;
+  // The first manual criterion is the «employee adds criteria himself» box, not a row; extra ones (older data) stay rows.
+  const primaryManual = query.data.criteria.find((c) => c.kind === 'manual');
+  const employeeFills = primaryManual !== undefined;
+  const criteria = query.data.criteria.filter((c) => c.id !== primaryManual?.id);
   const close = () => setEditing(undefined);
 
   return (
@@ -36,7 +42,7 @@ export function CriteriaList({ metricId }: { metricId: string }) {
         <h3 id="criteria-heading" className="text-base font-semibold">
           {t('criteria.title')}
         </h3>
-        {locked || editing === NEW_CRITERION ? null : (
+        {locked || employeeFills || editing === NEW_CRITERION ? null : (
           <Can action="metric.manage">
             <Button variant="outline" size="sm" onClick={() => setEditing(NEW_CRITERION)}>
               <PlusIcon />
@@ -46,9 +52,11 @@ export function CriteriaList({ metricId }: { metricId: string }) {
         )}
       </div>
 
-      {criteria.length === 0 && editing !== NEW_CRITERION ? (
+      <EmployeeFillsToggle metricId={metricId} />
+
+      {criteria.length === 0 && editing !== NEW_CRITERION ? (employeeFills ? null : (
         <StateMessage layout="row" title={t('criteria.empty_title')} description={t('criteria.empty_description')} />
-      ) : (
+      )) : (
         <ul className="flex flex-col divide-y rounded-lg border">
           {criteria.map((criterion) => {
             const project = criterion.projectId ? projects.data?.find((p) => p.id === criterion.projectId) : undefined;
@@ -62,7 +70,7 @@ export function CriteriaList({ metricId }: { metricId: string }) {
                       <span className="text-sm font-medium break-words">{criterion.title}</span>
                       {project ? <span className="truncate text-xs text-muted-foreground">{project.name}</span> : null}
                     </div>
-                    <CriterionKindBadge kind={criterion.kind} />
+                    {criterion.kind === 'manual' ? <span className="text-xs text-muted-foreground">{t('criterion.kind.manual')}</span> : null}
                     <span className="min-w-28 text-right text-sm whitespace-nowrap tabular-nums">
                       <WeightText criterion={criterion} />
                     </span>
@@ -90,7 +98,13 @@ export function CriteriaList({ metricId }: { metricId: string }) {
           })}
           {editing === NEW_CRITERION ? (
             <li className="px-3 py-3">
-              <SaveCriterionForm metricId={metricId} criterionId={NEW_CRITERION} onDone={close} />
+              <SaveCriterionForm
+                key={round}
+                metricId={metricId}
+                criterionId={NEW_CRITERION}
+                onDone={close}
+                onSaved={() => setRound((r) => r + 1)}
+              />
             </li>
           ) : null}
         </ul>

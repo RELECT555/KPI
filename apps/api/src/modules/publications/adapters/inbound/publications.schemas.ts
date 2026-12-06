@@ -18,7 +18,6 @@ export const readinessSchema = z
         'no_employees',
         'no_metrics',
         'metric_title_empty',
-        'weights_sum',
         'employee_without_metrics',
         'review_not_reviewed',
         'scores_incomplete',
@@ -27,7 +26,6 @@ export const readinessSchema = z
     action: z.enum(['metrics', 'review']).optional(),
     employeeId: z.uuid().optional(),
     employeeName: z.string().optional(),
-    sum: z.number().optional(),
   })
   .strict()
   .register(z.globalRegistry, { id: 'Readiness' });

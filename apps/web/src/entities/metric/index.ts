@@ -26,7 +26,6 @@ export type {
 } from './model/types';
 export { RESET_REQUIRED, useResetGuard, type ResetGuard } from './model/useResetGuard';
 export { useSettingsLocked } from './model/useSettingsLocked';
-export { fixedTotalOf, fixedWeightOf, formatWeight } from './lib/weights';
+export { fixedTotalOf, fixedWeightOf, formatWeight, parseWeight, weightErrorOf, type WeightError } from './lib/weights';
 export { ConfirmDeleteDialog } from './ui/ConfirmDeleteDialog';
-export { CriterionKindBadge } from './ui/CriterionKindBadge';
 export { ResetConfirmDialog } from './ui/ResetConfirmDialog';
