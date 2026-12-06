@@ -36,10 +36,12 @@ export function TeamTable({ periodId, published = false }: Props) {
   // The whole team of a quarter is one list, no paging (docs/backend/04-contracts.md §1).
   const members = query.data;
   const snapshot = useResultsTeamQuery({ periodId }, { skip: !published });
-  const snapshotPercent = useMemo(
-    () => new Map(snapshot.data?.members.map((m) => [m.employeeId, m.percent])),
-    [snapshot.data],
-  );
+  const snapshotMembers = snapshot.data?.members;
+  const snapshotPercent = useMemo(() => {
+    const byEmployee: Record<string, number | null> = {};
+    for (const m of snapshotMembers ?? []) byEmployee[m.employeeId] = m.percent;
+    return byEmployee;
+  }, [snapshotMembers]);
 
   const filters: Filters = {
     status: parseStatus(params.get('status')),
@@ -141,7 +143,7 @@ export function TeamTable({ periodId, published = false }: Props) {
               <li key={member.employeeId}>
                 <MemberRow
                   member={member}
-                  percent={snapshotPercent.has(member.employeeId) ? (snapshotPercent.get(member.employeeId) ?? null) : member.percent}
+                  percent={member.employeeId in snapshotPercent ? (snapshotPercent[member.employeeId] ?? null) : member.percent}
                   to={`/team/${member.employeeId}${suffix}`}
                   language={i18n.language}
                 />
