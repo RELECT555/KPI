@@ -12,7 +12,7 @@ import { useEmployeeFills } from './useEmployeeFills';
 export function CriteriaModeSwitch({ metricId }: { metricId: string }) {
   const { t } = useTranslation('metrics');
   const locked = useSettingsLocked();
-  const { metric, manual, setMode, guard } = useEmployeeFills(metricId);
+  const { metric, manual, setMode, guard, busy } = useEmployeeFills(metricId);
 
   if (locked || !metric) return null;
   const employee = manual !== undefined;
@@ -24,10 +24,10 @@ export function CriteriaModeSwitch({ metricId }: { metricId: string }) {
   return (
     <Can action="metric.manage">
       <div role="group" aria-label={t('criteria.mode_label')} className="flex gap-1.5">
-        <Toggle size="sm" variant="outline" className="px-2.5" disabled={guard.busy} pressed={!employee} onPressedChange={() => choose(false)}>
+        <Toggle size="sm" variant="outline" className="px-2.5" disabled={busy} pressed={!employee} onPressedChange={() => choose(false)}>
           {t('criteria.mode_manager')}
         </Toggle>
-        <Toggle size="sm" variant="outline" className="px-2.5" disabled={guard.busy} pressed={employee} onPressedChange={() => choose(true)}>
+        <Toggle size="sm" variant="outline" className="px-2.5" disabled={busy} pressed={employee} onPressedChange={() => choose(true)}>
           {t('criteria.mode_employee')}
         </Toggle>
       </div>

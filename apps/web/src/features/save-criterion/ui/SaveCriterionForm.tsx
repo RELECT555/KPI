@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
@@ -126,6 +126,8 @@ function CriterionForm({
   const { errors } = form.formState;
   const busy = creating || updating || guard.busy;
   const { setFocus } = form;
+  // The add row and an edited row are on screen together: their ids must not meet.
+  const uid = useId();
   const adding = criterion === undefined;
   // An edit opens in its title: it keeps focus from being lost when the pencil that opened the form is replaced by
   // it, and scrolls the form into view. The add row is always on screen, so it takes focus only when asked to
@@ -217,9 +219,12 @@ function CriterionForm({
               autoComplete="off"
               placeholder={t('criterion.quick_placeholder')}
               aria-label={t('criterion.quick_placeholder')}
+              // Not disabled: that would drop the cursor. Whatever is typed while the save runs would be wiped by the
+              // fresh row that follows, so it is not taken.
+              readOnly={busy}
               aria-invalid={errors.title ? true : undefined}
               aria-describedby={
-                errors.title ? 'criterion-title-error' : undefined
+                errors.title ? `${uid}-title-error` : undefined
               }
               {...form.register('title')}
             />
@@ -230,6 +235,7 @@ function CriterionForm({
                 <WeightSizePicker
                   value={field.value}
                   onChange={field.onChange}
+                  disabled={busy}
                 />
               )}
             />
@@ -246,12 +252,12 @@ function CriterionForm({
             )}
           </div>
           <FieldError
-            id="criterion-title-error"
+            id={`${uid}-title-error`}
             ns="form.error"
             message={errors.title?.message}
           />
           <FieldError
-            id="criterion-weight-error"
+            id={`${uid}-weight-error`}
             ns="form.error"
             message={errors.weight?.message}
           />
@@ -260,19 +266,19 @@ function CriterionForm({
         /* The title takes what the size picker leaves; when the form is too narrow for both, the picker drops under it. */
         <div className="flex flex-wrap items-start gap-x-5 gap-y-4">
           <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1.5">
-            <Label htmlFor="criterion-title">{t('criterion.title')}</Label>
+            <Label htmlFor={`${uid}-title`}>{t('criterion.title')}</Label>
             <Input
-              id="criterion-title"
+              id={`${uid}-title`}
               autoComplete="off"
               disabled={locked}
               aria-invalid={errors.title ? true : undefined}
               aria-describedby={
-                errors.title ? 'criterion-title-error' : undefined
+                errors.title ? `${uid}-title-error` : undefined
               }
               {...form.register('title')}
             />
             <FieldError
-              id="criterion-title-error"
+              id={`${uid}-title-error`}
               ns="form.error"
               message={errors.title?.message}
             />
@@ -295,7 +301,7 @@ function CriterionForm({
               )}
             />
             <FieldError
-              id="criterion-weight-error"
+              id={`${uid}-weight-error`}
               ns="form.error"
               message={errors.weight?.message}
             />
@@ -305,21 +311,21 @@ function CriterionForm({
 
       {showDescription ? (
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="criterion-description">
+          <Label htmlFor={`${uid}-description`}>
             {t('criterion.description')}
           </Label>
           <Textarea
-            id="criterion-description"
+            id={`${uid}-description`}
             rows={2}
             disabled={locked}
             aria-invalid={errors.description ? true : undefined}
             aria-describedby={
-              errors.description ? 'criterion-description-error' : undefined
+              errors.description ? `${uid}-description-error` : undefined
             }
             {...form.register('description')}
           />
           <FieldError
-            id="criterion-description-error"
+            id={`${uid}-description-error`}
             ns="form.error"
             message={errors.description?.message}
           />
@@ -328,9 +334,9 @@ function CriterionForm({
 
       {showProject ? (
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="criterion-project">{t('criterion.project')}</Label>
+          <Label htmlFor={`${uid}-project`}>{t('criterion.project')}</Label>
           <NativeSelect
-            id="criterion-project"
+            id={`${uid}-project`}
             disabled={locked}
             {...form.register('projectId')}
           >

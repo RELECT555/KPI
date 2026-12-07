@@ -126,7 +126,7 @@ export function EmployeeReviewPage() {
 
   // The same column as the self-assessment page: a row of one criterion and its score must not stretch across a wide screen.
   return (
-    <div className="flex w-full max-w-4xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       {backLink}
       {body}
     </div>

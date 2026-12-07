@@ -18,10 +18,16 @@ import {
 export function useEmployeeFills(metricId: string) {
   const notifyError = useErrorToast();
   const query = useMetricsGetQuery({ id: metricId });
-  const [create] = useCriteriaCreateMutation();
-  const [update] = useCriteriaUpdateMutation();
-  const [remove] = useCriteriaDeleteMutation();
+  // The mode switch and the source switch are two components with one hook each: a shared cache key lets both see
+  // that a request of either is in flight.
+  const shared = { fixedCacheKey: `employee-fills:${metricId}` };
+  const [create, { isLoading: creating }] = useCriteriaCreateMutation(shared);
+  const [update, { isLoading: updating }] = useCriteriaUpdateMutation(shared);
+  const [remove, { isLoading: removing }] = useCriteriaDeleteMutation(shared);
   const guard = useResetGuard();
+  // From the click until the metric is read again: only then does `manual` show what the click did, and a click
+  // before that would act on a stale picture (a second manual criterion, a second change of the same version).
+  const busy = creating || updating || removing || guard.busy || query.isFetching;
 
   const metric = query.data;
   const manual = metric?.criteria.find((c) => c.kind === 'manual');
@@ -30,7 +36,8 @@ export function useEmployeeFills(metricId: string) {
     else notifyError(error);
   };
 
-  const setMode = (on: boolean) =>
+  const setMode = (on: boolean) => {
+    if (busy) return;
     void guard.run(async (confirmReset) => {
       if (!metric) return;
       if (on) {
@@ -49,8 +56,10 @@ export function useEmployeeFills(metricId: string) {
         await remove({ id: manual.id, version: manual.version, ...(confirmReset ? { confirmReset: 'true' as const } : {}) }).unwrap();
       }
     }, onError);
+  };
 
-  const setSource = (source: ManualSource) =>
+  const setSource = (source: ManualSource) => {
+    if (busy) return;
     void guard.run(async (confirmReset) => {
       if (!manual) return;
       await update({
@@ -65,6 +74,7 @@ export function useEmployeeFills(metricId: string) {
         },
       }).unwrap();
     }, onError);
+  };
 
-  return { metric, manual, setMode, setSource, guard };
+  return { metric, manual, setMode, setSource, guard, busy };
 }

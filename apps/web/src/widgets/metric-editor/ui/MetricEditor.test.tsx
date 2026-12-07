@@ -112,7 +112,7 @@ test('a new metric shows the column form: criteria are rows, there is no criteri
   expect(await screen.findByLabelText('Название')).toBeInTheDocument();
   expect(await screen.findByLabelText('Название критерия')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Создать метрику' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Добавить критерий' })).toBeNull();
+  expect(screen.queryByRole('textbox', { name: 'Новый критерий' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Удалить метрику' })).toBeNull();
 });
 
