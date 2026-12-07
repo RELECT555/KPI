@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { CornerDownLeftIcon } from 'lucide-react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
@@ -234,16 +233,6 @@ function CriterionForm({
                 />
               )}
             />
-            <Can action="metric.manage">
-              <Button
-                type="submit"
-                size="icon"
-                disabled={busy}
-                aria-label={t('criterion.add_submit')}
-              >
-                <CornerDownLeftIcon />
-              </Button>
-            </Can>
             {showDescription ? null : (
               <Button
                 type="button"

@@ -6,6 +6,7 @@ import {
   useCriteriaUpdateMutation,
   useMetricsGetQuery,
   useResetGuard,
+  type ManualSource,
 } from '@/entities/metric';
 
 /**
@@ -49,7 +50,7 @@ export function useEmployeeFills(metricId: string) {
       }
     }, onError);
 
-  const setSource = (projects: boolean) =>
+  const setSource = (source: ManualSource) =>
     void guard.run(async (confirmReset) => {
       if (!manual) return;
       await update({
@@ -58,7 +59,7 @@ export function useEmployeeFills(metricId: string) {
           kind: 'manual',
           title: manual.title,
           description: manual.description,
-          source: projects ? 'projects' : 'free',
+          source,
           version: manual.version,
           ...(confirmReset ? { confirmReset: true } : {}),
         },

@@ -98,7 +98,6 @@
     "project_hint": "Optional. The project only explains the criterion and does not affect the weight.",
     "sizes_inline": "S {{s}} · M {{m}} · L {{l}}",
     "save": "Save criterion",
-    "add_submit": "Add criterion",
     "cancel": "Cancel",
     "quick_placeholder": "New criterion",
     "more": "More",
@@ -113,6 +112,13 @@
     "move_down": "Move the criterion \"{{title}}\" down",
     "size_label": "Size"
   },
+  "source": {
+    "label": "Where the employee takes the criteria from",
+    "free": "Free text",
+    "projects": "Projects directory",
+    "free_hint": "They enter the criteria in the self-assessment, pick S, M or L for each and score themselves.",
+    "projects_hint": "They pick projects from the directory in the self-assessment, set S, M or L for each and score themselves."
+  },
   "create": {
     "criteria_label": "Criteria",
     "criterion_title": "Criterion title",
@@ -120,9 +126,7 @@
     "submit": "Create metric",
     "cancel": "Cancel",
     "partial": "The metric was created, but the criterion “{{title}}” was not saved. You can add the rest here.",
-    "source_projects": "The employee picks a project from the directory",
     "criterion_size": "Size of the criterion “{{title}}”",
-    "employee_fills": "The employee adds the criteria himself",
-    "employee_fills_hint": "They enter the criteria in the self-assessment, pick S, M or L for each and score themselves."
+    "employee_fills": "The employee adds the criteria himself"
   }
 }

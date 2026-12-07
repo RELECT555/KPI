@@ -104,7 +104,7 @@ test('create flow: a criterion that did not save leaves the metric open in its e
   fireEvent.click(await screen.findByRole('button', { name: 'Создать метрику' }));
 
   await waitFor(() => expect(screen.getByTestId('search')).toHaveTextContent('metric=m9'));
-  expect(await screen.findByRole('button', { name: 'Добавить критерий' })).toBeInTheDocument();
+  expect(await screen.findByRole('textbox', { name: 'Новый критерий' })).toBeInTheDocument();
 });
 
 test('?metric=<id> opens that metric directly; closing drops the param', async () => {

@@ -81,7 +81,7 @@ test('the add row is always there: two criteria in a row, focus returns to the t
   expect(document.activeElement).not.toBe(await addRow());
   fireEvent.change(await addRow(), { target: { value: 'Третий' } });
   fireEvent.click(await sizeOf('S'));
-  fireEvent.click(screen.getByRole('button', { name: 'Добавить критерий' }));
+  fireEvent.submit((await addRow()).closest('form') as HTMLFormElement);
 
   await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1));
   await waitFor(async () => expect(await addRow()).toHaveValue(''));
@@ -89,7 +89,7 @@ test('the add row is always there: two criteria in a row, focus returns to the t
 
   fireEvent.change(await addRow(), { target: { value: 'Четвёртый' } });
   fireEvent.click(await sizeOf('M'));
-  fireEvent.click(screen.getByRole('button', { name: 'Добавить критерий' }));
+  fireEvent.submit((await addRow()).closest('form') as HTMLFormElement);
 
   await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toHaveLength(2));
   expect(calls.filter((c) => c.method === 'POST')[1]?.body).toMatchObject({ kind: 'fixed', title: 'Четвёртый', weight: 15 });
@@ -213,9 +213,9 @@ test('an existing metric has two named sections: its own fields, and its criteri
   expect(within(general).getByLabelText('Название')).toHaveValue('Качество работы');
   expect(await within(general).findByRole('button', { name: 'Вся команда' })).toBeInTheDocument();
   const criteria = screen.getByRole('region', { name: 'Критерии' });
-  expect(await within(criteria).findByRole('button', { name: 'Добавить критерий' })).toBeInTheDocument();
+  expect(await within(criteria).findByRole('textbox', { name: 'Новый критерий' })).toBeInTheDocument();
   // The fields are not repeated among the criteria, nor the criteria among the fields.
-  expect(within(general).queryByRole('button', { name: 'Добавить критерий' })).toBeNull();
+  expect(within(general).queryByRole('textbox', { name: 'Новый критерий' })).toBeNull();
 });
 
 test('the add row keeps the optional description behind "More" until it is asked for', async () => {
@@ -290,12 +290,12 @@ test('a metric that is gone says so instead of an empty form', async () => {
 const manual = criterion({ id: 'c3', kind: 'manual', title: 'Качество работы', position: 5, weight: null, weights: { s: 10, m: 15, l: 20 }, source: 'free' });
 const modeOf = (name: 'Задаю сам' | 'Добавляет сотрудник') => screen.findByRole('button', { name });
 
-test('employee mode: the switch is on it, no add row, the hint and the source box are shown', async () => {
+test('employee mode: the switch is on it, no add row, the source switch is shown', async () => {
   stubApi({ ...base, 'GET /metrics/m1': { body: metric({ criteria: [manual] }) } });
   editor();
 
   expect(await modeOf('Добавляет сотрудник')).toHaveAttribute('aria-pressed', 'true');
-  expect(await screen.findByRole('checkbox', { name: 'Сотрудник выбирает проект из справочника' })).toBeInTheDocument();
+  expect(await screen.findByRole('group', { name: 'Откуда сотрудник берёт критерии' })).toBeInTheDocument();
   expect(screen.queryByRole('textbox', { name: 'Новый критерий' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Добавить критерий' })).toBeNull();
   expect(screen.queryByText('Ручное заполнение')).toBeNull();
@@ -320,4 +320,64 @@ test('a metric with the manager\'s criteria: "I set them" is on, the switch sits
   expect(await screen.findByText('Первый')).toBeInTheDocument();
   expect(await addRow()).toBeInTheDocument();
   expect(screen.queryByRole('checkbox', { name: /Сотрудник сам добавляет критерии/ })).toBeNull();
+});
+
+test('an edited row and the add row never share a DOM id', async () => {
+  stubApi({ ...base, 'GET /projects': { body: [{ id: 'pr1', name: 'Альфа', color: '#2f6fdd' }] } });
+  editor();
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Изменить критерий «Первый»' }));
+  const addForm = (await addRow()).closest('form') as HTMLElement;
+  fireEvent.click(within(addForm).getByRole('button', { name: 'Ещё' }));
+  await within(addForm).findByLabelText('Описание');
+
+  const ids = [...document.querySelectorAll('[id]')].map((el) => el.id);
+  expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
+  // The add row's own labels reach the add row's own fields.
+  expect(addForm).toContainElement(within(addForm).getByLabelText('Проект'));
+});
+
+test('a viewer without metric.manage sees no empty list and no zero total on a metric with no criteria', async () => {
+  stubApi({ ...base, 'GET /access/me': { body: { actions: ['period.read'] } }, 'GET /metrics/m1': { body: metric({ criteria: [] }) } });
+  editor();
+
+  await screen.findByRole('region', { name: 'Критерии' });
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  expect(screen.queryByRole('textbox', { name: 'Новый критерий' })).toBeNull();
+  expect(screen.queryByText('Заданные веса')).toBeNull();
+  expect(screen.getByRole('region', { name: 'Критерии' }).querySelector('ul')).toBeNull();
+});
+
+test('after a criterion was added, going to the employee mode and back does not pull focus off the switch', async () => {
+  let employee = false;
+  const calls = stubApi({
+    ...base,
+    'GET /metrics/m1': () => ({
+      body: metric({
+        criteria: employee ? [criterion({ id: 'c3', kind: 'manual', title: 'Качество работы', weight: null, weights: { s: 10, m: 15, l: 20 }, source: 'free' })] : [criterion({ id: 'c1', title: 'Первый' })],
+      }),
+    }),
+    'POST /metrics/m1/criteria': async (request) => {
+      const body = (await request.clone().json()) as { kind: string };
+      if (body.kind === 'manual') employee = true;
+      return { status: 201, body: criterion({ id: 'c9', kind: body.kind as 'fixed' | 'manual' }) };
+    },
+    'DELETE /criteria/c3': () => {
+      employee = false;
+      return { status: 204 };
+    },
+  });
+  editor();
+
+  fireEvent.change(await addRow(), { target: { value: 'Третий' } });
+  fireEvent.click(await sizeOf('S'));
+  fireEvent.submit((await addRow()).closest('form') as HTMLFormElement);
+  await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1));
+  await waitFor(async () => expect(await addRow()).toHaveFocus());
+
+  fireEvent.click(await modeOf('Добавляет сотрудник'));
+  await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Новый критерий' })).toBeNull());
+  fireEvent.click(await modeOf('Задаю сам'));
+
+  expect(await addRow()).not.toHaveFocus();
 });

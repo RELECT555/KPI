@@ -284,7 +284,7 @@ test('the employee-fills box is off by default and the criterion rows are there'
 
   expect(await employeeBox()).toHaveAttribute('aria-checked', 'false');
   expect(await screen.findByLabelText('Название критерия')).toBeInTheDocument();
-  expect(screen.queryByRole('checkbox', { name: 'Сотрудник выбирает проект из справочника' })).toBeNull();
+  expect(screen.queryByRole('group', { name: 'Откуда сотрудник берёт критерии' })).toBeNull();
 });
 
 test('with the box ticked the rows are gone and one manual criterion named like the metric is created', async () => {
@@ -306,7 +306,9 @@ test('the employee may pick projects from the directory instead of typing: sourc
 
   type(await titleField(), 'Проекты квартала');
   fireEvent.click(await employeeBox());
-  fireEvent.click(await screen.findByRole('checkbox', { name: 'Сотрудник выбирает проект из справочника' }));
+  expect(await screen.findByRole('button', { name: 'Свободный ввод' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(await screen.findByRole('button', { name: 'Справочник «Проекты»' }));
+  expect(await screen.findByRole('button', { name: 'Справочник «Проекты»' })).toHaveAttribute('aria-pressed', 'true');
   fireEvent.click(await submit());
 
   await waitFor(() => expect(onDone).toHaveBeenCalled());

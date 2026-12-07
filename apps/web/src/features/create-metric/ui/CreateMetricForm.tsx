@@ -459,8 +459,8 @@ function CreateMetricFields({
               <EmployeeFillsOption
                 checked={fills.value}
                 onCheckedChange={fills.onChange}
-                projects={source.value === 'projects'}
-                onProjectsChange={(on) => source.onChange(on ? 'projects' : 'free')}
+                source={source.value}
+                onSourceChange={source.onChange}
               />
             )}
           />

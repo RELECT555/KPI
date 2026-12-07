@@ -22,7 +22,8 @@ const base = {
 };
 
 const mode = (name: 'Задаю сам' | 'Добавляет сотрудник') => screen.findByRole('button', { name });
-const sourceBox = () => screen.queryByRole('checkbox', { name: 'Сотрудник выбирает проект из справочника' });
+const sourceGroup = () => screen.queryByRole('group', { name: 'Откуда сотрудник берёт критерии' });
+const source = (name: 'Свободный ввод' | 'Справочник «Проекты»') => screen.findByRole('button', { name });
 const mount = () =>
   renderApp(
     <>
@@ -32,13 +33,13 @@ const mount = () =>
   );
 const resetNeeded = { status: 409, body: envelope('metric.reset_confirmation_required', { affected: { employees: 2, reviews: 2, items: 2 } }) };
 
-test('a metric with only the manager\'s criteria: "I set them" is on and there is no projects option', async () => {
+test('a metric with only the manager\'s criteria: "I set them" is on and there is no source switch', async () => {
   stubApi({ ...base, 'GET /metrics/m1': { body: metric() } });
   mount();
 
   expect(await mode('Задаю сам')).toHaveAttribute('aria-pressed', 'true');
   expect(await mode('Добавляет сотрудник')).toHaveAttribute('aria-pressed', 'false');
-  expect(sourceBox()).toBeNull();
+  expect(sourceGroup()).toBeNull();
 });
 
 test('switching to the employee creates one manual criterion named like the metric', async () => {
@@ -55,7 +56,7 @@ test('switching to the employee creates one manual criterion named like the metr
   expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ kind: 'manual', title: 'Качество работы', description: '', source: 'free' });
 });
 
-test('a metric with a manual criterion: the employee mode is on, the hint is shown and the projects option switches its source', async () => {
+test('a metric with a manual criterion: free text is on, and the directory position switches the source', async () => {
   const calls = stubApi({
     ...base,
     'GET /metrics/m1': { body: metric({ criteria: [manual()] }) },
@@ -65,7 +66,9 @@ test('a metric with a manual criterion: the employee mode is on, the hint is sho
 
   expect(await mode('Добавляет сотрудник')).toHaveAttribute('aria-pressed', 'true');
   expect(await screen.findByText(/выбирает для каждого S, M или L/)).toBeInTheDocument();
-  fireEvent.click(await screen.findByRole('checkbox', { name: 'Сотрудник выбирает проект из справочника' }));
+  expect(await source('Свободный ввод')).toHaveAttribute('aria-pressed', 'true');
+  expect(await source('Справочник «Проекты»')).toHaveAttribute('aria-pressed', 'false');
+  fireEvent.click(await source('Справочник «Проекты»'));
 
   await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
   expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({
@@ -75,6 +78,25 @@ test('a metric with a manual criterion: the employee mode is on, the hint is sho
     source: 'projects',
     version: 4,
   });
+});
+
+test('a metric on the directory: that position is on with its own hint, clicking it again sends nothing, free text switches back', async () => {
+  const calls = stubApi({
+    ...base,
+    'GET /metrics/m1': { body: metric({ criteria: [manual({ source: 'projects' })] }) },
+    'PATCH /criteria/c2': { body: manual({ version: 5 }) },
+  });
+  mount();
+
+  expect(await source('Справочник «Проекты»')).toHaveAttribute('aria-pressed', 'true');
+  expect(await screen.findByText(/выбирает проекты из справочника/)).toBeInTheDocument();
+  fireEvent.click(await source('Справочник «Проекты»'));
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+
+  fireEvent.click(await source('Свободный ввод'));
+  await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(1));
+  expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({ kind: 'manual', source: 'free', version: 4 });
 });
 
 test('switching back deletes the manual criterion; if employees already answered, the reset is asked first and then repeated', async () => {
@@ -130,7 +152,7 @@ test('without metric.manage the switch is absent from the DOM', async () => {
 
   await new Promise((resolve) => setTimeout(resolve, 80));
   expect(screen.queryByRole('group', { name: 'Кто задаёт критерии' })).toBeNull();
-  expect(screen.queryByRole('checkbox')).toBeNull();
+  expect(sourceGroup()).toBeNull();
 });
 
 test('a published quarter: the switch is absent from the DOM', async () => {
@@ -143,5 +165,42 @@ test('a published quarter: the switch is absent from the DOM', async () => {
 
   await new Promise((resolve) => setTimeout(resolve, 80));
   expect(screen.queryByRole('group', { name: 'Кто задаёт критерии' })).toBeNull();
-  expect(screen.queryByRole('checkbox')).toBeNull();
+  expect(sourceGroup()).toBeNull();
+});
+
+test('two quick clicks on the same mode send one request, not two manual criteria', async () => {
+  let release = () => {};
+  const calls = stubApi({
+    ...base,
+    'GET /metrics/m1': { body: metric({ criteria: [] }) },
+    'POST /metrics/m1/criteria': () => new Promise((resolve) => (release = () => resolve({ status: 201, body: manual() }))),
+  });
+  mount();
+
+  const employee = await mode('Добавляет сотрудник');
+  fireEvent.click(employee);
+  fireEvent.click(employee);
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  release();
+
+  expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+});
+
+test('while the mode is changing the source cannot be changed: both calls would use the same version', async () => {
+  let release = () => {};
+  const calls = stubApi({
+    ...base,
+    'GET /metrics/m1': { body: metric({ criteria: [manual()] }) },
+    'DELETE /criteria/c2': () => new Promise((resolve) => (release = () => resolve({ status: 204 }))),
+    'PATCH /criteria/c2': { body: manual({ source: 'projects', version: 5 }) },
+  });
+  mount();
+
+  fireEvent.click(await mode('Задаю сам'));
+  fireEvent.click(await source('Справочник «Проекты»'));
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  release();
+
+  expect(calls.filter((c) => c.method === 'DELETE')).toHaveLength(1);
+  expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
 });
