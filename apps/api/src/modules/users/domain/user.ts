@@ -25,7 +25,7 @@ export const normalizeEmail = (email: string): string => email.trim().toLowerCas
 
 export type AccountStatus = 'active' | 'pending' | 'deactivated';
 
-/** Deactivated wins over pending: a person who was switched off is not "waiting for an invitation". */
+/** Deactivated wins over pending: a person who was switched off is not "waiting for a first sign-in". */
 export const accountStatus = (user: User): AccountStatus =>
   user.deactivatedAt !== null ? 'deactivated' : user.hasPassword ? 'active' : 'pending';
 

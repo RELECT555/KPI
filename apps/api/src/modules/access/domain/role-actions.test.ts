@@ -33,9 +33,3 @@ test('role-actions.ts equals the matrix of 05-access.md, column by column', () =
   assert.deepEqual(sorted(MANAGER_ACTIONS), sorted(m.manager));
   assert.deepEqual(sorted(ADMIN_ACTIONS), sorted(m.admin));
 });
-
-test('invite.manage: a manager and an administrator, never an employee', () => {
-  assert.ok(MANAGER_ACTIONS.includes('invite.manage'));
-  assert.ok(ADMIN_ACTIONS.includes('invite.manage'));
-  assert.ok(!EMPLOYEE_ACTIONS.includes('invite.manage'));
-});

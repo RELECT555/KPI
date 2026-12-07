@@ -58,13 +58,23 @@ export type AccountUpdate =
   | { kind: 'manager_exists' };
 
 /**
+ * A person of the roster: the account and the picture kept for the directory person they are linked to
+ * (a `data:` URL), `null` while there is none or the account was never linked. The picture is a read-side
+ * addition: it is not part of `User`, so no write path loads it.
+ */
+export interface RosterEntry {
+  readonly user: User;
+  readonly avatar: string | null;
+}
+
+/**
  * Account administration (`usersList`, `usersCreate`, `usersUpdate`,
  * `usersPasswordReset`, `usersJobTitleSet`). Kept apart from `UserRepository`,
  * which sign-in and the session use: those reads must stay narrow.
  */
 export interface AccountRepository extends TxScoped<AccountRepository> {
-  /** Everyone of the department, deactivated and pending included; `role` narrows. INV-1: the department is the first argument. */
-  listInDepartment(departmentId: DepartmentId, filter: { role?: Role }): Promise<User[]>;
+  /** Everyone of the department, deactivated and pending included, each with their picture; `role` narrows. INV-1: the department is the first argument. */
+  listInDepartment(departmentId: DepartmentId, filter: { role?: Role }): Promise<RosterEntry[]>;
   /** INV-1 exception: the by-id routes of an administrator (04-contracts §7). Locks the row. */
   lockAnyDepartment(id: UserId): Promise<User | null>;
   /** The by-id route of a manager: a user of another department is as missing as an unknown one. Locks the row. */

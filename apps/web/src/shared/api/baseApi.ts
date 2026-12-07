@@ -16,7 +16,6 @@ export const baseApi = createApi({
   baseQuery: baseQueryWithReauth,
   tagTypes: [
     'Me',
-    'Invite',
     'Access',
     'Department',
     'Projects',

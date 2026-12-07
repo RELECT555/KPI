@@ -105,11 +105,6 @@ function samples(w: World): Record<string, Sample> {
     teamMemberAdd: { url: '/team/members', payload: { azurePersonId: randomUUID(), role: 'employee', jobTitleId: analyst } },
     teamMemberRemove: { url: `/team/members/${randomUUID()}` },
     resultsExport: { url: `/periods/${randomUUID()}/results.csv` },
-    invitesList: { url: '/invites' },
-    invitesCreate: { url: '/invites', payload: { userId: randomUUID() } },
-    invitesRevoke: { url: `/invites/${randomUUID()}` },
-    invitesCheck: { url: '/auth/invite/check', payload: { token: 'matrix-made-up-token' } },
-    invitesAccept: { url: '/auth/invite/accept', payload: { token: 'matrix-made-up-token', password: 'matrix-password' } },
   };
 }
 

@@ -67,7 +67,8 @@ export function DeleteMetricButton({ metricId, onDeleted }: { metricId: string; 
       <Button
         variant="ghost"
         size="sm"
-        className="text-destructive hover:text-destructive"
+        // Quiet until it is pointed at: the footer's accent belongs to Save, not to the one irreversible button.
+        className="text-muted-foreground hover:text-destructive"
         onClick={() => {
           setConflict(false);
           setOpen(true);

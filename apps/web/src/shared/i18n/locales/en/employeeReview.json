@@ -11,15 +11,13 @@
     "retry": "Retry"
   },
   "banner": {
-    "published": "The period is published: the review is read-only.",
-    "waiting": "The employee has not submitted the self-assessment yet. Scores for the positions they fill in themselves can be set after they submit.",
-    "returned": "Sent back for rework:"
-  },
-  "conflict": {
-    "title": "Somebody else changed this review",
-    "description": "We refreshed the data and kept your input in the form. Apply your scores on top, or accept the other values.",
-    "keep_mine": "Save my scores",
-    "accept_theirs": "Accept theirs"
+    "published_title": "The quarter is published",
+    "published_text": "The review is read-only.",
+    "waiting_title": "The employee has not submitted the self-assessment yet",
+    "waiting_text": "Scores for the positions they fill in themselves can be set after they submit.",
+    "returned_title": "Sent back for rework",
+    "returned_reason": "Reason:",
+    "returned_waiting": "You can score once the employee submits the self-assessment again."
   },
   "empty": {
     "title": "No metrics are assigned to this employee",
@@ -27,22 +25,27 @@
   },
   "comment": {
     "self": "Employee's comment",
-    "manager": "Your comment"
+    "manager": "Your comment",
+    "manager_hint": "The employee sees this comment after the results are published.",
+    "counter": "{{used}} of {{max}}"
   },
   "score": {
     "label": "Manager's score: {{title}}",
     "self": "Self-assessment",
     "manager": "Your score",
-    "weight": "weight {{weight}}",
+    "weight": "{{weight}}%",
     "weight_head": "Weight",
     "size": "size {{size}}",
-    "none": "none"
+    "none": "none",
+    "invalid": "0 to 100"
   },
   "summary": {
     "progress": "Scored {{done}} of {{total}}",
+    "remaining": "{{missing}} left",
+    "unsaved": "not saved",
     "bonus": "Bonus estimate",
+    "none": "no scores yet",
     "preliminary": "preliminary",
-    "missing": "Scores missing: {{missing}}. Fill them in to finish the review.",
     "invalid": "A score is a number from 0 to 100. Fix the highlighted fields."
   },
   "actions": {
@@ -74,7 +77,8 @@
     "cancel": "Cancel",
     "confirm": "Change and reset scores",
     "changed": "Job title changed, scores reset",
-    "conflict": "Somebody else changed this employee. We refreshed the data: check it and change the job title again.",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "conflict_title": "Somebody else changed this employee",
+    "conflict_text": "We refreshed the data: check it and change the job title again."
   }
 }

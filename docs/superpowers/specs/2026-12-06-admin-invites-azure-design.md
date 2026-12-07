@@ -1,5 +1,7 @@
 # Администрирование команды: приглашения, Azure DevOps, должности
 
+> **2026-12-07: приглашения отменены ([D-K16](../../decisions.md)).** Всё про ссылки, токены, `invites` и `invite-admin` ниже — история; Azure DevOps, должности и проекты в силе.
+
 > Дизайн. Не авторитетен, пока не утверждён; после утверждения его решения переносятся в `docs/decisions.md`,
 > `docs/open-questions.md`, `docs/backend/*`, `docs/architecture/module-graph.json` теми же PR, что и код.
 > Образцы: приглашения — `Astra/apps/api/src/modules/access` (коммит `19fde5b`); Azure — `roadmap/apps/api/src/modules/roadmap`

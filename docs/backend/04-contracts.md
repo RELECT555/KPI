@@ -96,8 +96,6 @@
 | | `user.reset_confirmation_required` | Conflict | смена должности затрагивает баллы; `meta.affected` |
 | | `azure_person.not_found` | NotFound | нет такого человека Azure; скрытый (INV-1: уже привязан или e-mail занят) неотличим |
 | | `team_member.in_use` | Conflict | `teamMemberRemove`: пароль уже задан или на пользователя есть ссылки |
-| invites | `invite.invalid` | NotFound | токен неизвестен, истёк, использован или отозван (неразличимы); пригласивший деактивирован или потерял `invite.manage` |
-| | `invite.user_active` | Conflict | `invitesCreate` для пользователя, у которого пароль уже задан |
 | access | `access.forbidden` | Forbidden | нет действия; `meta.action` |
 | | `access.not_granted` | Forbidden | внешняя личность (`entra`) не сопоставлена с пользователем |
 | departments | `department.not_found` | NotFound | |
@@ -173,7 +171,7 @@
 | --- | --- | --- | --- | --- |
 | `usersMe` | GET `/users/me` | self | | профиль, роль (для показа: клиент решает по `accessMe`), подразделение, должность, текущий квартал; `currentPeriod` приходит через `CurrentPeriodReader` и `null`, пока `periods` не зарегистрирован |
 | `accessMe` | GET `/access/me` | self | | `{ actions[] }` |
-| `usersList` | GET `/users` | `results.read.department` | | люди подразделения зрителя: руководитель, сотрудники, ожидающие и деактивированные (`status` = `active` | `pending` | `deactivated`); `?role=employee|manager`; без пагинации |
+| `usersList` | GET `/users` | `results.read.department` | | люди подразделения зрителя: руководитель, сотрудники, ожидающие и деактивированные (`status` = `active` | `pending` | `deactivated`); `?role=employee|manager`; без пагинации; строка `RosterMember` — пользователь и `avatar`: `data:` URL картинки привязанного человека Azure (`users.azure_person_id` → `azure_people`) или `null`, если картинки нет или аккаунт ни к кому не привязан. Картинка только у списка: записи (`usersUpdate`, `usersJobTitleSet`, `teamMemberAdd`) отвечают обычным `User` |
 | `usersCreate` | POST `/users` | `user.manage` | I | `{ email, displayName, role, isAdmin?, departmentId, jobTitleId? }`; `departmentId` явный, `null` — администратор вне подразделения; `local`: `→ { user, oneTimePassword }`, пароль один раз; повтор с тем же ключом отдаёт `oneTimePassword: null`; 409 `user.email_taken`, `user.manager_exists` |
 | `usersUpdate` | PATCH `/users/:id` | `user.manage` | V | `{ version, displayName?, role?, isAdmin?, departmentId?, jobTitleId?, deactivated? }`; пользователь по id любого подразделения (§7). Подразделение — только тому, у кого его нет; перевод между подразделениями не поддерживается (Q-K6): 422 `validation.invalid`, `meta.rule = transfer_not_supported`. Должность сотрудника — только `usersJobTitleSet` (`meta.rule = use_job_title_set`); `jobTitleId` здесь нужен при назначении подразделения или роли `employee`. 409 `user.last_admin`, `user.manager_exists`. Деактивация завершает сессии; запрос без изменений ничего не пишет |
 | `usersPasswordReset` | POST `/users/:id/password-reset` | `user.manage` | I | `→ { oneTimePassword }`, пароль один раз; завершает сессии пользователя; повтор с тем же ключом — `oneTimePassword: null`; ключ закреплён за пользователем из пути |
@@ -186,18 +184,6 @@
 | `azurePeopleSync` | POST `/azure/people/sync` | `team.member.add` | | `{ organization, pat }` — название организации (`^[A-Za-z0-9][A-Za-z0-9-]{0,49}$`) и личный токен пользователя: одноразовые, токен нигде не хранится и не пишется в логи ([D-K13](../decisions.md)); без `Idempotency-Key`. → `{ synced, ignored, avatars }` (`avatars` — сколько картинок получено за этот вызов; список сохраняется до них, и их сбой синк не откатывает); 422 `azure.token_rejected` / `azure.organization_not_found`, 503 `azure.unavailable` |
 | `teamMemberAdd` | POST `/team/members` | `team.member.add` | I | `{ azurePersonId, role, jobTitleId?, departmentId? }`; `role=manager` ещё требует `user.manage`; `departmentId` только у `is_admin` |
 | `teamMemberRemove` | DELETE `/team/members/:id` | `team.member.remove` | | только без пароля; иначе 409 `team_member.in_use` |
-
-### invites
-
-| Операция | Метод и путь | Доступ | | Примечание |
-| --- | --- | --- | --- | --- |
-| `invitesList` | GET `/invites?departmentId` | `invite.manage` | | ожидающие, со ссылкой (кроме администраторских) |
-| `invitesCreate` | POST `/invites` | `invite.manage` | I | `{ userId }`; отзывает прежние ожидающие того же пользователя |
-| `invitesRevoke` | DELETE `/invites/:id` | `invite.manage` | | |
-| `invitesCheck` | POST `/auth/invite/check` | — | | `{ token }` → `{ email, displayName, expiresAt }`; лимит по адресу |
-| `invitesAccept` | POST `/auth/invite/accept` | — | | `{ token, password }` → `{ token, expiresAt }` сессии; лимит |
-
-Ссылка приглашения — `/invite#<токен>` (фрагмент не уходит на сервер); токен в API только в теле POST. Перевыпуск — повторный `invitesCreate` для того же пользователя: в одной транзакции отзывает прежние ожидающие приглашения. Приглашение администратора (`grants_admin`) создаёт только `npm run invite-admin`, маршрута для него нет.
 
 ### directories
 
@@ -270,7 +256,7 @@
 ## 7. Исключения из INV-1
 
 `departmentId` в запросе принимают только маршруты администратора: `departmentsList/Create/Update`, `usersCreate/Update` (поле тела; `usersUpdate` и `usersPasswordReset` адресуют пользователя по id в любом подразделении) и справочники (`jobTitlesList`, `projectsList`, `weightScaleGet/Set`) с `?departmentId=` **для `is_admin`**. У остальных зрителей параметр игнорируется. Содержимое подразделения (метрики, кварталы, оценки, итоги) администратору не открывается.
-Так же, только для `is_admin` (у остальных игнорируется): `departmentId` в теле `teamMemberAdd`, `jobTitlesCreate` и `projectsAttach`, `?departmentId=` в `invitesList`. У `jobTitlesUpdate/Delete` и `projectsDetach` параметра нет: id строки однозначен. Руководитель добавляет людей, должности и приглашения только в своём подразделении.
+Так же, только для `is_admin` (у остальных игнорируется): `departmentId` в теле `teamMemberAdd`, `jobTitlesCreate` и `projectsAttach`. У `jobTitlesUpdate/Delete` и `projectsDetach` параметра нет: id строки однозначен. Руководитель добавляет людей и должности только в своём подразделении.
 
 ## 8. Совместимость
 

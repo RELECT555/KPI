@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { TriangleAlertIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -20,6 +22,9 @@ import {
 
 /** The id that stands for "a metric that does not exist yet" (`?metric=new`); creating is `create-metric`'s. */
 export const NEW_METRIC = 'new';
+
+/** The submit button lives outside the `<form>` when the panel gives it a footer, so it names the form it belongs to. */
+const FORM_ID = 'save-metric-form';
 
 const schema = z.object({
   title: z.string().trim().min(1, 'title_required').max(100, 'title_too_long'),
@@ -45,7 +50,17 @@ function changesOf(metric: Metric, values: Values): Partial<MetricInput> {
   return changes;
 }
 
-interface FormProps {
+interface ExtraProps {
+  /**
+   * Where the Save / Discard buttons go. `undefined`: at the end of the form. An element: into it (the panel's
+   * sticky footer), so they stay in view while the criteria below are edited. `null`: the element is not there yet.
+   */
+  actionsTarget?: HTMLElement | null;
+  /** Reports whether there are unsaved changes, so the panel can ask before it closes over them. */
+  onDirtyChange?: (dirty: boolean) => void;
+}
+
+interface FormProps extends ExtraProps {
   metric: Metric;
   onSaved?: (metricId: string) => void;
   /** Re-read the row after a conflict. */
@@ -53,7 +68,7 @@ interface FormProps {
   reloading?: boolean;
 }
 
-function MetricForm({ metric, onSaved, reload, reloading }: FormProps) {
+function MetricForm({ metric, onSaved, reload, reloading, actionsTarget, onDirtyChange }: FormProps) {
   const { t } = useTranslation('metrics');
   const notifyError = useErrorToast();
   const locked = useSettingsLocked();
@@ -88,8 +103,27 @@ function MetricForm({ metric, onSaved, reload, reloading }: FormProps) {
   const submit = form.handleSubmit((values) => save(values));
   const busy = updating || guard.busy;
 
+  useEffect(() => onDirtyChange?.(isDirty), [isDirty, onDirtyChange]);
+  // The form is gone (another metric, the panel closed): nothing is left unsaved here.
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+
+  const actions =
+    locked || !isDirty ? null : (
+      <Can action="metric.manage">
+        <p role="status" className="mr-auto pr-2 text-sm whitespace-nowrap text-muted-foreground max-sm:sr-only">
+          {t('save.unsaved')}
+        </p>
+        <Button type="button" variant="ghost" disabled={busy} onClick={() => form.reset(valuesOf(metric))}>
+          {t('save.revert')}
+        </Button>
+        <Button type="submit" form={FORM_ID} disabled={busy}>
+          {t('save.update')}
+        </Button>
+      </Can>
+    );
+
   return (
-    <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-5">
+    <form id={FORM_ID} onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-5">
       {conflict ? (
         <VersionConflictBanner
           busy={reloading || busy}
@@ -119,10 +153,13 @@ function MetricForm({ metric, onSaved, reload, reloading }: FormProps) {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="metric-description">{t('form.description')}</Label>
+        <div className="flex items-baseline justify-between gap-3">
+          <Label htmlFor="metric-description">{t('form.description')}</Label>
+          <span className="text-xs text-muted-foreground">{t('form.optional')}</span>
+        </div>
         <Textarea
           id="metric-description"
-          rows={2}
+          rows={3}
           disabled={locked}
           aria-invalid={errors.description ? true : undefined}
           aria-describedby={errors.description ? 'metric-description-error' : undefined}
@@ -142,23 +179,28 @@ function MetricForm({ metric, onSaved, reload, reloading }: FormProps) {
         <Controller
           control={form.control}
           name="jobTitleIds"
-          render={({ field }) => <JobTitleToggles value={field.value} onChange={field.onChange} disabled={locked} />}
+          render={({ field }) => (
+            <JobTitleToggles
+              value={field.value}
+              onChange={field.onChange}
+              disabled={locked}
+              allLabel={t('board.assigned_all')}
+            />
+          )}
         />
-        <p className="text-sm text-muted-foreground">{t('form.assignment_hint')}</p>
         {dirtyFields.jobTitleIds ? (
-          <p className="text-sm text-muted-foreground">{t('form.assignment_reset_hint')}</p>
+          <p className="flex items-start gap-2 text-sm text-warning">
+            <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+            {t('form.assignment_reset_hint')}
+          </p>
         ) : null}
       </div>
 
-      {locked || !isDirty ? null : (
-        <Can action="metric.manage">
-          <div>
-            <Button type="submit" disabled={busy}>
-              {t('save.update')}
-            </Button>
-          </div>
-        </Can>
-      )}
+      {actionsTarget === undefined ? (
+        actions ? <div className="flex items-center gap-2">{actions}</div> : null
+      ) : actionsTarget && actions ? (
+        createPortal(actions, actionsTarget)
+      ) : null}
 
       <ResetConfirmDialog guard={guard} />
     </form>
@@ -169,7 +211,12 @@ function MetricForm({ metric, onSaved, reload, reloading }: FormProps) {
  * Edit one metric's own fields: title, description and
  * the job titles it is assigned to. Criteria are `save-criterion`'s. Props are ids only.
  */
-export function SaveMetricForm({ metricId, onSaved }: { metricId: string; onSaved?: (metricId: string) => void }) {
+export function SaveMetricForm({
+  metricId,
+  onSaved,
+  actionsTarget,
+  onDirtyChange,
+}: ExtraProps & { metricId: string; onSaved?: (metricId: string) => void }) {
   const { t } = useTranslation('metrics');
   const query = useMetricsGetQuery({ id: metricId });
   if (query.isLoading) return <Skeleton className="h-48 w-full" />;
@@ -196,6 +243,8 @@ export function SaveMetricForm({ metricId, onSaved }: { metricId: string; onSave
       key={query.data.id}
       metric={query.data}
       onSaved={onSaved}
+      actionsTarget={actionsTarget}
+      onDirtyChange={onDirtyChange}
       reload={() => void query.refetch()}
       reloading={query.isFetching}
     />

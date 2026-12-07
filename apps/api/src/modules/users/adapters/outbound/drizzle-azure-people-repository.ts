@@ -3,7 +3,7 @@ import { db, type Database } from '../../../../platform/db/index.js';
 import type { Tx } from '../../../../platform/unit-of-work/index.js';
 import { ValidationError } from '../../../../shared/errors/index.js';
 import type { AzurePeopleRepository } from '../../application/ports.js';
-import { avatarDataUrl, type AvatarImage, type AzurePersonDto, type AzurePersonListItem, type AzurePersonRecord } from '../../domain/azure-person.js';
+import { storedAvatarUrl, type AvatarImage, type AzurePersonDto, type AzurePersonListItem, type AzurePersonRecord } from '../../domain/azure-person.js';
 import { azurePeople, users } from './tables.js';
 
 const UPSERT_CHUNK = 1000;
@@ -101,7 +101,7 @@ export class DrizzleAzurePeopleRepository implements AzurePeopleRepository {
           id: r.id,
           name: r.name,
           email: r.email,
-          avatar: r.avatar === null || r.avatarType === null ? null : avatarDataUrl({ type: r.avatarType as AvatarImage['type'], bytes: r.avatar }),
+          avatar: storedAvatarUrl(r.avatar, r.avatarType),
         }),
       ),
       nextCursor: rows.length > q.limit && last ? encodeCursor(last.key, last.id) : null,

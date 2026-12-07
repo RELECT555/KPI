@@ -5,7 +5,6 @@
 // script and its test need no database configuration.
 import { departmentsActions } from '../../modules/departments/application/extensions/actions.js';
 import { directoriesActions } from '../../modules/directories/application/extensions/actions.js';
-import { invitesActions } from '../../modules/invites/application/extensions/actions.js';
 import { metricsActions } from '../../modules/metrics/application/extensions/actions.js';
 import { periodsActions } from '../../modules/periods/application/extensions/actions.js';
 import { publicationsActions } from '../../modules/publications/application/extensions/actions.js';
@@ -13,4 +12,4 @@ import { reviewsActions } from '../../modules/reviews/application/extensions/act
 import { usersActions } from '../../modules/users/application/extensions/actions.js';
 import type { ActionDeclaration } from '../extensions/index.js';
 
-export const actionDeclarations: readonly ActionDeclaration[] = [...departmentsActions, ...directoriesActions, ...periodsActions, ...metricsActions, ...reviewsActions, ...publicationsActions, ...usersActions, ...invitesActions];
+export const actionDeclarations: readonly ActionDeclaration[] = [...departmentsActions, ...directoriesActions, ...periodsActions, ...metricsActions, ...reviewsActions, ...publicationsActions, ...usersActions];

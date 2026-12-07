@@ -18,7 +18,7 @@
 | Подразделение | `department_id` есть в каждой корневой строке; на нём держится INV-1 |
 
 **Внешние ключи.**
-- `ON DELETE restrict` по умолчанию; `cascade` — только чистым детям (`criteria`, `metric_job_titles`, `review_items`, `period_participants`, `invites`); `set null` — для «кто добавил».
+- `ON DELETE restrict` по умолчанию; `cascade` — только чистым детям (`criteria`, `metric_job_titles`, `review_items`, `period_participants`); `set null` — для «кто добавил».
 - FK ставится **только вдоль ребра графа** ([модульность](../architecture/03-modularity.md)). Нет ребра — столбец `uuid` без FK, согласованность держит use-case и тест. Такие столбцы помечены «без FK» ниже.
 - Таблица, чей `tables.ts` не реэкспортирован в `platform/db/schema.ts`, не попадёт в миграцию — без ошибки ([03, §5](03-file-structure.md)).
 
@@ -53,7 +53,7 @@
 | `job_title_id` | uuid? → job_titles restrict | обязателен у `employee` |
 | `auth_provider` | text default `local` | `local` \| `entra` (`// DEFERRED:`) |
 | `external_id` | text? | unique `(auth_provider, external_id)` where not null |
-| `password_hash` | text? | только `local`; NULL у **ожидающего** — добавлен из Azure, пароль ещё не задан (принятие приглашения) |
+| `password_hash` | text? | только `local`; NULL у **ожидающего** — добавлен из Azure, пароль ещё не задан (войти нельзя до подключения Entra, [D-K16](../decisions.md)) |
 | `azure_person_id` | uuid? → azure_people restrict | человек Azure, из которого создан пользователь; unique where not null |
 | `session_epoch` | int default 0 | выход везде и деактивация |
 | `deactivated_at` | timestamptz? | |
@@ -67,20 +67,6 @@ CHECK (одной формулой `users_shape_check`, одна из трёх �
 
 ### `azure_people` (`users`)
 Кэш людей Azure DevOps, не привязан к подразделению. `external_id text not null` (descriptor, **unique**), `name text not null`, `email text not null`, `is_active bool not null default true`, `synced_at timestamptz not null`, картинка: `avatar bytea?`, `avatar_type text?` (`image/png|jpeg|gif|webp`, тип определяется по байтам, до 100 КБ, svg не принимается), `avatar_fetched_at timestamptz?` (задана при пустой `avatar` = «спросили, картинки нет»: до устаревания в 7 суток не спрашиваем снова). Картинку Azure отдаёт только по токену, а токен не хранится ([D-K13](../decisions.md)), поэтому её забирает сам синк и держит у себя. Владелец — `users`, а не `directories`: ребро `users → directories` уже есть, обратное дало бы цикл, а запрос «кого ещё нет среди пользователей» должен быть одним SQL. Наполняется `azurePeopleSync` (вызов Azure вне транзакции, затем upsert); пустой или полностью отфильтрованный ответ не меняет кэш; отсутствующие в ответе получают `is_active = false`, пользователей KPI это не деактивирует. Человек, чей `id` уже есть в `users.azure_person_id` или чей e-mail (без учёта регистра) совпадает с e-mail любого пользователя, из `azurePeopleList` скрыт и неотличим от отсутствующего (INV-1).
-
-### `invites` (`invites`)
-| Колонка | Тип | Правило |
-| --- | --- | --- |
-| `user_id` | uuid → users cascade | приглашённый (ожидающий) |
-| `department_id` | uuid? | копия подразделения приглашённого, **без FK**: join с `users` запрещён графом; NULL у приглашения администратора вне подразделения |
-| `token_hash` | text | `sha256` токена, unique; токен в базе открытым не хранится |
-| `token_sealed` | text? | токен, запечатанный AES-256-GCM (`platform/auth/secret-box`, ключ из `AUTH_JWT_SECRET`): ссылку можно показать снова; для `grants_admin` не хранится |
-| `grants_admin` | boolean default false | приглашение, созданное командой `invite-admin` |
-| `created_by` | uuid? → users set null | пригласивший; NULL у `invite-admin` |
-| `expires_at` | timestamptz | срок 7 дней |
-| `used_at`, `revoked_at` | timestamptz? | принято / отозвано |
-
-Ожидающее приглашение — `used_at`, `revoked_at` NULL и `expires_at` в будущем. Перевыпуск (`invitesCreate` для того же пользователя) отзывает прежние ожидающие приглашения в той же транзакции; принятие идёт под блокировкой строки приглашения. Изменения пишут `record_changes` с `record_type = 'invite'`; токен и пароль в `delta` не попадают.
 
 ## 4. Метрики и критерии
 
@@ -203,7 +189,7 @@ departments ─┬─ job_titles ─────────────┐
                          ├ reviews ── review_items ─→ criteria
                          └ publication_snapshots
 record_changes, idempotency_keys, rate_limit_buckets — без FK
-azure_people ──→ users (users.azure_person_id)      invites ──→ users (user_id), invites.department_id — без FK
+azure_people ──→ users (users.azure_person_id)
 azure_projects — без FK: projects.external_id совпадает по значению
 ```
 
@@ -227,4 +213,4 @@ azure_projects — без FK: projects.external_id совпадает по зн�
 
 ## 11. Сиды для разработки
 
-`npm run seed-dev` (только `NODE_ENV != production`, идемпотентно): подразделение «Демо», руководитель, три сотрудника (Разработчик, Аналитик, Дизайнер), администратор вне подразделения, две метрики (одна с `fixed`-критериями Σ=100, одна с `manual` `free`), проекты, активный квартал с пустыми оценками. Метрики и квартал сид получит вместе с модулями фаз 3 и 5. Пароль — dev-константа внутри самого `seed-dev.ts` (в `.env.example` пароли не живут). Первый администратор production — `npm run invite-admin` ([05, §6](05-access.md)); сид в production не запускается.
+`npm run seed-dev` (только `NODE_ENV != production`, идемпотентно): подразделение «Демо», руководитель, три сотрудника (Разработчик, Аналитик, Дизайнер), администратор вне подразделения, две метрики (одна с `fixed`-критериями Σ=100, одна с `manual` `free`), проекты, активный квартал с пустыми оценками. Метрики и квартал сид получит вместе с модулями фаз 3 и 5. Пароль — dev-константа внутри самого `seed-dev.ts` (в `.env.example` пароли не живут). Сейчас сид создаёт ровно две учётные записи для входа: `manager@kpi.local` (руководитель **и** администратор: `is_admin`) и `employee@kpi.local` (сотрудник, «Разработчик»); повторный запуск сбрасывает их пароль и флаг администратора. Первого администратора production пока нечем создать ([Q-K16](../open-questions.md)); сид в production не запускается.

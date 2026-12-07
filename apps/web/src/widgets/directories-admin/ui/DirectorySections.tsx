@@ -17,7 +17,7 @@ function Section({ id, title, description, children }: { id: string; title: stri
         {title}
       </h2>
       <p className="text-sm text-muted-foreground">{description}</p>
-      <div className="flex max-w-xl min-w-0 flex-col gap-5">{children}</div>
+      <div className="flex max-w-3xl min-w-0 flex-col gap-5">{children}</div>
     </section>
   );
 }

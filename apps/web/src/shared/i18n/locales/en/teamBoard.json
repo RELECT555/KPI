@@ -1,0 +1,57 @@
+{
+  "page": {
+    "title": "Build the team",
+    "description": "Drag people from the Azure list onto the board, then sort them by job title. Every change is saved at once.",
+    "quarter_note": "A quarter's team is fixed when it is created: people added now join the next quarter.",
+    "open_panel": "People from Azure"
+  },
+  "board": {
+    "label": "Team board",
+    "no_title": "No job title",
+    "empty": "Drop here",
+    "loading": "Loading the board",
+    "load_failed": "Could not load the team",
+    "retry": "Try again",
+    "no_titles": "There are no job titles yet: create them, then the team can be sorted by them.",
+    "no_titles_link": "Open job titles"
+  },
+  "panel": {
+    "label": "People from Azure DevOps",
+    "title": "People from Azure",
+    "hint": "Drag a person onto the board or press “+”.",
+    "drop_hint": "Release to take them out of the team.",
+    "close": "Hide the list",
+    "search": "Name or e-mail",
+    "more": "Show more",
+    "retry": "Try again",
+    "load_failed": "Could not load the list",
+    "empty_title": "The list is empty",
+    "empty_description": "Everyone is in a team already, or the people have not been loaded from Azure DevOps yet.",
+    "empty_action": "Load from Azure",
+    "nothing_found": "Nobody found"
+  },
+  "card": {
+    "status": { "pending": "Waiting to sign in" },
+    "menu": "Actions: {{name}}",
+    "move_to": "Job title",
+    "remove": "Remove from the team",
+    "saving": "Saving"
+  },
+  "person": {
+    "add": "Add to the team: {{name}}",
+    "add_as": "Add as"
+  },
+  "reset": {
+    "title": "Change the job title?",
+    "description": "{{name}} already has scores this quarter. Changing the job title resets them: reviews — {{reviews}}, scored items — {{items}}. Comments stay.",
+    "confirm": "Change and reset scores",
+    "cancel": "Cancel"
+  },
+  "department": {
+    "required_title": "The board is for a department manager",
+    "required_description": "An administrator without a department cannot add people to the board: open it as a manager."
+  },
+  "toast": {
+    "conflict": "The card was changed elsewhere. The data is refreshed, try again."
+  }
+}

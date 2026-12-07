@@ -82,7 +82,8 @@ const injectedRtkApi = api.injectEndpoints({
 export { injectedRtkApi as usersApi };
 export type UsersMeApiResponse = /** status 200 Default Response */ UserMe;
 export type UsersMeApiArg = void;
-export type UsersListApiResponse = /** status 200 Default Response */ UserList;
+export type UsersListApiResponse =
+  /** status 200 Default Response */ RosterMemberList;
 export type UsersListApiArg = {
   role?: 'employee' | 'manager';
 };
@@ -143,6 +144,19 @@ export type UserMe = {
     deadline: string;
   } | null;
 };
+export type RosterMember = {
+  id: string;
+  email: string;
+  displayName: string;
+  role: 'employee' | 'manager';
+  isAdmin: boolean;
+  departmentId: string | null;
+  jobTitleId: string | null;
+  status: 'active' | 'pending' | 'deactivated';
+  version: number;
+  avatar: string | null;
+};
+export type RosterMemberList = RosterMember[];
 export type User = {
   id: string;
   email: string;
@@ -154,7 +168,6 @@ export type User = {
   status: 'active' | 'pending' | 'deactivated';
   version: number;
 };
-export type UserList = User[];
 export type UserCreated = {
   user: User;
   oneTimePassword: string | null;

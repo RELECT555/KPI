@@ -26,7 +26,6 @@ export const MANAGER_ACTIONS: readonly string[] = [
   'results.export',
   'team.member.add',
   'team.member.remove',
-  'invite.manage',
 ];
 
 /** `is_admin` is a right ON TOP of the role; it never takes anything away. */
@@ -36,7 +35,6 @@ export const ADMIN_ACTIONS: readonly string[] = [
   'user.manage',
   'team.member.add',
   'team.member.remove',
-  'invite.manage',
 ];
 
 export const ROLE_ACTIONS: Record<Role, readonly string[]> = {

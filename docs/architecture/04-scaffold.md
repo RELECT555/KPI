@@ -27,8 +27,8 @@
 | `apps/api/src/platform/{db,unit-of-work,clock,lifecycle}` | то же | `db/columns.ts` — оставить только нужное; `schema.ts` — barrel `tables.ts` модулей KPI |
 | `apps/api/src/platform/http` (`server.ts`, `transport-error.ts`, `error-response.schema.ts`, `probes.ts`) | то же | как есть: единственная карта ошибок и конверт |
 | `apps/api/src/platform/idempotency`, `rate-limit` | то же | как есть (таблицы `idempotency_keys`, `rate_limit_buckets`) |
-| `apps/api/src/platform/auth` | то же | оставить `ports.ts`, `password.ts`, `session-token.ts`, `auth-hook.ts`, `providers.ts` (`local`); `secret-box.ts` **остаётся** — им запечатывается токен приглашения ([D-K13](../decisions.md)) |
-| `apps/api/src/modules/access/{domain/invite.ts,application/invites.ts,application/invite-token.ts,adapters/**}`, `apps/api/src/db/invite-admin.ts` | `apps/api/src/modules/invites` (новый модуль, deps `users`, `access`), `apps/api/src/db/invite-admin.ts` | не копия: приглашение привязано к уже созданному пользователю без пароля, принятие только задаёт пароль; `invite-admin` идемпотентен и печатает ссылку ([backend/05, §7](../backend/05-access.md)); пакет L |
+| `apps/api/src/platform/auth` | то же | оставить `ports.ts`, `password.ts`, `session-token.ts`, `auth-hook.ts`, `providers.ts` (`local`); `secret-box.ts` не переносится: приглашений нет ([D-K16](../decisions.md)) |
+| `apps/api/src/modules/access/{domain/invite.ts,application/invites.ts,application/invite-token.ts,adapters/**}`, `apps/api/src/db/invite-admin.ts` | — | не переносится: приглашений нет ([D-K16](../decisions.md)) |
 | `apps/api/src/platform/di` | `platform/di` | писать заново по образцу: ручной composition root, порядок «инфраструктура → репозитории → модули → маршруты» |
 | `apps/api/src/platform/{ws,redis,fanout,signals,extensions(в части AI/снапшотов),storage}` | — | **не переносить**; `extensions` — только интерфейсы из [модульности](03-modularity.md) |
 | `apps/api/src/platform/server-http.ts` | то же | как есть; `server-realtime.ts`, `server-worker.ts` не нужны |
@@ -68,7 +68,6 @@
     "codegen-api": "<fetch http://127.0.0.1:8000/docs/json в apps/web/openapi.json> && npm run codegen -w @kpi/web",
     "codegen-access": "npm run codegen-access -w @kpi/api",
     "seed-dev": "npm run db:seed-dev -w @kpi/api",
-    "invite-admin": "npm run db:invite-admin -w @kpi/api --",
     "test-integration": "npm run build:packages && npm run test:integration -w @kpi/api",
     "check": "npm run check-docs && npm run check-versions && npm run lint && npm run typecheck && npm run test && npm run check-locales && npm run check-journal && npm run build"
   },

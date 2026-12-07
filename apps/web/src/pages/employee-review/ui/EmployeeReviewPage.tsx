@@ -9,7 +9,7 @@ import { MemberStatusBadge, useReviewsListQuery } from '@/entities/team-member';
 import { ChangeJobTitleButton } from '@/features/change-job-title';
 import { ManagerReviewForm } from '@/widgets/manager-review-form';
 import { isNotFoundError } from '@/shared/lib/not-found';
-import { Button, Skeleton, StateMessage } from '@/shared/ui';
+import { Banner, Button, Skeleton, StateMessage } from '@/shared/ui';
 
 /**
  * `/team/:employeeId`: one employee's review for the manager. The id in the URL is the employee's; the review id
@@ -80,36 +80,43 @@ export function EmployeeReviewPage() {
     const writable = live?.periodStatus === 'active';
     body = (
       <>
-        <header className="flex flex-col gap-2">
-          <h1 className="text-[28px] leading-[34px] font-semibold">{member.displayName}</h1>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="text-sm text-muted-foreground">{live?.employee.jobTitle.name ?? member.jobTitle.name}</span>
-            {live && writable ? (
-              <ChangeJobTitleButton
-                employeeId={member.employeeId}
-                userVersion={live.employee.version}
-                currentJobTitleId={live.employee.jobTitle.id}
-                onConflict={() => {
-                  setUserConflict(true);
-                  void review.refetch();
-                }}
-              />
-            ) : null}
-            <MemberStatusBadge status={status} returned={returned} />
-            <span className="text-sm text-muted-foreground">{period.data.title}</span>
+        <header className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
+          <div className="flex min-w-0 flex-col gap-2">
+            <h1 className="text-[28px] leading-[34px] font-semibold break-words">{member.displayName}</h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-sm text-muted-foreground">{live?.employee.jobTitle.name ?? member.jobTitle.name}</span>
+              <MemberStatusBadge status={status} returned={returned} />
+              <span className="text-sm text-muted-foreground">{period.data.title}</span>
+            </div>
           </div>
+          {/* A rare action that resets the quarter's scores: a quiet button at the edge, not a word in the caption line. */}
+          {live && writable ? (
+            <ChangeJobTitleButton
+              employeeId={member.employeeId}
+              userVersion={live.employee.version}
+              currentJobTitleId={live.employee.jobTitle.id}
+              onConflict={() => {
+                setUserConflict(true);
+                void review.refetch();
+              }}
+            />
+          ) : null}
         </header>
 
         {userConflict ? (
-          <div role="alert" className="flex items-start justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
-            <p className="flex items-start gap-2">
-              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-              {t('jobTitle.conflict')}
-            </p>
-            <Button size="sm" variant="ghost" onClick={() => setUserConflict(false)}>
-              {t('jobTitle.dismiss')}
-            </Button>
-          </div>
+          <Banner
+            role="alert"
+            tone="warning"
+            icon={<TriangleAlert />}
+            title={t('jobTitle.conflict_title')}
+            actions={
+              <Button size="sm" variant="outline" onClick={() => setUserConflict(false)}>
+                {t('jobTitle.dismiss')}
+              </Button>
+            }
+          >
+            {t('jobTitle.conflict_text')}
+          </Banner>
         ) : null}
 
         <ManagerReviewForm reviewId={member.reviewId} />
@@ -117,8 +124,9 @@ export function EmployeeReviewPage() {
     );
   }
 
+  // The same column as the self-assessment page: a row of one criterion and its score must not stretch across a wide screen.
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex w-full max-w-4xl flex-col gap-6">
       {backLink}
       {body}
     </div>

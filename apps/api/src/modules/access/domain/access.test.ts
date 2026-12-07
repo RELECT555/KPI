@@ -32,7 +32,6 @@ test('an administrator outside any department has only the administrator actions
   assert.deepEqual(actions, [
     'directory.manage',
     'directory.read',
-    'invite.manage',
     'team.member.add',
     'team.member.remove',
     'user.manage',

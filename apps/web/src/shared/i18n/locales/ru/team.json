@@ -3,6 +3,7 @@
   "loading": "Загрузка команды",
   "list_label": "Сотрудники квартала",
   "actions": {
+    "compose": "Собрать команду",
     "create_period": "Создать квартал"
   },
   "filters": {
@@ -19,7 +20,7 @@
     "employee": "Сотрудник",
     "job_title": "Должность",
     "status": "Статус",
-    "progress": "Баллы",
+    "progress": "Прогресс",
     "bonus": "Премия"
   },
   "row": {

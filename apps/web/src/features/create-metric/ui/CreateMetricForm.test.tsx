@@ -89,6 +89,49 @@ test('sends the chosen job titles', async () => {
   expect(posts(calls)[0]?.body).toEqual({ title: 'Командная работа', description: '', jobTitleIds: ['j2'] });
 });
 
+test('"Вся команда" is pressed by default; picking a job title replaces it and picking it again sends nobody', async () => {
+  const { calls, onDone } = setup();
+
+  const all = await screen.findByRole('button', { name: 'Вся команда' });
+  expect(all).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(await screen.findByRole('button', { name: 'Аналитик' }));
+  expect(all).toHaveAttribute('aria-pressed', 'false');
+  fireEvent.click(all);
+  expect(all).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: 'Аналитик' })).toHaveAttribute('aria-pressed', 'false');
+
+  type(await titleField(), 'Метрика');
+  await fillRow(0, 'Срок', 'M');
+  fireEvent.click(await submit());
+
+  await waitFor(() => expect(onDone).toHaveBeenCalled());
+  expect(posts(calls)[0]?.body).toEqual({ title: 'Метрика', description: '', jobTitleIds: [] });
+});
+
+test('the description is optional and goes with the metric when it is written', async () => {
+  const { calls, onDone } = setup();
+
+  type(await titleField(), 'Метрика');
+  type(await screen.findByLabelText('Описание'), 'Как мы это измеряем');
+  await fillRow(0, 'Срок', 'M');
+  fireEvent.click(await submit());
+
+  await waitFor(() => expect(onDone).toHaveBeenCalled());
+  expect(posts(calls)[0]?.body).toEqual({ title: 'Метрика', description: 'Как мы это измеряем', jobTitleIds: [] });
+});
+
+test('a description of 1001 characters is refused: nothing is sent', async () => {
+  const { calls } = setup();
+
+  type(await titleField(), 'Метрика');
+  type(await screen.findByLabelText('Описание'), 'о'.repeat(1001));
+  await fillRow(0, 'Срок', 'M');
+  fireEvent.click(await submit());
+
+  expect(await screen.findByText('Не длиннее 1000 символов.')).toBeInTheDocument();
+  expect(posts(calls)).toHaveLength(0);
+});
+
 test('without any criterion nothing is sent and the form says why', async () => {
   const { calls } = setup();
 

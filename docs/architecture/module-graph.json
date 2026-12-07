@@ -7,7 +7,6 @@
     "directories": { "deps": ["departments"], "tables": ["job_titles", "projects", "weight_scales", "azure_projects"] },
     "users": { "deps": ["departments", "directories"], "tables": ["users", "azure_people"] },
     "access": { "deps": ["users"], "tables": [] },
-    "invites": { "deps": ["users", "access"], "tables": ["invites"] },
     "periods": { "deps": ["departments", "users"], "tables": ["periods", "period_participants"] },
     "metrics": { "deps": ["departments", "directories", "periods"], "tables": ["metrics", "metric_job_titles", "criteria"] },
     "reviews": { "deps": ["periods", "metrics", "users", "directories"], "tables": ["reviews", "review_items"] },

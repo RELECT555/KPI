@@ -4,7 +4,6 @@ import {
   LayoutDashboard,
   Medal,
   Settings2,
-  UserRoundPlus,
   Users,
   UsersRound,
   type LucideIcon,
@@ -37,6 +36,5 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/result', label: 'result', icon: Medal, action: 'results.read.own' },
   { to: '/admin/metrics', label: 'metrics', icon: BookMarked, action: 'metric.manage', group: 'admin' },
   { to: '/admin/directories', label: 'directories', icon: Settings2, action: 'directory.manage', group: 'admin' },
-  { to: '/admin/team', label: 'team_admin', icon: UserRoundPlus, action: 'team.member.add', group: 'admin' },
   { to: '/admin/users', label: 'users', icon: UsersRound, action: 'team.member.add', group: 'admin' },
 ];

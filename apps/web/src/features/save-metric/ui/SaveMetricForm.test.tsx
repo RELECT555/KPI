@@ -48,6 +48,42 @@ test('a change that would reset answers asks first, then repeats the SAME reques
   expect(calls.filter((c) => c.method === 'PATCH')[1]?.body).toEqual({ jobTitleIds: ['j1'], version: 3, confirmReset: true });
 });
 
+test('"Вся команда" is pressed while nobody is picked: a job title replaces it, picking it again clears the choice', async () => {
+  const calls = stubApi({
+    ...base,
+    'GET /metrics/m1': { body: metric({ jobTitleIds: ['j1'] }) },
+    'PATCH /metrics/m1': { body: metric({ jobTitleIds: [], version: 4 }) },
+  });
+  renderApp(<SaveMetricForm metricId="m1" onSaved={() => {}} />);
+
+  const all = await screen.findByRole('button', { name: 'Вся команда' });
+  const developer = screen.getByRole('button', { name: 'Разработчик' });
+  expect(all).toHaveAttribute('aria-pressed', 'false');
+  expect(developer).toHaveAttribute('aria-pressed', 'true');
+
+  fireEvent.click(all);
+  expect(all).toHaveAttribute('aria-pressed', 'true');
+  expect(developer).toHaveAttribute('aria-pressed', 'false');
+  // Pressing the chosen "all" again must not leave it unpressed with nothing else picked.
+  fireEvent.click(all);
+  expect(all).toHaveAttribute('aria-pressed', 'true');
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Сохранить' }));
+  await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+  expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ jobTitleIds: [], version: 3 });
+});
+
+test('changing the assignment warns that answers may be reset, before anything is sent', async () => {
+  stubApi({ ...base, 'GET /metrics/m1': { body: metric() } });
+  renderApp(<SaveMetricForm metricId="m1" onSaved={() => {}} />);
+
+  expect(screen.queryByText(/Смена назначения может сбросить ответы/)).toBeNull();
+  await screen.findByLabelText('Название');
+  fireEvent.click(await screen.findByRole('button', { name: 'Разработчик' }));
+
+  expect(await screen.findByText(/Смена назначения может сбросить ответы/)).toBeInTheDocument();
+});
+
 test('declining the reset sends nothing more', async () => {
   const calls = stubApi({
     ...base,

@@ -31,12 +31,14 @@ interface Props {
   /** The server answered; the screen resets its draft to the cleaned review. */
   onReturned: (review: ManagerReview) => void;
   onConflict: () => void;
+  /** Placement of the trigger in the caller's layout. */
+  className?: string;
 }
 
 const MAX_REASON = 1000;
 
 /** «Вернуть на доработку»: the reason is required and the employee sees it (docs/product/01-business-logic.md §7). */
-export function ReturnReviewButton({ reviewId, version, onReturned, onConflict }: Props) {
+export function ReturnReviewButton({ reviewId, version, onReturned, onConflict, className }: Props) {
   const { t } = useTranslation('employeeReview');
   const [open, setOpen] = useState(false);
   const [run, { isLoading }] = useReviewsReturnMutation();
@@ -73,7 +75,7 @@ export function ReturnReviewButton({ reviewId, version, onReturned, onConflict }
     <Can action="review.return">
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
-          <Button variant="outline">
+          <Button variant="outline" className={className}>
             <Undo2 aria-hidden />
             {t('return.action')}
           </Button>

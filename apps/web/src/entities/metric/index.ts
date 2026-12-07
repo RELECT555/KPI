@@ -28,4 +28,5 @@ export { RESET_REQUIRED, useResetGuard, type ResetGuard } from './model/useReset
 export { useSettingsLocked } from './model/useSettingsLocked';
 export { fixedTotalOf, fixedWeightOf, formatWeight, parseWeight, weightErrorOf, type WeightError } from './lib/weights';
 export { ConfirmDeleteDialog } from './ui/ConfirmDeleteDialog';
+export { EmployeeFillsOption } from './ui/EmployeeFillsOption';
 export { ResetConfirmDialog } from './ui/ResetConfirmDialog';

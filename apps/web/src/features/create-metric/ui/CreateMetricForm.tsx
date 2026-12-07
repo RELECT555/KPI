@@ -1,16 +1,18 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { XIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { Button, Checkbox, Input, Label } from '@/shared/ui';
+import { Button, Input, Label, Textarea } from '@/shared/ui';
 import { newIdempotencyKey } from '@/shared/api/idempotency';
 import { useErrorToast } from '@/shared/lib';
 import { Can } from '@/entities/permission';
 import { JobTitleToggles, WeightSizePicker } from '@/entities/directory';
 import {
+  EmployeeFillsOption,
   ResetConfirmDialog,
   parseWeight,
   useCriteriaCreateMutation,
@@ -41,6 +43,7 @@ const schema = z
       .trim()
       .min(1, 'title_required')
       .max(100, 'title_too_long'),
+    description: z.string().max(1000, 'description_too_long'),
     jobTitleIds: z.array(z.string()),
     /** The employee adds the criteria himself and picks their sizes: the manager writes none. */
     employeeFills: z.boolean(),
@@ -142,7 +145,17 @@ interface Props {
   onCancel: () => void;
   /** True from the click on the button until everything is saved or given up: the panel must not close meanwhile. */
   onSavingChange?: (saving: boolean) => void;
+  /** Reports whether anything was typed or picked, so the panel can ask before it closes over it. */
+  onDirtyChange?: (dirty: boolean) => void;
+  /**
+   * Where the Create / Cancel buttons go. `undefined`: at the end of the form. An element: into it (the panel's
+   * sticky footer), so they stay in view however many criteria are typed. `null`: the element is not there yet.
+   */
+  actionsTarget?: HTMLElement | null;
 }
+
+/** The submit button may live outside the `<form>` (in the panel's footer), so it names the form it belongs to. */
+const FORM_ID = 'create-metric-form';
 
 /**
  * Create a metric in one column: title, who it is for, criteria as rows, one button.
@@ -164,6 +177,8 @@ function CreateMetricFields({
   onPartial,
   onCancel,
   onSavingChange,
+  onDirtyChange,
+  actionsTarget,
 }: Props) {
   const { t } = useTranslation('metrics');
   const notifyError = useErrorToast();
@@ -173,6 +188,7 @@ function CreateMetricFields({
     resolver: zodResolver(schema),
     defaultValues: {
       title: '',
+      description: '',
       jobTitleIds: [],
       employeeFills: false,
       source: 'free',
@@ -248,7 +264,7 @@ function CreateMetricFields({
           'idempotency-key': newIdempotencyKey(),
           metricCreateBodyInput: {
             title: values.title.trim(),
-            description: '',
+            description: values.description,
             jobTitleIds: values.jobTitleIds,
           },
         }).unwrap();
@@ -276,6 +292,21 @@ function CreateMetricFields({
   const submit = form.handleSubmit((values) => save(values));
   const saving = isSubmitting || guard.pending !== undefined || guard.busy;
   useEffect(() => onSavingChange?.(saving), [saving, onSavingChange]);
+  const { isDirty } = form.formState;
+  useEffect(() => onDirtyChange?.(isDirty), [isDirty, onDirtyChange]);
+  // The form is gone (saved, cancelled): nothing is left unsaved here.
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+
+  const actions = (
+    <>
+      <Button type="button" variant="ghost" disabled={saving} onClick={onCancel}>
+        {t('create.cancel')}
+      </Button>
+      <Button type="submit" form={FORM_ID} disabled={saving}>
+        {t('create.submit')}
+      </Button>
+    </>
+  );
 
   const focusNext = (index: number) => {
     if (index + 1 < fields.length) setFocus(`criteria.${index + 1}.title`);
@@ -285,6 +316,7 @@ function CreateMetricFields({
 
   return (
     <form
+      id={FORM_ID}
       onSubmit={(event) => void submit(event)}
       noValidate
       className="flex flex-col gap-6"
@@ -301,6 +333,21 @@ function CreateMetricFields({
         <FieldError id="metric-title-error" message={errors.title?.message} />
       </div>
 
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-baseline justify-between gap-3">
+          <Label htmlFor="metric-description">{t('form.description')}</Label>
+          <span className="text-xs text-muted-foreground">{t('form.optional')}</span>
+        </div>
+        <Textarea
+          id="metric-description"
+          rows={3}
+          aria-invalid={errors.description ? true : undefined}
+          aria-describedby={errors.description ? 'metric-description-error' : undefined}
+          {...register('description')}
+        />
+        <FieldError id="metric-description-error" message={errors.description?.message} />
+      </div>
+
       <div
         className="flex flex-col gap-2"
         role="group"
@@ -313,60 +360,13 @@ function CreateMetricFields({
           control={control}
           name="jobTitleIds"
           render={({ field }) => (
-            <JobTitleToggles value={field.value} onChange={field.onChange} />
+            <JobTitleToggles
+              value={field.value}
+              onChange={field.onChange}
+              allLabel={t('board.assigned_all')}
+            />
           )}
         />
-        <p className="text-sm text-muted-foreground">
-          {t('form.assignment_hint')}
-        </p>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Controller
-          control={control}
-          name="employeeFills"
-          render={({ field }) => (
-            <div className="flex items-start gap-2">
-              <Checkbox
-                id="employee-fills"
-                className="mt-0.5"
-                checked={field.value}
-                onCheckedChange={(on) => field.onChange(on === true)}
-              />
-              <div className="flex flex-col gap-0.5">
-                <Label htmlFor="employee-fills">
-                  {t('create.employee_fills')}
-                </Label>
-                <p className="text-sm text-muted-foreground">
-                  {t('create.employee_fills_hint')}
-                </p>
-              </div>
-            </div>
-          )}
-        />
-        {employeeFills ? (
-          <Controller
-            control={control}
-            name="source"
-            render={({ field }) => (
-              <div className="flex items-center gap-2 pl-6">
-                <Checkbox
-                  id="employee-source-projects"
-                  checked={field.value === 'projects'}
-                  onCheckedChange={(on) =>
-                    field.onChange(on === true ? 'projects' : 'free')
-                  }
-                />
-                <Label
-                  htmlFor="employee-source-projects"
-                  className="text-sm font-normal text-muted-foreground"
-                >
-                  {t('create.source_projects')}
-                </Label>
-              </div>
-            )}
-          />
-        ) : null}
       </div>
 
       {employeeFills ? null : (
@@ -382,8 +382,9 @@ function CreateMetricFields({
               const removable = !isBlank(row);
               return (
                 <li key={field.id} className="flex flex-col gap-1">
-                  <div className="flex items-start gap-2">
+                  <div className="flex flex-wrap items-start gap-2">
                     <Input
+                      className="min-w-0 flex-1 basis-56"
                       autoComplete="off"
                       placeholder={t('create.criterion_title')}
                       aria-label={t('create.criterion_title')}
@@ -397,7 +398,7 @@ function CreateMetricFields({
                     />
                     {
                       // The spare row stays quiet until somebody writes in it: three buttons on an empty row are noise.
-                      <div className={isBlank(row) ? 'invisible' : undefined}>
+                      <div className={isBlank(row) ? 'invisible max-sm:hidden' : undefined}>
                         <Controller
                           control={control}
                           name={`criteria.${index}.weight`}
@@ -446,19 +447,39 @@ function CreateMetricFields({
         </fieldset>
       )}
 
-      <div className="flex gap-2">
-        <Button type="submit" disabled={saving}>
-          {t('create.submit')}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={saving}
-          onClick={onCancel}
-        >
-          {t('create.cancel')}
-        </Button>
-      </div>
+      {/* A mode, not a criterion: it sits after the rows so the criteria themselves come first. */}
+      <Controller
+        control={control}
+        name="employeeFills"
+        render={({ field: fills }) => (
+          <Controller
+            control={control}
+            name="source"
+            render={({ field: source }) => (
+              <EmployeeFillsOption
+                checked={fills.value}
+                onCheckedChange={fills.onChange}
+                projects={source.value === 'projects'}
+                onProjectsChange={(on) => source.onChange(on ? 'projects' : 'free')}
+              />
+            )}
+          />
+        )}
+      />
+
+      {actionsTarget === undefined ? (
+        // Standalone: the primary action first, as it always was.
+        <div className="flex gap-2">
+          <Button type="submit" form={FORM_ID} disabled={saving}>
+            {t('create.submit')}
+          </Button>
+          <Button type="button" variant="ghost" disabled={saving} onClick={onCancel}>
+            {t('create.cancel')}
+          </Button>
+        </div>
+      ) : actionsTarget ? (
+        createPortal(actions, actionsTarget)
+      ) : null}
       <ResetConfirmDialog guard={resetGuard} />
     </form>
   );

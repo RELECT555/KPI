@@ -131,7 +131,7 @@ export function TeamTable({ periodId, published = false }: Props) {
         <div className="@container">
           <div
             aria-hidden
-            className="hidden gap-4 px-4 pb-2 text-xs font-medium text-muted-foreground @3xl:grid @3xl:grid-cols-[minmax(11rem,2fr)_minmax(0,1.2fr)_9rem_8rem_5rem]"
+            className="hidden gap-4 px-4 pb-2 text-xs font-medium text-muted-foreground @3xl:grid @3xl:grid-cols-[minmax(12rem,2fr)_minmax(0,1.2fr)_10rem_11rem_6rem]"
           >
             <span>{t('columns.employee')}</span>
             <span>{t('columns.job_title')}</span>
@@ -174,7 +174,9 @@ function MemberRow({ member, percent, to, language, preliminary }: MemberRowProp
   return (
     <Link
       to={to}
-      className="grid gap-x-4 gap-y-2 p-4 outline-none transition-colors duration-(--motion-fast) first:rounded-t-xl last:rounded-b-xl hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @3xl:grid-cols-[minmax(11rem,2fr)_minmax(0,1.2fr)_9rem_8rem_5rem] @3xl:items-center"
+      // Narrow: the name and the percent share the first line, the rest stacks below.
+      // Wide: five columns, and the percent goes back to its place (the last cell).
+      className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 p-4 outline-none transition-colors duration-(--motion-fast) first:rounded-t-xl last:rounded-b-xl hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @3xl:grid-cols-[minmax(12rem,2fr)_minmax(0,1.2fr)_10rem_11rem_6rem] @3xl:items-center"
     >
       <span className="flex min-w-0 items-center gap-3">
         <Avatar>
@@ -182,11 +184,11 @@ function MemberRow({ member, percent, to, language, preliminary }: MemberRowProp
         </Avatar>
         <span className="truncate text-sm font-medium">{member.displayName}</span>
       </span>
-      <span className="truncate text-sm text-muted-foreground">{member.jobTitle.name}</span>
-      <span>
+      <span className="col-span-2 truncate text-sm text-muted-foreground @3xl:col-span-1">{member.jobTitle.name}</span>
+      <span className="col-span-2 @3xl:col-span-1">
         <MemberStatusBadge status={member.status} returned={member.returned} />
       </span>
-      <span className="flex flex-col gap-1">
+      <span className="col-span-2 flex flex-col gap-1.5 @3xl:col-span-1">
         <span className="text-xs text-muted-foreground tabular-nums">
           {t('row.scored', { done: member.scored, total: member.total })}
         </span>
@@ -196,16 +198,16 @@ function MemberRow({ member, percent, to, language, preliminary }: MemberRowProp
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={share}
-          className="h-1 overflow-hidden rounded-full bg-border"
+          className="h-1.5 overflow-hidden rounded-full bg-border"
         >
-          <span className="block h-full origin-left bg-primary" style={{ transform: `scaleX(${share / 100})` }} />
+          <span className="block h-full origin-left bg-indicator" style={{ transform: `scaleX(${share / 100})` }} />
         </span>
       </span>
-      <span className="text-sm font-medium tabular-nums @3xl:text-right">
-        <span className="text-xs font-normal text-muted-foreground @3xl:hidden">{t('columns.bonus')}: </span>
+      <span className="col-start-2 row-start-1 flex flex-col items-end text-sm font-medium tabular-nums @3xl:col-start-auto @3xl:row-start-auto">
+        <span className="sr-only">{t('columns.bonus')}: </span>
         {percent === null ? '—' : formatPercent(percent, language)}
         {percent !== null && preliminary ? (
-          <span className="ml-1 text-[0.6875rem] font-normal text-muted-foreground @3xl:ml-0 @3xl:block" title={t('row.preliminary_hint')}>
+          <span className="text-xs font-normal text-muted-foreground" title={t('row.preliminary_hint')}>
             {t('row.preliminary')}
           </span>
         ) : null}

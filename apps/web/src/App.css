@@ -25,6 +25,10 @@
   --border: oklch(0.91 0.005 95);
   --input: var(--muted-foreground);
   --overlay: #1b1d2273;
+  /* Scrollbar thumb: `--foreground` at 18 % / 34 % (hover) / 50 % (drag). */
+  --scrollbar-thumb: color-mix(in oklab, var(--foreground) 18%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklab, var(--foreground) 34%, transparent);
+  --scrollbar-thumb-active: color-mix(in oklab, var(--foreground) 50%, transparent);
 
   /* The one accent — cobalt: primary action, selection and focus, AI proposal */
   --primary: oklch(0.53 0.21 262);
@@ -50,6 +54,13 @@
   --destructive: oklch(0.55 0.21 27);
   --success: oklch(0.52 0.13 152);
   --warning: oklch(0.53 0.11 70);
+
+  /* Indicators: soft fills of progress and time. A number or a word always stands next to them, so they carry no
+     meaning alone and stay light on purpose. Never for text, never for a control. */
+  --indicator: oklch(0.8 0.08 262);
+  --indicator-success: oklch(0.8 0.1 152);
+  --indicator-warning: oklch(0.85 0.1 82);
+  --indicator-idle: oklch(0.83 0.01 270);
 
   /* shadcn names → our tokens. `--accent` is the neutral HOVER surface, not
      the product accent: the product accent is `--primary`. */
@@ -196,6 +207,10 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-indicator: var(--indicator);
+  --color-indicator-success: var(--indicator-success);
+  --color-indicator-warning: var(--indicator-warning);
+  --color-indicator-idle: var(--indicator-idle);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
@@ -245,6 +260,46 @@
   /* Icons: lucide, line 1.75 (lucide draws 2 by default). */
   svg.lucide {
     stroke-width: 1.75;
+  }
+}
+
+/*
+ * Scrollbars: one thin, rounded, track-less bar for every scrolling surface
+ * (page, sheet, menu, table). Visible thumb is 6 px inside a 10 px hit area
+ * (transparent border + padding-box clip), no arrows. Chromium/Safari get the
+ * ::-webkit-scrollbar form; Firefox the standard properties. The two must not be
+ * combined: in Chromium 121+ `scrollbar-color` switches the pseudo-elements off.
+ */
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    background-clip: padding-box;
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    transition: background-color var(--motion-fast);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--scrollbar-thumb-active);
+  }
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb-hover) transparent;
   }
 }
 

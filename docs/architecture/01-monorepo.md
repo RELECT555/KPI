@@ -101,7 +101,6 @@ TypeScript не исполнит.
 | `npm run codegen-api` | свежая спецификация запущенного api → клиент в `apps/web/src/shared/api/generated` |
 | `npm run codegen-access` | `apps/api/access-manifest.json` из реестра действий; тест замораживает файл |
 | `npm run seed-dev` | тестовые учётные записи и подразделение для разработки; в production не запускается |
-| `npm run invite-admin` | первый администратор на чистой базе |
 | `npm run test-integration` | интеграционные тесты api на настоящем Postgres: на файл своя база `kpi_test_*` с нуля; роли нужно `CREATEDB` |
 | `npm run check-versions` | одна версия общих пакетов во всех workspaces |
 | `npm run check-docs` | факты между документами: граф, владельцы таблиц, операции каталога, действия, ссылки `[ ]` |

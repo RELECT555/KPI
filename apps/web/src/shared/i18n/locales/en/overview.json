@@ -1,18 +1,105 @@
 {
   "title": "Quarter overview",
-  "greeting": "Hello, {{name}}",
-  "period": "Current quarter",
-  "deadline": "Due {{date}}",
-  "status": {
-    "active": "Review in progress",
-    "published": "Results published"
+  "published_on": "Published {{date}}",
+  "create_period": "Create quarter",
+  "schedule": {
+    "left": "{{days}} until the deadline",
+    "today": "Due today",
+    "overdue": "The deadline passed {{days}} ago"
   },
-  "status_hint": {
-    "active": "Metrics are set and reviews are being filled in. Results appear after publication.",
-    "published": "The quarter is closed: the data is read-only."
+  "next": {
+    "label": "Next step",
+    "review_title": "Waiting for your review: {{waiting}}",
+    "review_text": "Next self-assessment: {{name}}",
+    "review_action": "Review",
+    "wait_title": "Every self-assessment received is reviewed",
+    "wait_first_title": "No self-assessments yet",
+    "wait_text": "Still to come from employees: {{waiting}}. A self-assessment shows up for review once it is sent."
+  },
+  "team": {
+    "title": "Team",
+    "open": "Whole team",
+    "empty_title": "No employees in this quarter",
+    "empty_text": "The roster is fixed when the quarter is created. New employees join the next one."
+  },
+  "stage": {
+    "draft": {
+      "title": "Awaiting self-assessment",
+      "empty": "No one left to wait for."
+    },
+    "submitted": {
+      "title": "To review",
+      "empty": "Nothing to review right now."
+    },
+    "reviewed": {
+      "title": "Reviewed",
+      "empty": "No finished reviews yet."
+    },
+    "returned": "Returned",
+    "all": "Show all: {{total}}"
+  },
+  "results": {
+    "title": "Team bonuses"
+  },
+  "own": {
+    "steps": "Your review",
+    "step_done": "done",
+    "metrics": "What is assessed",
+    "open_self": "Open self-assessment",
+    "filled": "Filled {{filled}} of {{total}}",
+    "no_metrics": "No metrics are assigned to you yet. The manager assigns them.",
+    "absent_title": "You are not in this quarter",
+    "absent_text": "The roster is fixed when the quarter is created. You will join the next one.",
+    "self": {
+      "title": "Self-assessment",
+      "start": "Score your work on each criterion. You can save a draft and come back later.",
+      "continue": "The draft is saved. Fill in the remaining criteria and send it to the manager.",
+      "complete": "All criteria are filled in. Check them and send to the manager.",
+      "returned": "The manager returned the self-assessment for rework:",
+      "done": "Sent to the manager.",
+      "skipped": "The manager finished the review without a complete self-assessment."
+    },
+    "action": {
+      "start": "Fill in self-assessment",
+      "continue": "Continue self-assessment",
+      "complete": "Check and send",
+      "returned": "Rework self-assessment"
+    },
+    "manager": {
+      "title": "Manager's review",
+      "ahead": "Starts after you send the self-assessment.",
+      "current": "The manager is reviewing your self-assessment. Nothing is needed from you.",
+      "done": "The manager has finished the review."
+    },
+    "result": {
+      "title": "Quarter results",
+      "ahead": "The bonus percent appears after publication.",
+      "current": "Waiting for publication: then you will see the bonus percent and the scores."
+    }
+  },
+  "own_result": {
+    "title": "Bonus percent",
+    "hint": "The manager's weighted assessment for the quarter.",
+    "open": "What the bonus is made of",
+    "metrics": "Scores by metric, out of 100"
   },
   "empty": {
     "title": "No quarters yet",
-    "description": "The manager creates a quarter; its status will appear here."
+    "description": "The manager creates a quarter; its status will appear here.",
+    "description_create": "Create the first quarter: the current employees join it and the review can begin."
+  },
+  "roster": {
+    "filter": "Review stage",
+    "all": "All",
+    "list": "Employees of the quarter",
+    "columns": {
+      "employee": "Employee",
+      "stage": "Stage",
+      "scored": "Scored",
+      "bonus": "Bonus"
+    },
+    "scored": "{{done}} of {{total}}",
+    "preliminary": "prelim.",
+    "preliminary_hint": "Preliminary: the review is not finished, the result will change"
   }
 }

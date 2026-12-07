@@ -3,6 +3,7 @@
   "loading": "Loading the team",
   "list_label": "Employees of the quarter",
   "actions": {
+    "compose": "Build the team",
     "create_period": "Create quarter"
   },
   "filters": {
@@ -19,7 +20,7 @@
     "employee": "Employee",
     "job_title": "Job title",
     "status": "Status",
-    "progress": "Scores",
+    "progress": "Progress",
     "bonus": "Bonus"
   },
   "row": {

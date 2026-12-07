@@ -20,7 +20,6 @@
     "codegen-api": "node -e \"fetch('http://127.0.0.1:8000/docs/json').then(r=>r.json()).then(j=>require('node:fs').writeFileSync('apps/web/openapi.json',JSON.stringify(j,null,2)))\" && npm run codegen -w @kpi/web",
     "codegen-access": "npm run codegen-access -w @kpi/api",
     "seed-dev": "npm run db:seed-dev -w @kpi/api",
-    "invite-admin": "npm run invite-admin -w @kpi/api --",
     "seed-demo": "node scripts/seed-demo.mjs",
     "test-integration": "npm run build:packages && npm run test:integration -w @kpi/api",
     "check": "npm run check-versions && npm run lint && npm run typecheck && npm run test && npm run check-locales && npm run build"

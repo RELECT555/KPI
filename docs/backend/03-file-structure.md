@@ -17,7 +17,7 @@ apps/api/
 │  │  └─ server-http.ts
 │  ├─ shared/           result/  ids/  errors/
 │  ├─ modules/<name>/
-│  └─ db/               migrations/  check-journal.ts  seed-dev.ts  invite-admin.ts  codegen-access.ts
+│  └─ db/               migrations/  check-journal.ts  seed-dev.ts  codegen-access.ts
 ├─ test/                integration/  permissions/  fixtures/
 ├─ eslint/              module-graph.js  boundaries.test.js  fixtures/
 ├─ access-manifest.json
@@ -25,7 +25,7 @@ apps/api/
 ```
 
 Нет `server-realtime.ts`, `server-worker.ts`, `platform/{ws,redis,fanout,jobs,llm,storage}` — `// DEFERRED:` ([01, §7](01-overview.md)).
-Модули: `activity departments directories users access invites periods metrics reviews publications`.
+Модули: `activity departments directories users access periods metrics reviews publications`.
 
 ## 2. Внутри модуля
 
@@ -85,8 +85,8 @@ Use-case открывает (`deps.runInTx`), репозитории прини�
 | `unit-of-work/index.ts` | `TxRunner`, `TxScoped`, повтор `40001/40P01`, `statement_timeout 5s`, `lock_timeout 2s` | без изменений |
 | `clock/index.ts` | `Clock`, `IdGenerator`, `systemClock`, `randomIds` | без изменений |
 | `idempotency/` | `claim/complete`, `hashRequest`, таблица | без изменений |
-| `rate-limit/` | `PostgresRateLimiter`, preHandler | для входа и публичных `invitesCheck`/`invitesAccept` |
-| `auth/` | `AuthIdentityPort`, `password.ts`, `session-token.ts` (jose), `auth-hook.ts`, `requireViewer` | `secret-box` **остаётся** (запечатывает токен приглашения, [D-K13](../decisions.md)); приглашения — отдельный модуль `invites`, не часть `auth/`; `Viewer = {id, departmentId, isAdmin}` без роли |
+| `rate-limit/` | `PostgresRateLimiter`, preHandler | для входа |
+| `auth/` | `AuthIdentityPort`, `password.ts`, `session-token.ts` (jose), `auth-hook.ts`, `requireViewer` | `Viewer = {id, departmentId, isAdmin}` без роли; `secret-box` не нужен ([D-K16](../decisions.md)) |
 | `azure/` | клиент Azure DevOps: `getJson`, обход страниц, токен PAT или приложения Entra; доступы только из `config` | новое, из Roadmap (`azure-devops-auth.ts`), не из Astra; пакет L |
 | `lifecycle/index.ts` | graceful shutdown: `app.close()` → ресурсы → exit, дедлайн | один ресурс — БД |
 | `extensions/` | интерфейсы слушателей, `PermissionChecker`, `ActionDeclaration`, `testing/` | набор из [01, §4](01-overview.md) |

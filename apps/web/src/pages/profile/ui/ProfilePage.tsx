@@ -1,33 +1,39 @@
-import type { ReactNode } from 'react';
 import { UserX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useMe } from '@/entities/account';
+import { useMe, type UserMe } from '@/entities/account';
+import { cn } from '@/shared/lib';
 import { Button, Skeleton, StateMessage } from '@/shared/ui';
+import { IdentityHeader } from './IdentityHeader';
+import { LanguageSwitch } from './LanguageSwitch';
+import { PersonalData } from './PersonalData';
+import { QuarterCard } from './QuarterCard';
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-0.5 py-3 sm:flex-row sm:gap-6">
-      <dt className="text-sm text-muted-foreground sm:w-48 sm:shrink-0">{label}</dt>
-      <dd className="min-w-0 text-sm break-words">{children}</dd>
-    </div>
-  );
-}
-
-/** `/profile`: who the signed-in person is, and the interface language. Available to everyone. */
+/** `/profile`: who the signed-in person is, where they stand in the quarter, and the interface language. Available to everyone. */
 export function ProfilePage() {
-  const { t, i18n } = useTranslation('profile');
+  const { t } = useTranslation('profile');
   const { data: me, isLoading, isError, refetch } = useMe();
-  const language = i18n.resolvedLanguage === 'en' ? 'en' : 'ru';
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="flex max-w-5xl flex-col gap-6">
       <h1 className="text-[28px] leading-[34px] font-semibold">{t('title')}</h1>
 
       {isLoading ? (
-        <div role="status" aria-label={t('common:state.loading')} className="flex flex-col gap-4">
-          <Skeleton className="h-5 w-64" />
-          <Skeleton className="h-5 w-48" />
-          <Skeleton className="h-5 w-56" />
+        // The same two rows as the page, so nothing jumps when the data arrives.
+        <div role="status" aria-label={t('common:state.loading')} className="flex flex-col gap-8">
+          <div className="flex items-center justify-between gap-6">
+            <div className="flex items-center gap-5">
+              <Skeleton className="size-20 shrink-0 rounded-full" />
+              <div className="flex flex-col gap-2">
+                <Skeleton className="h-8 w-48" />
+                <Skeleton className="h-5 w-28" />
+              </div>
+            </div>
+            <Skeleton className="hidden h-8 w-56 sm:block" />
+          </div>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Skeleton className="h-56 rounded-xl" />
+            <Skeleton className="h-56 rounded-xl" />
+          </div>
         </div>
       ) : isError || !me ? (
         <StateMessage
@@ -42,26 +48,29 @@ export function ProfilePage() {
           }
         />
       ) : (
-        <dl className="divide-y rounded-xl border bg-background px-6">
-          <Row label={t('name')}>{me.displayName}</Row>
-          <Row label={t('email')}>{me.email}</Row>
-          <Row label={t('department')}>{me.department?.name ?? t('no_department')}</Row>
-          <Row label={t('job_title')}>{me.jobTitle?.name ?? t('none')}</Row>
-          <Row label={t('role')}>
-            {t(`roles.${me.role}`)}
-            {me.isAdmin ? <span className="text-muted-foreground"> · {t('admin')}</span> : null}
-          </Row>
-          <Row label={t('language')}>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void i18n.changeLanguage(language === 'ru' ? 'en' : 'ru')}
-            >
-              {t(`languages.${language === 'ru' ? 'en' : 'ru'}`)}
-            </Button>
-          </Row>
-        </dl>
+        <Profile me={me} />
       )}
+    </div>
+  );
+}
+
+/**
+ * Two rows. The person on the left and the one setting on the right edge; under them two cards of one height, the
+ * data and the quarter. The reading order is the visual order at every width, so nothing is moved with `order`.
+ */
+function Profile({ me }: { me: UserMe }) {
+  // An administrator outside a department has no quarter: only the directories and this page are theirs.
+  const hasQuarter = me.department !== null;
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+        <IdentityHeader me={me} />
+        <LanguageSwitch />
+      </div>
+      <div className={cn('grid gap-6', hasQuarter ? 'lg:grid-cols-2' : 'max-w-2xl')}>
+        <PersonalData me={me} />
+        {hasQuarter ? <QuarterCard period={me.currentPeriod} /> : null}
+      </div>
     </div>
   );
 }

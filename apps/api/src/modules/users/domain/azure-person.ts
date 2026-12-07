@@ -60,6 +60,10 @@ export function acceptAvatar(raw: Uint8Array): AvatarImage | null {
 
 export const avatarDataUrl = (image: AvatarImage): string => `data:${image.type};base64,${Buffer.from(image.bytes).toString('base64')}`;
 
+/** The picture as it is stored (`azure_people.avatar` and `avatar_type`): a `data:` URL, or `null` when there is none. */
+export const storedAvatarUrl = (bytes: Uint8Array | null, type: string | null): string | null =>
+  bytes === null || type === null ? null : avatarDataUrl({ type: type as AvatarImage['type'], bytes });
+
 // Build agents and the like live in the directory as users too (roadmap's filter).
 const SERVICE_ACCOUNT =
   /\b(?:agent pool service|build service|(?:project )?collection service accounts?|azure devops service|visual studio team services|team foundation service|release management service|adminpbi)\b/i;
