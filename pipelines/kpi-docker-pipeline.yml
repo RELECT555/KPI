@@ -1,0 +1,278 @@
+# Реестр образов (containerRegistry), service connection и шаблоны
+# DevOps/pipeline-templates взяты те же, что у пайплайна roadmap: это допущение,
+# не подтверждённое владельцем. DevOps должен проверить их до первого запуска
+# (спецификация образов выкладки, §6, п. 3).
+trigger:
+  batch: true
+  branches:
+    include:
+      - main
+
+# Azure Repos запускает PR validation через Branch policies -> Build validation,
+# а не через YAML-секцию `pr`.
+schedules:
+  - cron: '23 4 * * 1'
+    displayName: Weekly dependency audit
+    branches:
+      include:
+        - main
+    always: true
+
+resources:
+  repositories:
+  - repository: pipelineTemplates
+    type: git
+    name: DevOps/pipeline-templates
+    ref: refs/heads/main
+variables:
+  dockerRegistryServiceConnection: '2f67a4ce-9078-4459-be37-9c97dc20db2e'
+  containerRegistry: 'crmedipalprojects-d2bke7a0ckapejae.azurecr.io'
+  apiRepository: 'kpi/api'
+  migrateRepository: 'kpi/migrate'
+  webRepository: 'kpi/web'
+  apiDockerfilePath: '$(Build.SourcesDirectory)/deploy/docker/api.Dockerfile'
+  webDockerfilePath: '$(Build.SourcesDirectory)/deploy/docker/web.Dockerfile'
+  nodeVersion: '22.x'
+  tag: '$(Build.BuildId)'
+  vmImageName: 'ubuntu-latest'
+  # Временная база агента для проверки миграций и интеграционных тестов:
+  # без пароля, только на loopback.
+  migrationsDatabaseUrl: 'postgresql://postgres@127.0.0.1:55432/postgres'
+
+stages:
+  # ─── Этап 1: Pre-build checks ───────────────────────────────────────────────
+  - stage: PreBuild
+    displayName: Pre-build checks
+    condition: ne(variables['Build.Reason'], 'Schedule')
+    jobs:
+      - job: Secrets
+        displayName: Secret scanning (gitleaks)
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+          # Сканируется вся история, поэтому нужен полный клон, а не shallow.
+          - checkout: self
+            fetchDepth: 0
+          # Разобранные ложные срабатывания — в .gitleaksignore в корне репозитория.
+          - script: |
+              docker run --rm \
+                -v $(Build.SourcesDirectory):/repo \
+                zricethezav/gitleaks:latest \
+                detect --source /repo --exit-code 1
+            displayName: gitleaks — scan for secrets
+            # Ломает пайплайн если найдёт секреты
+
+      - job: DockerfileLint
+        displayName: Dockerfile lint (hadolint)
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+          - script: |
+              set -euo pipefail
+              for dockerfile in "$(apiDockerfilePath)" "$(webDockerfilePath)"; do
+                echo "==> $dockerfile"
+                docker run --rm -i hadolint/hadolint \
+                  hadolint --failure-threshold error - < "$dockerfile"
+              done
+            displayName: hadolint — Dockerfile best practices
+
+      - job: FSScan
+        displayName: Filesystem / deps scan (trivy fs)
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+          - template: pipelines/templates/trivy-fs.yml@pipelineTemplates
+            parameters:
+              dbRepositories: 'ghcr.io/aquasecurity/trivy-db:2 public.ecr.aws/aquasecurity/trivy-db:2'
+
+  # ─── Этап 2: Verify — сборка, lint, тесты, миграции, audit ──────────────────
+  # В первой версии фильтров по путям нет: проверяется всё, при каждом запуске.
+  - stage: Verify
+    displayName: Build workspaces, lint, test
+    dependsOn: PreBuild
+    condition: and(succeeded(), ne(variables['Build.Reason'], 'Schedule'))
+    jobs:
+      - job: Application
+        displayName: Build, lint, test, and audit
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+          - task: NodeTool@0
+            displayName: Use Node $(nodeVersion)
+            inputs:
+              versionSpec: $(nodeVersion)
+          - script: npm ci --no-audit --no-fund
+            displayName: Install dependencies
+          # Журнал миграций drizzle: ловит миграцию, пропущенную из-за rebase,
+          # до того как её применит база.
+          - script: npm run check-journal
+            displayName: Check the migrations journal
+          # check = check-versions, lint, typecheck, unit-тесты, check-locales, build.
+          - script: npm run check
+            displayName: Check workspaces (versions, lint, typecheck, test, build)
+          # ─── Миграции и интеграционные тесты на базе той же мажорной версии, что на стендах ───
+          - script: |
+              set -euo pipefail
+              docker run -d --name migrations-db \
+                -e POSTGRES_HOST_AUTH_METHOD=trust \
+                -p 127.0.0.1:55432:5432 \
+                postgres:16-alpine
+              # Опрос по TCP: во время инициализации образ поднимает временный
+              # сервер только на unix-сокете, и он ещё не готов принимать клиентов.
+              for _ in {1..30}; do
+                docker exec migrations-db pg_isready -q -h 127.0.0.1 -U postgres && exit 0
+                sleep 2
+              done
+              docker logs migrations-db
+              exit 1
+            displayName: Start PostgreSQL for the migration check
+          - script: npm run migrate
+            displayName: Apply migrations to an empty database
+            env:
+              DATABASE_URL: $(migrationsDatabaseUrl)
+          - script: npm run test-integration
+            displayName: Test API (integration, real PostgreSQL)
+            env:
+              DATABASE_URL: $(migrationsDatabaseUrl)
+          - script: npm audit --omit=dev --audit-level=high
+            displayName: Audit production dependencies
+
+  # ─── Этап 3: Build → Scan → Push ────────────────────────────────────────────
+  # Три образа собираются, сканируются и отправляются в одном job: либо в реестр
+  # уезжают все три с одним тегом, либо ни один. `api` и `migrate` — targets
+  # одного Dockerfile и делят слои с зависимостями; образы остаются в docker
+  # daemon агента, их не надо гонять через pipeline artifacts.
+  - stage: Release
+    displayName: Build, scan, and push images
+    dependsOn: Verify
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'), ne(variables['Build.Reason'], 'Schedule'))
+    jobs:
+      - job: Release
+        displayName: Build, scan, and push api, migrate, and web
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+          - task: Docker@2
+            displayName: Log in to the container registry
+            inputs:
+              command: login
+              containerRegistry: $(dockerRegistryServiceConnection)
+
+          # ─── Build (без push) ───────────────────────────────────────────────
+          # Не Docker@2: теги пишем полными именами, чтобы push толкал ровно то,
+          # что собрано и просканировано. Секретов сборке не нужно: приватного
+          # npm-фида у KPI нет.
+          - script: |
+              set -euo pipefail
+              DOCKER_BUILDKIT=1 docker build \
+                --pull \
+                --label build=$(Build.BuildId) \
+                --file $(apiDockerfilePath) \
+                --target api \
+                --tag $(containerRegistry)/$(apiRepository):$(tag) \
+                --tag $(containerRegistry)/$(apiRepository):latest \
+                $(Build.SourcesDirectory)
+            displayName: Build api image
+          - script: |
+              set -euo pipefail
+              DOCKER_BUILDKIT=1 docker build \
+                --label build=$(Build.BuildId) \
+                --file $(apiDockerfilePath) \
+                --target migrate \
+                --tag $(containerRegistry)/$(migrateRepository):$(tag) \
+                --tag $(containerRegistry)/$(migrateRepository):latest \
+                $(Build.SourcesDirectory)
+            displayName: Build migrate image
+          # PUBLIC_API_BASE_URL остаётся по умолчанию из Dockerfile (/api):
+          # фронт и API на одном домене, поэтому образ один на все стенды.
+          - script: |
+              set -euo pipefail
+              DOCKER_BUILDKIT=1 docker build \
+                --pull \
+                --label build=$(Build.BuildId) \
+                --file $(webDockerfilePath) \
+                --tag $(containerRegistry)/$(webRepository):$(tag) \
+                --tag $(containerRegistry)/$(webRepository):latest \
+                $(Build.SourcesDirectory)
+            displayName: Build web image
+
+          # ─── Scan ───────────────────────────────────────────────────────────
+          # Исправимая CRITICAL в любом из трёх образов останавливает релиз.
+          - template: pipelines/templates/trivy-scan.yml@pipelineTemplates
+            parameters:
+              loadImageArtifact: false
+              imageReference: '$(containerRegistry)/$(apiRepository):$(tag)'
+              reportArtifact: 'trivy-api'
+              reportDirectory: '$(Build.ArtifactStagingDirectory)/trivy-report-api'
+              dbRepositories: 'ghcr.io/aquasecurity/trivy-db:2 public.ecr.aws/aquasecurity/trivy-db:2'
+
+          - template: pipelines/templates/trivy-scan.yml@pipelineTemplates
+            parameters:
+              loadImageArtifact: false
+              imageReference: '$(containerRegistry)/$(migrateRepository):$(tag)'
+              reportArtifact: 'trivy-migrate'
+              reportDirectory: '$(Build.ArtifactStagingDirectory)/trivy-report-migrate'
+              dbRepositories: 'ghcr.io/aquasecurity/trivy-db:2 public.ecr.aws/aquasecurity/trivy-db:2'
+
+          - template: pipelines/templates/trivy-scan.yml@pipelineTemplates
+            parameters:
+              loadImageArtifact: false
+              imageReference: '$(containerRegistry)/$(webRepository):$(tag)'
+              reportArtifact: 'trivy-web'
+              reportDirectory: '$(Build.ArtifactStagingDirectory)/trivy-report-web'
+              dbRepositories: 'ghcr.io/aquasecurity/trivy-db:2 public.ecr.aws/aquasecurity/trivy-db:2'
+
+          # ─── Push ───────────────────────────────────────────────────────────
+          - task: Docker@2
+            displayName: Push api image
+            inputs:
+              command: push
+              repository: $(apiRepository)
+              containerRegistry: $(dockerRegistryServiceConnection)
+              tags: |
+                latest
+                $(tag)
+          - task: Docker@2
+            displayName: Push migrate image
+            inputs:
+              command: push
+              repository: $(migrateRepository)
+              containerRegistry: $(dockerRegistryServiceConnection)
+              tags: |
+                latest
+                $(tag)
+          - task: Docker@2
+            displayName: Push web image
+            inputs:
+              command: push
+              repository: $(webRepository)
+              containerRegistry: $(dockerRegistryServiceConnection)
+              tags: |
+                latest
+                $(tag)
+
+          - script: |
+              echo "Published to $(containerRegistry) with tag $(tag):"
+              echo "  $(apiRepository)"
+              echo "  $(migrateRepository)"
+              echo "  $(webRepository)"
+            displayName: Report published images
+
+  # ─── Еженедельный аудит зависимостей ────────────────────────────────────────
+  - stage: ScheduledAudit
+    displayName: Scheduled dependency audit
+    dependsOn: []
+    condition: eq(variables['Build.Reason'], 'Schedule')
+    jobs:
+      - job: SecurityAudit
+        displayName: Run scheduled dependency audit
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+          - task: NodeTool@0
+            displayName: Use Node $(nodeVersion)
+            inputs:
+              versionSpec: $(nodeVersion)
+          # npm audit читает package-lock.json, установка зависимостей ему не нужна.
+          - script: npm audit --omit=dev --audit-level=high
+            displayName: Audit production dependencies
