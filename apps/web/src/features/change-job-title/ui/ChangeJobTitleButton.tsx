@@ -69,7 +69,7 @@ export function ChangeJobTitleButton({ employeeId, userVersion, currentJobTitleI
         }}
       >
         <DialogTrigger asChild>
-          <Button variant="ghost" size="sm">
+          <Button variant="outline" size="sm">
             {t('jobTitle.action')}
           </Button>
         </DialogTrigger>
