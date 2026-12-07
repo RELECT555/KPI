@@ -75,13 +75,13 @@ TypeScript не исполнит.
 
 ## 5. Окружение
 
-**Docker не используется нигде** ([D-K12](../decisions.md)): ни в разработке, ни в сборке, ни в выкладке. `npm install` и `npm run dev` из корня. Единственное исключение — стенд на Coder: `scripts/coder-up.sh` держит в Docker только Postgres ([D-K15](../decisions.md), [coder.md](../coder.md)).
+**Разработка идёт без Docker** ([D-K12](../decisions.md)); образы нужны только для сборки и выкладки ([D-K17](../decisions.md), [deploy.md](../deploy.md)). `npm install` и `npm run dev` из корня. Единственное исключение в разработке — стенд на Coder: `scripts/coder-up.sh` держит в Docker только Postgres ([D-K15](../decisions.md), [coder.md](../coder.md)).
 
 - **Postgres 16+** — локальный, адрес в `apps/api/.env` (`DATABASE_URL`, образец `.env.example`). Роль и база: `CREATE ROLE kpi LOGIN PASSWORD 'kpi'; CREATE DATABASE kpi OWNER kpi;`.
 - **Реплики.** `scripts/dev.mjs` запускает `api` ×2 (`127.0.0.1:8000`, `:8010`) и web (`127.0.0.1:3000`). Две реплики нужны, чтобы код, верный только на одной (INV-9), падал в разработке. Порты записаны только в `dev.mjs`.
-- **Край.** Вместо nginx — прокси dev-сервера Rsbuild: `/api` → реплики api по очереди, префикс снимается.
-- **Prod — обычный Node.** На хосте: `npm ci` в корне → `npm run build` (порядок: `scoring`, затем приложения) → `node apps/api/dist/platform/server-http.js`. Web — статика `apps/web/dist`, отдаётся любым веб-сервером; `/api` проксируется на api. Для `node dist/…` нужны `packages/scoring/dist` и его `package.json`.
-- **Миграции** — отдельный шаг (`npm run migrate`), не при старте сервера.
+- **Край.** В dev — прокси dev-сервера Rsbuild: `/api` → реплики api по очереди, префикс снимается. В prod то же делает край (Ingress или шлюз): `/api/*` → api с отрезанным префиксом, остальное → web; схема и пример — [deploy.md](../deploy.md).
+- **Prod — образы** ([D-K17](../decisions.md)): `kpi/api` (порт 8000), `kpi/migrate` (одноразовый, до новой версии api) и `kpi/web` (nginx со статикой `apps/web/dist`, порт 8080); собирает их пайплайн ([§7](#7-ci)), порядок выкатки и переменные — [deploy.md](../deploy.md). Внутри образа api — тот же обычный Node: `npm ci` в корне → `npm run build` (порядок: `scoring`, затем приложения) → `node apps/api/dist/platform/server-http.js`. Для `node dist/…` нужны `packages/scoring/dist` и его `package.json`.
+- **Миграции** — отдельный шаг (`npm run migrate`; в выкладке — образ `kpi/migrate`), не при старте сервера.
 - `apps/api` и `apps/web` выкладываются независимо, **api первым**; api обязан принимать предыдущую версию web, соседние реплики разных версий — друг друга минимум один релиз.
 - Переменные web — только `PUBLIC_*`, вшиваются при сборке; секретов в них нет.
 
@@ -112,7 +112,7 @@ TypeScript не исполнит.
 
 ## 7. CI
 
-Стадии: `PreBuild → Build → Scan`. Секреты блокируют, уязвимости сообщаются. Площадка — [Q-K10](../open-questions.md).
+Пайплайн — [`pipelines/kpi-docker-pipeline.yml`](../../pipelines/kpi-docker-pipeline.yml) (Azure Pipelines, образы в ACR, выкладка DevOps по GitOps), стадии `PreBuild → Verify → Release`: проверка секретов, Dockerfile и файлов → `npm run check`, миграции и интеграционные тесты на Postgres → сборка, скан и публикация образов (только с `main`); отдельно — еженедельный аудит. Секреты блокируют, уязвимости сообщаются. Площадка выбрана: [Q-K10](../open-questions.md) закрыт 2026-12-07 ([D-K17](../decisions.md)); реквизиты реестра и service connection подтверждает DevOps. В первой версии фильтры по путям не применяются, проверяется всё; таблица ниже — целевое состояние.
 
 | Изменено | Проверяется |
 | --- | --- |

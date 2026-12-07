@@ -35,10 +35,12 @@
 
 ## Docker только для Postgres
 
-[D-K12](decisions.md) запрещает Docker в проекте: ни Dockerfile, ни compose, ни образов
+Разработка идёт без Docker ([D-K12](decisions.md)): ни compose, ни образов
 приложения. Стенд Coder — единственное исключение ([D-K15](decisions.md)): скрипт запускает
 в Docker один контейнер `postgres:16-alpine`, потому что на воркспейсе нет другого способа
 получить Postgres без прав администратора. Приложение работает обычным Node на хосте.
+Образы `kpi/api`, `kpi/migrate` и `kpi/web` стенду не нужны: их собирает пайплайн для
+выкладки DevOps ([D-K17](decisions.md), [deploy.md](deploy.md)).
 Если Postgres на воркспейсе есть без Docker, укажите его в `DATABASE_URL`, как ниже.
 
 ## Данные переживают перезапуск

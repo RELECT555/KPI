@@ -1,4 +1,4 @@
-// `npm run dev`: the whole system on the host, without Docker (docs/decisions.md D-K12).
+// `npm run dev`: the whole system on the host, without Docker (docs/decisions.md D-K12, D-K17).
 //
 //   web             http://127.0.0.1:3000   the only address you open
 //   api http     ×2 :8000 :8010             reached as /api through the web dev proxy

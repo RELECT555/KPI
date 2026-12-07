@@ -25,7 +25,7 @@ KPI — квартальное премирование: руководител�
 
 ## Команды
 
-Всё из корня, без Docker: `npm install`, `npm run dev`, `npm run check`
+Всё из корня; для разработки Docker не нужен: `npm install`, `npm run dev`, `npm run check`
 (список — [монорепо, §6](docs/architecture/01-monorepo.md)). `npm install` в `apps/*` не запускать никогда.
 `npm run dev` поднимает web (`http://127.0.0.1:3000`) и две реплики api; Postgres локальный, адрес в `apps/api/.env`.
 Web без api, на фикстурах: `npm run dev:mock -w @kpi/web` ([мок](docs/frontend/02-structure.md#7-мок-api-для-разработки)).
@@ -36,7 +36,7 @@ Web без api, на фикстурах: `npm run dev:mock -w @kpi/web` ([мок
 
 - `overrides` в `apps/web/package.json` npm **игнорирует**: блок живёт только в корневом `package.json`.
 - Lockfile один, в корне. npm ≥ 11 пишет в него нативные биндинги Rspack, Tailwind и lightningcss для всех платформ; старый npm их теряет.
-- Docker в проекте нет вообще ([D-K12](docs/decisions.md)): не добавлять Dockerfile, compose, `.dockerignore`, nginx.
+- Docker только для сборки и выкладки ([D-K17](docs/decisions.md)): `deploy/docker/`, `.dockerignore`, `pipelines/`, [выкладка](docs/deploy.md); в разработке и в `npm run check` его нет, compose для разработки и Makefile не добавлять.
 - Rsbuild читает `.env` из папки приложения (`apps/web/.env`), а не из корня; наружу идёт только `PUBLIC_*`.
 - `rslint` не видит корневой `.gitignore`: `dist/` исключён в `rslint.config.ts` явно.
 - Dev-сервер на `localhost` Node слушает только как `::1`, браузер на Windows идёт на `127.0.0.1` → `ERR_CONNECTION_REFUSED`. Поэтому `server.host: '127.0.0.1'`.
