@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LockIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Banner, Sheet, SheetContent } from '@/shared/ui';
+import { Banner, ConfirmDialog, Sheet, SheetContent } from '@/shared/ui';
 import { Can } from '@/entities/permission';
 import { useMetricsGetQuery, useSettingsLocked } from '@/entities/metric';
 import { DeleteMetricButton } from '@/features/delete-metric';
@@ -21,7 +21,7 @@ function Heading({ metricId }: { metricId: string }) {
   const { t } = useTranslation('metrics');
   const query = useMetricsGetQuery({ id: metricId }, { skip: metricId === NEW_METRIC });
   return (
-    <h2 className="pr-10 text-xl font-semibold">
+    <h2 className="truncate text-xl font-semibold">
       {metricId === NEW_METRIC ? t('editor.new_title') : (query.data?.title ?? t('editor.title'))}
     </h2>
   );
@@ -30,6 +30,10 @@ function Heading({ metricId }: { metricId: string }) {
 /**
  * The editor of one metric: its fields, its criteria, delete. An overlay over the list, driven
  * by a search param (FE-INV-3), not a route: the list under it stays mounted.
+ *
+ * Three bands: a header that stays put (which metric this is), a body that scrolls, and a footer that
+ * stays put too. The forms put their Save / Create buttons into the footer, so the action never scrolls
+ * away from a long form and never makes the fields jump when it appears.
  */
 export function MetricEditor({ metricId, onCreated, onClose }: Props) {
   const { t } = useTranslation('metrics');
@@ -42,34 +46,92 @@ export function MetricEditor({ metricId, onCreated, onClose }: Props) {
   const id = metricId ?? shown;
   // A new metric is being written to the server: closing now would leave it half made, unseen.
   const [saving, setSaving] = useState(false);
+  // Typed but not saved: closing asks first instead of throwing it away.
+  const [dirty, setDirty] = useState(false);
+  const [asking, setAsking] = useState(false);
+  // The footer's slot for the forms' buttons: an element once mounted, `null` before that.
+  const [actions, setActions] = useState<HTMLElement | null>(null);
+
+  const requestClose = () => {
+    if (saving) return;
+    if (dirty) setAsking(true);
+    else onClose();
+  };
 
   return (
-    <Sheet open={metricId !== undefined} onOpenChange={(open) => !open && !saving && onClose()}>
-      <SheetContent side="right" title={t('editor.title')} className="w-full max-w-full overflow-y-auto sm:w-[40rem] sm:max-w-[40rem]">
+    <Sheet open={metricId !== undefined} onOpenChange={(open) => !open && requestClose()}>
+      <SheetContent
+        side="right"
+        title={t('editor.title')}
+        className={
+          // Making one is a short form, a narrow panel. Working on one has the fields and the criteria side by side: wide.
+          id === undefined || id === NEW_METRIC
+            ? 'w-full max-w-full sm:w-[40rem] sm:max-w-[40rem]'
+            : 'w-full max-w-full sm:w-[44rem] sm:max-w-[44rem] lg:w-[60rem] lg:max-w-[calc(100vw-3rem)]'
+        }
+      >
         {id === undefined ? null : (
-          <div className="flex flex-col gap-6 p-6">
-            <Heading metricId={id} />
-            {locked ? (
-              <Banner icon={<LockIcon />} title={t('board.locked_title')}>
-                {t('board.locked_description')}
-              </Banner>
-            ) : null}
-            {id === NEW_METRIC ? (
-              <CreateMetricForm onDone={onClose} onPartial={onCreated} onCancel={onClose} onSavingChange={setSaving} />
-            ) : (
-              <>
-                <SaveMetricForm metricId={id} />
-                <CriteriaList metricId={id} />
-                {locked ? null : (
-                  <Can action="metric.manage">
-                    <div className="flex justify-end border-t pt-4">
-                      <DeleteMetricButton metricId={id} onDeleted={onClose} />
-                    </div>
-                  </Can>
+          <>
+            <header className="shrink-0 border-b px-6 py-4 pr-16">
+              <Heading metricId={id} />
+            </header>
+
+            {/* A container: the two columns below follow the panel's own width, not the window's. */}
+            <div className="@container min-h-0 flex-1 overflow-y-auto">
+              <div className="flex flex-col gap-8 px-6 py-6">
+                {locked ? (
+                  <Banner icon={<LockIcon />} title={t('board.locked_title')}>
+                    {t('board.locked_description')}
+                  </Banner>
+                ) : null}
+                {id === NEW_METRIC ? (
+                  <CreateMetricForm
+                    onDone={onClose}
+                    onPartial={onCreated}
+                    onCancel={requestClose}
+                    onSavingChange={setSaving}
+                    onDirtyChange={setDirty}
+                    actionsTarget={actions}
+                  />
+                ) : (
+                  <div className="flex flex-col gap-8 @3xl:grid @3xl:grid-cols-[17rem_minmax(0,1fr)] @3xl:items-start @3xl:gap-10">
+                    <section aria-labelledby="metric-general-heading" className="flex flex-col gap-4">
+                      <h3 id="metric-general-heading" className="text-base font-semibold">
+                        {t('editor.general')}
+                      </h3>
+                      <SaveMetricForm metricId={id} onDirtyChange={setDirty} actionsTarget={actions} />
+                    </section>
+                    <CriteriaList metricId={id} />
+                  </div>
                 )}
-              </>
-            )}
-          </div>
+              </div>
+            </div>
+
+            {/* Hidden while it holds no button (a published quarter, a read-only viewer): no empty bar. */}
+            {/* On a narrow screen the buttons do not fit in one line: the main ones drop to their own line, none leaves the panel. */}
+            <footer className="hidden shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t px-6 py-3 has-[button]:flex">
+              {id !== NEW_METRIC && !locked ? (
+                <Can action="metric.manage">
+                  <DeleteMetricButton metricId={id} onDeleted={onClose} />
+                </Can>
+              ) : null}
+              <div ref={setActions} className="flex min-w-0 flex-1 basis-48 flex-wrap items-center justify-end gap-2" />
+            </footer>
+
+            <ConfirmDialog
+              open={asking}
+              onOpenChange={setAsking}
+              title={t('discard.title')}
+              description={t('discard.description')}
+              confirm={t('discard.confirm')}
+              cancel={t('discard.cancel')}
+              onConfirm={() => {
+                setAsking(false);
+                setDirty(false);
+                onClose();
+              }}
+            />
+          </>
         )}
       </SheetContent>
     </Sheet>

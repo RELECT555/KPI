@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from '@rstest/core';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useSearchParams } from 'react-router-dom';
 import { renderApp, resetApp, stubApi, useRussian } from '../../../../tests/harness';
 import { JOB_TITLES, MANAGER, criterion, envelope, metric, summary } from '../../../../tests/metrics-fixtures';
@@ -51,7 +51,10 @@ test('lists metrics with their criteria and no distribution bar', async () => {
   page();
 
   expect(await screen.findByRole('button', { name: 'Качество работы' })).toBeInTheDocument();
-  expect(screen.getByText('Назначена: Разработчик')).toBeInTheDocument();
+  // One assignment list per card: a role chip for the first metric, the whole-team chip for the second.
+  const [byRole, wholeTeam] = screen.getAllByRole('list', { name: 'Назначена' }) as [HTMLElement, HTMLElement];
+  expect(within(byRole).getByText('Разработчик')).toBeInTheDocument();
+  expect(within(wholeTeam).getByText('Вся команда')).toBeInTheDocument();
   expect(screen.getByText('Нет дефектов')).toBeInTheDocument();
   expect(screen.getByText('S 10 · M 15 · L 20')).toBeInTheDocument();
   // The weights are normalised, so there is no "100%" to fill and no bar that nags about it.

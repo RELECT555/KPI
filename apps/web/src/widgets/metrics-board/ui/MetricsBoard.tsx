@@ -24,11 +24,14 @@ export function MetricsBoard({ selectedId, onOpen }: Props) {
 
   if (list.isLoading) {
     return (
-      <div className="flex flex-col gap-4" aria-busy="true">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-36 w-full" />
-        <Skeleton className="h-36 w-full" />
-      </div>
+      // The same grid as the loaded board, so the cards do not jump when the data arrives.
+      <ul className="grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" aria-busy="true" aria-label={t('board.list_label')}>
+        {[0, 1, 2].map((n) => (
+          <li key={n}>
+            <Skeleton className="h-56 w-full rounded-xl" />
+          </li>
+        ))}
+      </ul>
     );
   }
 
@@ -78,7 +81,7 @@ export function MetricsBoard({ selectedId, onOpen }: Props) {
           {t('board.locked_description')}
         </Banner>
       ) : null}
-      <ul className="grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label={t('board.list_label')}>
+      <ul className="grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" aria-label={t('board.list_label')}>
         {list.data.map((metric) => (
           <MetricCard
             key={metric.id}
@@ -86,6 +89,7 @@ export function MetricsBoard({ selectedId, onOpen }: Props) {
             jobTitles={jobTitles.data ?? []}
             projects={projects.data ?? []}
             selected={metric.id === selectedId}
+            locked={locked}
             onOpen={canManage ? () => onOpen(metric.id) : undefined}
           />
         ))}

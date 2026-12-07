@@ -62,7 +62,7 @@ export function DeleteCriterionButton({ metricId, criterionId }: { metricId: str
       <Button
         variant="ghost"
         size="icon"
-        className="text-muted-foreground hover:text-destructive"
+        className="size-8 text-muted-foreground hover:text-destructive"
         aria-label={t('criterion.delete_label', { title: criterion.title })}
         onClick={() => {
           setConflict(false);

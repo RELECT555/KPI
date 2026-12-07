@@ -23,6 +23,7 @@ const base = {
 
 const size = (name: 'S' | 'M' | 'L') => screen.findByRole('button', { name: (accessibleName) => accessibleName.startsWith(`${name} `) });
 const submit = () => screen.findByRole('button', { name: 'Добавить критерий' });
+const title = () => screen.findByRole('textbox', { name: 'Новый критерий' });
 
 test('a new criterion offers S, M and L with the percent of the scale and no free percent field', async () => {
   stubApi(base);
@@ -39,7 +40,7 @@ test('no size picked: the criterion is refused and nothing is sent', async () =>
   const calls = stubApi(base);
   renderApp(<SaveCriterionForm metricId="m1" criterionId="new" onDone={() => {}} />);
 
-  fireEvent.change(await screen.findByLabelText('Название критерия'), { target: { value: 'Сроки' } });
+  fireEvent.change(await title(), { target: { value: 'Сроки' } });
   fireEvent.click(await submit());
 
   expect(await screen.findByText('Выберите размер: S, M или L.')).toBeInTheDocument();
@@ -50,7 +51,7 @@ test('the chosen size sends its scale value as the weight', async () => {
   const calls = stubApi({ ...base, 'POST /metrics/m1/criteria': { status: 201, body: criterion({ id: 'c2', weight: 20 }) } });
   renderApp(<SaveCriterionForm metricId="m1" criterionId="new" onDone={() => {}} />);
 
-  fireEvent.change(await screen.findByLabelText('Название критерия'), { target: { value: 'Много' } });
+  fireEvent.change(await title(), { target: { value: 'Много' } });
   fireEvent.click(await size('L'));
   fireEvent.click(await submit());
 
@@ -92,8 +93,93 @@ test('there is no choice of a criterion type: a criterion is a title and a size'
   stubApi(base);
   renderApp(<SaveCriterionForm metricId="m1" criterionId="new" onDone={() => {}} />);
 
-  await screen.findByLabelText('Название критерия');
+  await title();
   expect(screen.queryByText('Тип критерия')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Ручное заполнение' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Размер задаёте вы' })).toBeNull();
+});
+
+const added = { status: 201, body: criterion({ id: 'c2', title: 'Сроки', weight: 15 }) };
+
+test('Enter in the title saves the criterion', async () => {
+  const calls = stubApi({ ...base, 'POST /metrics/m1/criteria': added });
+  renderApp(<SaveCriterionForm metricId="m1" criterionId="new" />);
+
+  const input = await title();
+  fireEvent.change(input, { target: { value: 'Сроки' } });
+  fireEvent.click(await size('M'));
+  fireEvent.submit(input.closest('form') as HTMLFormElement);
+
+  await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+  expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ kind: 'fixed', title: 'Сроки', description: '', weight: 15, projectId: null });
+});
+
+test('a second submit while the first is in flight sends one POST', async () => {
+  let release = () => {};
+  const calls = stubApi({
+    ...base,
+    'POST /metrics/m1/criteria': () => new Promise((resolve) => (release = () => resolve(added))),
+  });
+  renderApp(<SaveCriterionForm metricId="m1" criterionId="new" />);
+
+  const input = await title();
+  fireEvent.change(input, { target: { value: 'Сроки' } });
+  fireEvent.click(await size('M'));
+  const form = input.closest('form') as HTMLFormElement;
+  fireEvent.submit(form);
+  await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+  fireEvent.submit(form);
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  release();
+
+  expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+});
+
+test('a failed save keeps what was typed', async () => {
+  const calls = stubApi({ ...base, 'POST /metrics/m1/criteria': { status: 500, body: envelope('internal') } });
+  renderApp(<SaveCriterionForm metricId="m1" criterionId="new" />);
+
+  fireEvent.change(await title(), { target: { value: 'Сроки' } });
+  fireEvent.click(await size('M'));
+  fireEvent.click(await submit());
+
+  await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Добавить критерий' })).toBeEnabled());
+  expect(await title()).toHaveValue('Сроки');
+  expect(await size('M')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('description and project wait behind "More"', async () => {
+  stubApi(base);
+  renderApp(<SaveCriterionForm metricId="m1" criterionId="new" />);
+
+  await title();
+  expect(screen.queryByLabelText('Описание')).toBeNull();
+  expect(screen.queryByLabelText('Проект')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Ещё' }));
+
+  expect(await screen.findByLabelText('Описание')).toBeInTheDocument();
+  expect(await screen.findByLabelText('Проект')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Ещё' })).toBeNull();
+});
+
+test('the add row has no Done button and takes focus only when asked to', async () => {
+  stubApi(base);
+  const { unmount } = renderApp(<SaveCriterionForm metricId="m1" criterionId="new" />);
+
+  expect(document.activeElement).not.toBe(await title());
+  expect(screen.queryByRole('button', { name: 'Готово' })).toBeNull();
+  unmount();
+
+  renderApp(<SaveCriterionForm metricId="m1" criterionId="new" autoFocus />);
+  expect(await title()).toHaveFocus();
+});
+
+test('editing a saved criterion still opens in its title, with the description link and Cancel', async () => {
+  stubApi({ ...base, 'GET /metrics/m1': { body: metric({ criteria: [criterion({ weight: 15 })] }) } });
+  renderApp(<SaveCriterionForm metricId="m1" criterionId="c1" onDone={() => {}} />);
+
+  expect(await screen.findByLabelText('Название критерия')).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Отмена' })).toBeInTheDocument();
+  expect(await screen.findByLabelText('Проект')).toBeInTheDocument();
 });

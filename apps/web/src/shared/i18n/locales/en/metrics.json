@@ -7,9 +7,10 @@
     "create": "New metric",
     "list_label": "Department metrics",
     "assigned_all": "Whole team",
-    "assigned_to": "Assigned to: {{names}}",
-    "no_criteria": "No criteria yet. Open the metric and add some.",
-    "fixed_total": "Fixed weights of the metric: {{total}}%",
+    "assigned_label": "Assigned to",
+    "no_criteria": "No criteria yet",
+    "no_criteria_hint": "Open the metric and add some.",
+    "fixed_total": "Fixed weights",
     "empty_title": "No metrics yet",
     "empty_description": "Create the first metric and add criteria to it.",
     "empty_locked": "The quarter is published, so metrics cannot change. You can create new ones in the next quarter.",
@@ -24,6 +25,7 @@
   "editor": {
     "title": "Metric",
     "new_title": "New metric",
+    "general": "General",
     "not_found_title": "Metric not found",
     "not_found_description": "It may have been deleted. Close the panel and pick another.",
     "error_title": "Could not load the metric"
@@ -31,8 +33,8 @@
   "form": {
     "title": "Title",
     "description": "Description",
+    "optional": "Optional",
     "assignment": "Assigned to",
-    "assignment_hint": "If none is selected, the whole team.",
     "assignment_reset_hint": "Changing the assignment may reset employees' answers: before saving we will show who is affected.",
     "job_titles_failed": "Could not load job titles",
     "retry": "Retry",
@@ -48,8 +50,16 @@
   },
   "save": {
     "update": "Save",
+    "revert": "Discard changes",
+    "unsaved": "Details not saved",
     "created": "Metric created",
     "saved": "Metric saved"
+  },
+  "discard": {
+    "title": "Close without saving?",
+    "description": "The changes you made will not be saved.",
+    "confirm": "Close without saving",
+    "cancel": "Keep editing"
   },
   "delete": {
     "action": "Delete metric",
@@ -71,9 +81,9 @@
   },
   "criteria": {
     "title": "Criteria",
-    "add": "Add criterion",
-    "empty_title": "No criteria yet",
-    "empty_description": "Add a criterion with a fixed weight or a manual one."
+    "mode_label": "Who sets the criteria",
+    "mode_manager": "I set them",
+    "mode_employee": "The employee adds them"
   },
   "criterion": {
     "kind": {
@@ -90,7 +100,8 @@
     "save": "Save criterion",
     "add_submit": "Add criterion",
     "cancel": "Cancel",
-    "close": "Done",
+    "quick_placeholder": "New criterion",
+    "more": "More",
     "saved": "Criterion saved",
     "deleted": "Criterion deleted",
     "not_found": "Criterion not found. It may have been deleted.",
