@@ -1,6 +1,6 @@
 {
   "title": "Profile",
-  "name": "Name",
+  "data": "Details",
   "email": "Email",
   "department": "Department",
   "job_title": "Job title",
@@ -10,5 +10,22 @@
   "none": "Not set",
   "no_department": "No department",
   "language": "Interface language",
-  "languages": { "ru": "Русский", "en": "English" }
+  "languages": { "ru": "Русский", "en": "English" },
+  "copy_email": "Copy email address",
+  "copy": "Copy",
+  "copied": "Copied",
+  "copy_failed": "Couldn't copy. Select the address and copy it by hand.",
+  "quarter": {
+    "title": "Current quarter",
+    "left": "{{days}} left",
+    "today": "Due today",
+    "overdue": "{{days}} overdue",
+    "open_self": "Open self-assessment",
+    "open_result": "Open result",
+    "open_team": "Open team",
+    "create": "Create quarter",
+    "empty_title": "No quarters yet",
+    "empty_text": "A manager creates the quarter; its status will appear here.",
+    "empty_text_create": "Create the first quarter: it takes in the current employees, and the review can start."
+  }
 }
