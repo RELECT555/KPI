@@ -107,6 +107,29 @@ test('add: 201 with a pending user, replay with the same key returns the same us
   assert.equal(removed.body, '');
 });
 
+test('usersList carries the picture kept for a member added from the directory, and null for one without', async () => {
+  const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+  const [row] = await t.db
+    .insert(t.schema.azurePeople)
+    .values({ externalId: 'ext-Pictured Paula', name: 'Pictured Paula', email: 'paula@example.test', syncedAt: new Date(), avatar: PNG, avatarType: 'image/png', avatarFetchedAt: new Date() })
+    .returning();
+  if (!row) throw new Error('person not created');
+  const faceless = await person('Faceless Fred', 'fred@example.test');
+  const developer = w.a.jobTitleIds['Разработчик'];
+  assert.equal((await add(manager, { azurePersonId: row.id, role: 'employee', jobTitleId: developer })).statusCode, 201);
+  assert.equal((await add(manager, { azurePersonId: faceless.id, role: 'employee', jobTitleId: developer })).statusCode, 201);
+
+  const listed = (await t.app.inject({ method: 'GET', url: '/users?role=employee', headers: as(manager) })).json() as Array<{ email: string; avatar: string | null }>;
+  const avatarOf = (email: string) => listed.find((u) => u.email === email)?.avatar;
+  assert.equal(avatarOf('paula@example.test'), `data:image/png;base64,${Buffer.from(PNG).toString('base64')}`);
+  assert.equal(avatarOf('fred@example.test'), null, 'asked and none: null, not a missing key');
+  assert.equal(avatarOf(w.a.employee), null, 'an account that was never linked to a person has none');
+
+  for (const email of ['paula@example.test', 'fred@example.test']) {
+    await t.app.inject({ method: 'DELETE', url: `/team/members/${await idOf(email)}`, headers: as(manager) });
+  }
+});
+
 test('remove: a member with a password is 409 team_member.in_use; another department is 404', async () => {
   const inUse = await t.app.inject({ method: 'DELETE', url: `/team/members/${await idOf(w.a.employee)}`, headers: as(manager) });
   assert.equal(inUse.statusCode, 409);

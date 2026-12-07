@@ -17,8 +17,8 @@ import {
   setJobTitleBodySchema,
   setJobTitleQuerySchema,
   updateUserBodySchema,
+  rosterMemberListSchema,
   userCreatedSchema,
-  userListSchema,
   userSchema,
 } from './account.schemas.js';
 
@@ -57,10 +57,11 @@ export function registerAccountRoutes(app: FastifyInstance, deps: AccountRouteDe
   typed.get(
     '/users',
     {
-      schema: { operationId: 'usersList', tags: ['users'], querystring: listUsersQuerySchema, response: { 200: userListSchema } },
+      schema: { operationId: 'usersList', tags: ['users'], querystring: listUsersQuerySchema, response: { 200: rosterMemberListSchema } },
       ...auth,
     },
-    async (req) => unwrap(await deps.listUsers(await deps.resolveViewer(req), req.query)).map(toDto),
+    async (req) =>
+      unwrap(await deps.listUsers(await deps.resolveViewer(req), req.query)).map(({ user, avatar }) => ({ ...toDto(user), avatar })),
   );
 
   typed.post(

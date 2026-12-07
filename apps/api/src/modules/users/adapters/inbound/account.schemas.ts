@@ -16,14 +16,26 @@ export const userSchema = z
     isAdmin: z.boolean(),
     departmentId: z.uuid().nullable(),
     jobTitleId: z.uuid().nullable(),
-    /** `pending`: added, the invitation not accepted yet (no password). */
+    /** `pending`: added to a team, no password yet, so no sign-in until Microsoft sign-in is connected. */
     status: z.enum(['active', 'pending', 'deactivated']),
     version: z.number().int(),
   })
   .strict()
   .register(z.globalRegistry, { id: 'User' });
 
-export const userListSchema = z.array(userSchema).register(z.globalRegistry, { id: 'UserList' });
+// What `usersList` returns: the account plus the picture kept from the last Azure sync. Only the list has it:
+// the writes (`usersUpdate`, `usersJobTitleSet`, `teamMemberAdd`) answer a plain `User`, since they never change a picture.
+// (Not `TeamMember`: the reviews module registers that id for a row of the quarter overview.)
+export const rosterMemberSchema = z
+  .object({
+    ...userSchema.shape,
+    /** A `data:` URL; `null` while Azure has none for the person, and for an account never linked to one. */
+    avatar: z.string().nullable(),
+  })
+  .strict()
+  .register(z.globalRegistry, { id: 'RosterMember' });
+
+export const rosterMemberListSchema = z.array(rosterMemberSchema).register(z.globalRegistry, { id: 'RosterMemberList' });
 
 export const listUsersQuerySchema = z.object({ role: roleSchema.optional() }).strict();
 

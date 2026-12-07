@@ -3,6 +3,7 @@
   "loading": "Loading the team",
   "list_label": "Employees of the quarter",
   "actions": {
+    "compose": "Build the team",
     "create_period": "Create quarter"
   },
   "filters": {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CalendarPlus, SearchX } from 'lucide-react';
+import { CalendarPlus, SearchX, UserRoundPlus } from 'lucide-react';
 import { Can, useAccessMe, useCan } from '@/entities/permission';
 import { usePeriodsCurrentQuery, useSelectedPeriod } from '@/entities/period';
 import { CreatePeriodDialog } from '@/features/create-period';
@@ -52,6 +52,18 @@ export function TeamPage() {
     </Can>
   );
 
+  // The team is built on its own page; the link sits next to the quarter it will join (the next one).
+  const composeButton = (
+    <Can action="team.member.add">
+      <Button variant="outline" asChild>
+        <Link to="/team/compose">
+          <UserRoundPlus aria-hidden />
+          {t('actions.compose')}
+        </Link>
+      </Button>
+    </Can>
+  );
+
   let body;
   if (selected.isLoading) {
     body = (
@@ -94,6 +106,7 @@ export function TeamPage() {
           period={period}
           actions={
             <>
+              {composeButton}
               {published ? <ExportResultsButton periodId={period.id} fileName={`kpi-${period.title}`} /> : null}
               {published && noActive ? createButton : null}
             </>

@@ -1,4 +1,5 @@
 import { fail, ok, withViewer } from '../http';
+import { isMemberEmail } from '../roster-state';
 import type { MockHandlers } from '../types';
 
 // The people of Azure DevOps in the mock: a cache the sync fills. To see the states in a browser:
@@ -30,13 +31,16 @@ const DIRECTORY: Person[] = [
 
 let cache: Person[] = [];
 
+/** A person of the last sync by id, for the roster handlers that add them to a team. */
+export const azurePersonOf = (id: string): Person | undefined => cache.find((p) => p.id === id);
+
 export const handlers: MockHandlers = {
   'GET /azure/people': withViewer((_viewer, request) => {
     const url = new URL(request.url);
     const q = (url.searchParams.get('q') ?? '').toLowerCase();
     const limit = Math.min(Number(url.searchParams.get('limit') ?? 50) || 50, 100);
     const offset = Number(url.searchParams.get('cursor') ?? 0) || 0;
-    const matching = cache.filter((p) => q === '' || p.name.toLowerCase().includes(q) || p.email.toLowerCase().includes(q));
+    const matching = cache.filter((p) => !isMemberEmail(p.email) && (q === '' || p.name.toLowerCase().includes(q) || p.email.toLowerCase().includes(q)));
     const items = matching.slice(offset, offset + limit);
     return ok({ items, nextCursor: offset + limit < matching.length ? String(offset + limit) : null });
   }, 'team.member.add'),

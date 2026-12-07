@@ -12,6 +12,7 @@
 └─ / (authLoader + app-shell)
    ├─ index                        обзор квартала
    ├─ /metrics                     → редирект на /admin/metrics (старый адрес, `?metric=` сохраняется)
+   ├─ /team/compose                доска команды: люди из Azure перетаскиваются на колонки должностей
    ├─ /team                        список команды
    ├─ /team/:employeeId            оценка сотрудника
    ├─ /self-assessment             самооценка
@@ -22,7 +23,6 @@
    │    ├─ /job-titles             должности
    │    └─ /projects               проекты
    ├─ /admin/users                 пользователи: люди из Azure DevOps, окно загрузки: название организации и личный PAT
-   ├─ /admin/team                  команда: добавление из Azure DevOps, приглашения
    ├─ /profile                     профиль
    └─ *                            не найдено
 ```
@@ -33,6 +33,7 @@
 | `/invite` | `pages/invite` | — | приглашённый; вошедшего → `/`; токен только во фрагменте URL |
 | `/` | `pages/overview` | токен | сотрудник, руководитель; админ без подразделения → редирект `/admin/directories` |
 | `/metrics` | — | токен | редирект на `/admin/metrics` с теми же search params |
+| `/team/compose` | `pages/team-compose` (виджет `team-board`, фича `compose-team`) | `team.member.add` | руководитель; каждый бросок сохраняется сразу, [D-K13](../decisions.md) |
 | `/admin/metrics` | `pages/metrics` | `metric.manage` | руководитель; чтение метрик сотрудником — отложено (`metricsList` ему отвечает 403; сервер отдаёт `metricsAssigned`, хук `useMetricsAssignedQuery` в `entities/metric` есть, экрана нет) |
 | `/team` | `pages/team` | `results.read.department` | руководитель |
 | `/team/:employeeId` | `pages/employee-review` | `review.score` | руководитель |
@@ -40,7 +41,6 @@
 | `/result` | `pages/my-result` | `results.read.own` | сотрудник |
 | `/admin/directories` (+ `/scale`, `/job-titles`, `/projects`) | `pages/directories` (оболочка с вкладками и `Outlet`; каждая вкладка — тонкая страница над секцией виджета) | `directory.manage` | руководитель, администратор (сотрудник читает проекты через `directory.read` только в форме самооценки) |
 | `/admin/users` | `pages/users` (заголовок, окно `sync-azure-people`, виджет `azure-people-list`) | `team.member.add` | руководитель, администратор; организация и PAT вводятся в окне, токен нигде не хранится ([D-K13](../decisions.md)) |
-| `/admin/team` | `pages/team-admin` | `team.member.add` | руководитель — своя команда, администратор — любое подразделение; `/team` занят списком оценок |
 | `/profile` | `pages/profile` | токен | все |
 | `/dev/ui` | `pages/ui-catalog` | только `import.meta.env.DEV` | разработчик; в прод-сборку не попадает |
 
@@ -71,9 +71,9 @@ src/
 ├─ app/        providers/ (Store, I18n, Theme) · layout/AppLayout · router/ (routes, router, guards, loaders, RouteError)
 │              RootErrorBoundary · store.ts
 ├─ pages/      login  overview  metrics  team  employee-review  self-assessment  my-result
-│              directories  profile  not-found  ui-catalog (dev)  invite  team-admin
-├─ widgets/    app-shell  metrics-board  metric-editor  team-table  review-form  result-breakdown  directories-admin
-│              team-members  azure-people-picker  job-titles-editor  projects-picker
+│              directories  profile  not-found  ui-catalog (dev)
+├─ widgets/    app-shell  quarter-overview  metrics-board  metric-editor  team-table  review-form  result-breakdown  directories-admin
+│              job-titles-editor  projects-picker
 ├─ features/   auth-login  create-metric  save-metric  delete-metric  save-criterion  employee-fills  delete-criterion  reorder-criteria  create-period  publish-period
 │              save-self-assessment  submit-self-assessment  score-employee  finish-review  return-review
 │              change-job-title  edit-weights  export-results
@@ -142,8 +142,6 @@ src/
 | `review-form` | форма **самооценки сотрудника** по метрикам обоих типов критериев: балл 0–100 по заданному критерию, позиции ручного (название или проект из справочника, размер S/M/L, балл), комментарий; черновик живёт в `useDraft`, а не в кэше; **предпросмотр «Итог по вашей самооценке»** через `@kpi/scoring`, помечен «предварительно»; вместо баллов руководителя — «после публикации»; блокировка по статусу и `periodStatus` из ответа; баннеры возврата и конфликта версий |
 | `result-breakdown` | «из чего сложилась премия»: процент, метрика · балл · вес · вклад, позиции с баллами руководителя, комментарии. Рисует только то, что есть в ответе |
 | `directories-admin` | секции справочников, по одной на подстраницу: проекты (чтение), должности, шкала весов; монтирует `job-titles-editor` и `projects-picker` |
-| `team-members` | таблица команды: имя, должность, статус «ожидает/активен», действия с приглашением |
-| `azure-people-picker` | диалог выбора человека из Azure DevOps (`Command`-поиск), кнопка обновления; не настроено — пустое состояние |
 | `job-titles-editor` | список должностей, добавление, переименование на месте, удаление с подтверждением |
 | `projects-picker` | подключённые проекты, кнопка «Обновить из Azure», диалог выбора из списка организации |
 

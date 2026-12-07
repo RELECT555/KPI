@@ -12,10 +12,12 @@ import type {
   NewAccount,
   NewPendingAccount,
   PendingInsert,
+  RosterEntry,
 } from '../../application/ports.js';
+import { storedAvatarUrl } from '../../domain/azure-person.js';
 import type { Role, User } from '../../domain/user.js';
 import { toDomain } from './drizzle-user-repository.js';
-import { users } from './tables.js';
+import { azurePeople, users } from './tables.js';
 
 const MANAGER_UNIQUE = 'users_one_manager_per_department_uq';
 const EMAIL_UNIQUE = 'users_email_lower_uq';
@@ -38,15 +40,18 @@ export class DrizzleAccountRepository implements AccountRepository {
     return new DrizzleAccountRepository(tx);
   }
 
-  async listInDepartment(departmentId: DepartmentId, filter: { role?: Role }): Promise<User[]> {
+  async listInDepartment(departmentId: DepartmentId, filter: { role?: Role }): Promise<RosterEntry[]> {
+    // The picture lives with the directory person the account is linked to; the join sits in the same
+    // statement as the department filter, so it adds nothing a viewer could not already see (INV-1).
     const rows = await this.exec
-      .select()
+      .select({ user: users, avatar: azurePeople.avatar, avatarType: azurePeople.avatarType })
       .from(users)
+      .leftJoin(azurePeople, eq(azurePeople.id, users.azurePersonId))
       .where(
         and(departmentFilter(users.departmentId, { departmentId }), filter.role ? eq(users.role, filter.role) : undefined),
       )
       .orderBy(asc(sql`lower(${users.displayName})`), asc(users.id));
-    return rows.map(toDomain);
+    return rows.map((r) => ({ user: toDomain(r.user), avatar: storedAvatarUrl(r.avatar, r.avatarType) }));
   }
 
   async lockAnyDepartment(id: UserId): Promise<User | null> {

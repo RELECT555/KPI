@@ -76,6 +76,28 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    projectsAttach: build.mutation<
+      ProjectsAttachApiResponse,
+      ProjectsAttachApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/projects/attach`,
+        method: 'POST',
+        body: queryArg.projectsAttachBodyInput,
+        headers: {
+          'idempotency-key': queryArg['idempotency-key'],
+        },
+      }),
+    }),
+    projectsDetach: build.mutation<
+      ProjectsDetachApiResponse,
+      ProjectsDetachApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/projects/${queryArg.id}`,
+        method: 'DELETE',
+      }),
+    }),
   }),
   overrideExisting: false,
 });
@@ -118,6 +140,16 @@ export type WeightScaleSetApiArg = {
   departmentId?: string;
   weightScaleSetBodyInput: WeightScaleSetBodyInput;
 };
+export type ProjectsAttachApiResponse =
+  /** status 200 Default Response */ ProjectList;
+export type ProjectsAttachApiArg = {
+  'idempotency-key': string;
+  projectsAttachBodyInput: ProjectsAttachBodyInput;
+};
+export type ProjectsDetachApiResponse = unknown;
+export type ProjectsDetachApiArg = {
+  id: string;
+};
 export type JobTitle = {
   id: string;
   departmentId: string;
@@ -154,6 +186,10 @@ export type WeightScaleSetBodyInput = {
   l: number;
   version: number;
 };
+export type ProjectsAttachBodyInput = {
+  azureProjectIds: string[];
+  departmentId?: string;
+};
 export const {
   useJobTitlesListQuery,
   useJobTitlesCreateMutation,
@@ -162,4 +198,6 @@ export const {
   useProjectsListQuery,
   useWeightScaleGetQuery,
   useWeightScaleSetMutation,
+  useProjectsAttachMutation,
+  useProjectsDetachMutation,
 } = injectedRtkApi;

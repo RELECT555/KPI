@@ -10,7 +10,7 @@ test('INV-1: the department is the viewer\'s own, the role filter is passed thro
   const asked: Array<{ department: string; role?: Role }> = [];
   const list = makeListUsers({
     accounts: fakeAccountRepository({
-      listInDepartment: async (department, filter) => (asked.push({ department, ...filter }), [employee(1)]),
+      listInDepartment: async (department, filter) => (asked.push({ department, ...filter }), [{ user: employee(1), avatar: null }]),
     }),
     checker: allow(RESULTS_READ_DEPARTMENT),
   });
@@ -18,6 +18,28 @@ test('INV-1: the department is the viewer\'s own, the role filter is passed thro
   assert.ok(res.ok);
   assert.equal(res.value.length, 1);
   assert.deepEqual(asked, [{ department: DEPARTMENT_A, role: 'employee' }]);
+});
+
+test('each person comes with the picture the repository found for them, or without one', async () => {
+  const picture = 'data:image/png;base64,iVBORw0KGgo=';
+  const list = makeListUsers({
+    accounts: fakeAccountRepository({
+      listInDepartment: async () => [
+        { user: employee(1), avatar: picture },
+        { user: employee(2), avatar: null },
+      ],
+    }),
+    checker: allow(RESULTS_READ_DEPARTMENT),
+  });
+  const res = await list(viewerIn(DEPARTMENT_A), {});
+  assert.ok(res.ok);
+  assert.deepEqual(
+    res.value.map((entry) => [entry.user.id, entry.avatar]),
+    [
+      [employee(1).id, picture],
+      [employee(2).id, null],
+    ],
+  );
 });
 
 test('without results.read.department: access.forbidden, nothing is read', async () => {
