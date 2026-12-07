@@ -16,6 +16,7 @@
 | Backend | [01 обзор](backend/01-overview.md) → [02 модель данных](backend/02-data-model.md) → [03 структура файлов](backend/03-file-structure.md) → [04 контракты](backend/04-contracts.md) → [05 доступ](backend/05-access.md) |
 | Frontend | [01 обзор](frontend/01-overview.md) → [02 структура и маршруты](frontend/02-structure.md) |
 | Перед фазой | [План](implementation-plan.md), [открытые вопросы](open-questions.md) |
+| DevOps | [Сборка и выкладка](deploy.md) → [Решения](decisions.md) (D-K2, D-K17) → [Монорепо, §7](architecture/01-monorepo.md) |
 
 ## Кто чем владеет
 
@@ -39,6 +40,7 @@
 | Порядок фаз, пакеты работ агентов | `implementation-plan.md` |
 | Отклонения от Astra и причины | `decisions.md` |
 | Стенд на Coder | `coder.md` |
+| Образы, выкладка, переменные окружения, health | `deploy.md` |
 | Неразрешённое и умолчания | `open-questions.md` |
 
 ## Формула расчёта и источник правды
