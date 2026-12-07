@@ -13,7 +13,6 @@
     "db:check-journal": "tsx src/db/check-journal.ts",
     "codegen-access": "tsx src/db/codegen-access.ts",
     "db:seed-dev": "tsx --env-file-if-exists=.env src/db/seed-dev.ts",
-    "invite-admin": "tsx --env-file-if-exists=.env src/db/invite-admin.ts",
     "test": "node --import tsx --test \"src/**/*.test.ts\" \"eslint/**/*.test.js\"",
     "lint": "eslint .",
     "format": "prettier --write .",

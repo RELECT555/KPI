@@ -15,13 +15,6 @@
       }
     },
     {
-      "key": "invite.manage",
-      "name": {
-        "ru": "Выпускать и отзывать ссылки-приглашения",
-        "en": "Issue and revoke invitation links"
-      }
-    },
-    {
       "key": "metric.manage",
       "name": {
         "ru": "Вести метрики и критерии",

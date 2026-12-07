@@ -13,7 +13,6 @@
 1  periods   users
 0  departments  directories       activity (ядро: доступно всем)
    access (над users)
-   invites (над users и access)
 ```
 
 Точный список рёбер — в `module-graph.json`; здесь вид для человека.
@@ -25,7 +24,6 @@
 | `directories` | `job_titles`, `projects`, `weight_scales`, `azure_projects` (кэш проектов Azure DevOps) | departments |
 | `users` | `users` (вход, роль, должность, подразделение, `is_admin`), `azure_people` (кэш людей Azure DevOps) | departments, directories |
 | `access` | — (реестр действий, `PermissionChecker`, манифест) | users |
-| `invites` | `invites` (ссылки-приглашения, [D-K13](../decisions.md)) | users, access |
 | `periods` | `periods`, `period_participants` | departments, users |
 | `metrics` | `metrics`, `metric_job_titles`, `criteria` | departments, directories, periods |
 | `reviews` | `reviews`, `review_items` | periods, metrics, users, directories |
@@ -91,7 +89,7 @@ departmentFilter(column: AnyColumn, scope: { departmentId: DepartmentId | null }
 | `ActionDeclaration` (key) | `access` | все модули с действиями | реестр действий и `access-manifest.json` |
 
 `PermissionChecker` (`can(viewer, action)`) объявлен в `platform/extensions`, реализует `access`, а модули получают его из
-composition root: ребра к `access` в графе нет намеренно (иначе `access` стал бы зависимостью всех); единственное исключение — `invites`, которому `access` нужен, чтобы проверить права пригласившего при принятии. Подробности портов —
+composition root: ребра к `access` в графе нет намеренно (иначе `access` стал бы зависимостью всех). Подробности портов —
 [backend/04-contracts](../backend/04-contracts.md).
 
 Контракт любой точки: ключ уникален (повтор — отказ при старте) · вход проверен Zod · доступ проверяет

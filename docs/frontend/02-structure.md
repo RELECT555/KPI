@@ -8,12 +8,11 @@
 ```
 /
 ├─ /login                          [публичный; вошедшего → /]
-├─ /invite                         [публичный; ссылка-приглашение `/invite#<токен>`]
 └─ / (authLoader + app-shell)
    ├─ index                        обзор квартала
    ├─ /metrics                     → редирект на /admin/metrics (старый адрес, `?metric=` сохраняется)
-   ├─ /team/compose                доска команды: люди из Azure перетаскиваются на колонки должностей
    ├─ /team                        список команды
+   ├─ /team/compose                доска команды: люди из Azure перетаскиваются на колонки должностей
    ├─ /team/:employeeId            оценка сотрудника
    ├─ /self-assessment             самооценка
    ├─ /result                      мой результат
@@ -32,9 +31,9 @@
 | `/login` | `pages/login` | — | все |
 | `/` | `pages/overview` (виджет `quarter-overview`) | токен | руководитель (`results.read.department`): следующий шаг и команда по этапам, после публикации — проценты команды; сотрудник (`results.read.own`): шаги своей оценки, после публикации — свой процент; админ без подразделения → редирект `/admin/directories` |
 | `/metrics` | — | токен | редирект на `/admin/metrics` с теми же search params |
-| `/team/compose` | `pages/team-compose` (виджет `team-board`, фича `compose-team`) | `team.member.add` | руководитель; каждый бросок сохраняется сразу, [D-K13](../decisions.md) |
 | `/admin/metrics` | `pages/metrics` | `metric.manage` | руководитель; чтение метрик сотрудником — отложено (`metricsList` ему отвечает 403; сервер отдаёт `metricsAssigned`, хук `useMetricsAssignedQuery` в `entities/metric` есть, экрана нет) |
 | `/team` | `pages/team` | `results.read.department` | руководитель |
+| `/team/compose` | `pages/team-compose` (виджет `team-board`, фича `compose-team`) | `team.member.add` | руководитель; каждый бросок сохраняется сразу, [D-K13](../decisions.md) |
 | `/team/:employeeId` | `pages/employee-review` | `review.score` | руководитель |
 | `/self-assessment` | `pages/self-assessment` | `review.self.write` | сотрудник |
 | `/result` | `pages/my-result` | `results.read.own` | сотрудник |
@@ -50,7 +49,6 @@
 - В URL только id; переименуемых ключей и slug нет.
 - Оверлеи — search params, а не вложенные маршруты: переход размонтировал бы экран под ними.
 - Камеры, раскладки и подобного эфемерного состояния в URL нет.
-- Токен приглашения — только во фрагменте `/invite#<токен>`: фрагмент не уходит на сервер и в журналы; в search params его нет.
 
 | Параметр | Где | Значение |
 | --- | --- | --- |
@@ -76,9 +74,9 @@ src/
 ├─ features/   auth-login  create-metric  save-metric  delete-metric  save-criterion  employee-fills  delete-criterion  reorder-criteria  create-period  publish-period
 │              save-self-assessment  submit-self-assessment  score-employee  finish-review  return-review
 │              change-job-title  edit-weights  export-results
-│              accept-invite  manage-invites  add-team-member  manage-job-titles  attach-projects
+│              manage-job-titles  attach-projects
 ├─ entities/   user  account  department  metric  period  review  result  directory  permission
-│              invite  azure
+│              azure
 └─ shared/     api/ (baseApi baseQuery authToken generated/) · ui/ · lib/ · i18n/ · config/ · types/
 ```
 
@@ -97,7 +95,6 @@ src/
 | `review` | оценка «сотрудник × квартал» **глазами сотрудника** (`reviewsMine`, `reviewsSelfSave`, `reviewsSelfSubmit`): метрики с критериями, самооценка, статус (`draft`/`submitted`/`reviewed`), причина возврата, `ReviewStatusBadge`, хуки записи с разбором отказа (`classifyFailure`: конфликт / устарело / прочее). В DTO **нет** баллов руководителя (INV-3); баллы руководителя — `manager-review` |
 | `result` | опубликованный итог сотрудника (`resultsMe`): до публикации `{ published: false, reviewStatus }`, после — процент, разбивка по метрикам и позициям (`kind`, десятичные `weightPercent`/`contribution`), комментарии; `resultsTeam` — итоги команды (процент опубликованного квартала берёт `team-table` из него); `resultsExport` (CSV, вручную); `formatPercent`, `groupByMetric`, `PercentFigure`; выгрузка — у руководителя |
 | `directory` | подсрезы `project`, `job-title`, `weight-scale` (S/M/L; `WeightSizePicker` выбор размера с процентами шкалы); мутации `jobTitles*`, `projectsAttach/Detach`, `azureProjects*` и их теги — здесь |
-| `invite` | приглашения: `invitesList/Create/Revoke/Check/Accept` (тег `Invite`), `inviteLink`, `readInviteToken` |
 | `azure` | люди Azure DevOps: `azurePeopleList/Sync` |
 | `permission` | `GET /access/me`, `can`, `canInLoader`, `useCan`, `<Can>` |
 
@@ -108,8 +105,8 @@ src/
 | `auth-login` | вход, `safeNextPath` | — | `authLogin`; кладёт `kpi_token` |
 | `create-metric` | создать метрику одной колонкой: название, назначение по должностям, критерии строками (название и размер S/M/L с процентом из шкалы) либо галочка «Сотрудник сам добавляет критерии» (тогда строк нет и создаётся один ручной критерий); метрика и критерии сохраняются одной кнопкой, до неё ничего не уходит на сервер; сбой на критерии оставляет метрику и открывает её редактор | `metric.manage` | `metricsCreate` + `criteriaCreate` по строкам |
 | `save-metric` | изменить метрику (название, описание, назначение по должностям); подтверждение сброса; конфликт версий — баннер | `metric.manage` | `metricsUpdate` → [01, §5](01-overview.md) |
-| `save-criterion` | создать/изменить критерий, который пишет руководитель: название и размер S/M/L из шкалы (процент руками не вводится), без выбора «типа»; смена веса — с подтверждением сброса | `metric.manage` | `criteriaCreate/Update` |
-| `employee-fills` | галочка «Сотрудник сам добавляет критерии» у существующей метрики: создаёт/удаляет один ручной критерий (название как у метрики), переключает «проект из справочника»; сброс ответов с подтверждением | `metric.manage` | `criteriaCreate/Update/Delete` |
+| `save-criterion` | создать/изменить критерий, который пишет руководитель: название и размер S/M/L из шкалы (процент руками не вводится), без выбора «типа»; новый критерий — строкой в конце списка (название, размер, Enter; описание и проект за ссылкой «Ещё»), правка — формой в строке; смена веса — с подтверждением сброса | `metric.manage` | `criteriaCreate/Update` |
+| `employee-fills` | переключатель режима «Задаю сам / Добавляет сотрудник» у существующей метрики (в форме создания — галочка «Сотрудник сам добавляет критерии»): создаёт/удаляет один ручной критерий (название как у метрики), переключает «проект из справочника»; сброс ответов с подтверждением | `metric.manage` | `criteriaCreate/Update/Delete` |
 | `delete-criterion` | удалить критерий с подтверждением (и вопросом о сбросе) | `metric.manage` | `criteriaDelete` |
 | `reorder-criteria` | порядок критериев (вверх/вниз), оптимистично в кэше | `metric.manage` | `criteriaReorder` |
 | `delete-metric` | удалить с подтверждением и вопросом о сбросе | `metric.manage` | `metricsDelete` |
@@ -123,18 +120,15 @@ src/
 | `change-job-title` | сменить должность (с предупреждением о сбросе) | `user.job_title.change` | `usersJobTitleSet` |
 | `edit-weights` | шкала S/M/L | `directory.manage` | `weightScaleSet` |
 | `export-results` | выгрузка CSV команды | `results.export` | `resultsExport` (бинарный ответ, вручную) |
-| `accept-invite` | задать пароль по ссылке, войти | — | `invitesCheck`, `invitesAccept`; кладёт `kpi_token` |
-| `manage-invites` | создать приглашение и скопировать ссылку, повторно скопировать, отозвать | `invite.manage` | `invitesCreate`, `invitesRevoke` |
-| `add-team-member` | добавить человека из Azure DevOps с должностью; у администратора ещё роль и подразделение | `team.member.add` | `teamMemberAdd`, `teamMemberRemove` (убрать ожидающего: `team.member.remove`) |
 | `manage-job-titles` | создать, переименовать, удалить должность | `directory.manage` | `jobTitlesCreate/Update/Delete` |
 | `attach-projects` | обновить список из Azure DevOps, подключить и отключить проекты | `directory.manage` | `azureProjectsSync`, `projectsAttach`, `projectsDetach` |
-| `quarter-overview` | главный экран квартала: `QuarterHeader` (месяцы до срока), `TeamProgress` (один следующий шаг — `lib/next-step`) и `TeamRoster` (таблица команды: сначала те, кого ждёт руководитель — `lib/roster`; фильтр этапа — состояние экрана, не URL; восемь строк и ссылка на `/team`), `TeamResults`, `OwnProgress`, `OwnResult`; панель готовности из `team-table` передаёт страница |
 
 ### Widgets
 
 | Срез | Состав |
 | --- | --- |
 | `app-shell` | боковая навигация по правам (сворачивается в рейку иконок, выбор помнится; группа «Администрирование»), меню пользователя внизу сайдбара, контейнер страницы; на телефоне — шторка и узкая верхняя панель |
+| `quarter-overview` | главный экран квартала: `QuarterHeader` (месяцы до срока), `TeamProgress` (один следующий шаг — `lib/next-step`) и `TeamRoster` (таблица команды: сначала те, кого ждёт руководитель — `lib/roster`; фильтр этапа — состояние экрана, не URL; восемь строк и ссылка на `/team`), `TeamResults`, `OwnProgress`, `OwnResult`; панель готовности из `team-table` передаёт страница |
 | `metrics-board` | сетка карточек метрик с критериями, состояния экрана (полосы «распределено N из 100%» нет: суммы весов не проверяются) |
 | `metric-editor` | панель-оверлей `?metric=<id>\|new` (`Sheet` справа): поля метрики, список критериев, удаление |
 | `team-table` | таблица/карточки команды, фильтры статуса (вкладки с счётчиками), панель «причина, почему нельзя опубликовать» с долей проверенных оценок |
@@ -264,7 +258,6 @@ const config: ConfigFile = {
   outputFiles: {
     './src/shared/api/generated/auth.ts':        { filterEndpoints: [/^auth/], exportName: 'authApi' },
     './src/shared/api/generated/users.ts':       { filterEndpoints: [/^(users|teamMember)/], exportName: 'usersApi' },
-    './src/shared/api/generated/invites.ts':     { filterEndpoints: [/^invites/], exportName: 'invitesApi' },
     './src/shared/api/generated/azure.ts':       { filterEndpoints: [/^azurePeople/], exportName: 'azureApi' },
     './src/shared/api/generated/access.ts':      { filterEndpoints: [/^access/], exportName: 'accessApi' },
     './src/shared/api/generated/departments.ts': { filterEndpoints: [/^departments/], exportName: 'departmentsApi' },
@@ -282,7 +275,7 @@ const config: ConfigFile = {
 module.exports = config;
 ```
 
-Записи `invites`, `azure` и `teamMember` из блока выше в `openapi-config.cts` появляются вместе со своими
+Записи `azure` и `teamMember` из блока выше в `openapi-config.cts` появляются вместе со своими
 модулями api (на 2026-12-07 в файле `auth`, `users`, `access`, `departments`, `directories`, `metrics`, `periods`,
 `reviews`, `results`; `users` пока `/^users/`). `generated/coverage.test.ts` ещё не написан.
 

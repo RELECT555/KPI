@@ -51,9 +51,9 @@ export interface CreatedUser {
 
 const OPERATION = 'usersCreate';
 
-// `usersCreate` — `user.manage`, idempotent. The fallback way to add a person
-// (the main one is `teamMemberAdd` + an invitation, 05-access §7): the account
-// is born with a one-time password that is returned once and stored as a hash.
+// `usersCreate` — `user.manage`, idempotent. The way to make an account that can
+// sign in before Microsoft sign-in exists (`teamMemberAdd` makes one without a
+// password): it is born with a one-time password that is returned once and stored as a hash.
 export function makeCreateUser(deps: CreateUserDeps) {
   return async (viewer: Viewer, input: CreateUserInput, idem: IdempotencyInput): Promise<Result<CreatedUser, DomainError>> => {
     if (!(await deps.checker.can(viewer, USER_MANAGE))) return err(new ActionForbiddenError(USER_MANAGE));

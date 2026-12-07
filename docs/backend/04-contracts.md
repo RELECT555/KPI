@@ -96,8 +96,6 @@
 | | `user.reset_confirmation_required` | Conflict | смена должности затрагивает баллы; `meta.affected` |
 | | `azure_person.not_found` | NotFound | нет такого человека Azure; скрытый (INV-1: уже привязан или e-mail занят) неотличим |
 | | `team_member.in_use` | Conflict | `teamMemberRemove`: пароль уже задан или на пользователя есть ссылки |
-| invites | `invite.invalid` | NotFound | токен неизвестен, истёк, использован или отозван (неразличимы); пригласивший деактивирован или потерял `invite.manage` |
-| | `invite.user_active` | Conflict | `invitesCreate` для пользователя, у которого пароль уже задан |
 | access | `access.forbidden` | Forbidden | нет действия; `meta.action` |
 | | `access.not_granted` | Forbidden | внешняя личность (`entra`) не сопоставлена с пользователем |
 | departments | `department.not_found` | NotFound | |
@@ -187,18 +185,6 @@
 | `teamMemberAdd` | POST `/team/members` | `team.member.add` | I | `{ azurePersonId, role, jobTitleId?, departmentId? }`; `role=manager` ещё требует `user.manage`; `departmentId` только у `is_admin` |
 | `teamMemberRemove` | DELETE `/team/members/:id` | `team.member.remove` | | только без пароля; иначе 409 `team_member.in_use` |
 
-### invites
-
-| Операция | Метод и путь | Доступ | | Примечание |
-| --- | --- | --- | --- | --- |
-| `invitesList` | GET `/invites?departmentId` | `invite.manage` | | ожидающие, со ссылкой (кроме администраторских) |
-| `invitesCreate` | POST `/invites` | `invite.manage` | I | `{ userId }`; отзывает прежние ожидающие того же пользователя |
-| `invitesRevoke` | DELETE `/invites/:id` | `invite.manage` | | |
-| `invitesCheck` | POST `/auth/invite/check` | — | | `{ token }` → `{ email, displayName, expiresAt }`; лимит по адресу |
-| `invitesAccept` | POST `/auth/invite/accept` | — | | `{ token, password }` → `{ token, expiresAt }` сессии; лимит |
-
-Ссылка приглашения — `/invite#<токен>` (фрагмент не уходит на сервер); токен в API только в теле POST. Перевыпуск — повторный `invitesCreate` для того же пользователя: в одной транзакции отзывает прежние ожидающие приглашения. Приглашение администратора (`grants_admin`) создаёт только `npm run invite-admin`, маршрута для него нет.
-
 ### directories
 
 | Операция | Метод и путь | Доступ | | Примечание |
@@ -270,7 +256,7 @@
 ## 7. Исключения из INV-1
 
 `departmentId` в запросе принимают только маршруты администратора: `departmentsList/Create/Update`, `usersCreate/Update` (поле тела; `usersUpdate` и `usersPasswordReset` адресуют пользователя по id в любом подразделении) и справочники (`jobTitlesList`, `projectsList`, `weightScaleGet/Set`) с `?departmentId=` **для `is_admin`**. У остальных зрителей параметр игнорируется. Содержимое подразделения (метрики, кварталы, оценки, итоги) администратору не открывается.
-Так же, только для `is_admin` (у остальных игнорируется): `departmentId` в теле `teamMemberAdd`, `jobTitlesCreate` и `projectsAttach`, `?departmentId=` в `invitesList`. У `jobTitlesUpdate/Delete` и `projectsDetach` параметра нет: id строки однозначен. Руководитель добавляет людей, должности и приглашения только в своём подразделении.
+Так же, только для `is_admin` (у остальных игнорируется): `departmentId` в теле `teamMemberAdd`, `jobTitlesCreate` и `projectsAttach`. У `jobTitlesUpdate/Delete` и `projectsDetach` параметра нет: id строки однозначен. Руководитель добавляет людей и должности только в своём подразделении.
 
 ## 8. Совместимость
 

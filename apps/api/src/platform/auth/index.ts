@@ -12,4 +12,3 @@ export { hashPassword, verifyPassword } from './password.js';
 export { createSessionTokens, type IssuedSession, type SessionClaims, type SessionTokens } from './session-token.js';
 export { buildProviderRegistry, localUserId, type ProviderRegistry } from './providers.js';
 export { DEACTIVATED_CODE, makeAuthenticate, requireViewer } from './auth-hook.js';
-export { createSecretBox, type SecretBox } from './secret-box.js';

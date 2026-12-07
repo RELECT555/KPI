@@ -55,10 +55,6 @@
   --success: oklch(0.52 0.13 152);
   --warning: oklch(0.53 0.11 70);
 
-  /* shadcn names → our tokens. `--accent` is the neutral HOVER surface, not
-     the product accent: the product accent is `--primary`. */
-  --card: var(--background);
-  --card-foreground: var(--foreground);
   /* Indicators: soft fills of progress and time. A number or a word always stands next to them, so they carry no
      meaning alone and stay light on purpose. Never for text, never for a control. */
   --indicator: oklch(0.8 0.08 262);
@@ -66,6 +62,10 @@
   --indicator-warning: oklch(0.85 0.1 82);
   --indicator-idle: oklch(0.83 0.01 270);
 
+  /* shadcn names → our tokens. `--accent` is the neutral HOVER surface, not
+     the product accent: the product accent is `--primary`. */
+  --card: var(--background);
+  --card-foreground: var(--foreground);
   --popover: var(--background);
   --popover-foreground: var(--foreground);
   --secondary: var(--surface-hover);
@@ -207,14 +207,14 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-warning: var(--warning);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
   --color-indicator: var(--indicator);
   --color-indicator-success: var(--indicator-success);
   --color-indicator-warning: var(--indicator-warning);
   --color-indicator-idle: var(--indicator-idle);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);

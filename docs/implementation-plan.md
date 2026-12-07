@@ -21,7 +21,7 @@
 | I. Модуль `publications` | `modules/publications` | H | web `/result` |
 | J. Оболочка web | `apps/web/src/{app,pages/login,widgets/app-shell,entities/permission,entities/account}` | A, B, контракт маршрутов | E–I |
 | K. Страницы web | `apps/web/src/{pages,widgets,features,entities}/<slice>` | J + codegen нужного модуля | по одной странице на агента |
-| L. Администрирование команды | `apps/api/src/modules/invites`, `platform/azure`, `db/invite-admin.ts`; в `users` и `directories` — только файлы Azure/команды/должностей (согласует владелец E); web: срезы `invite`, `team-admin` и вставки в `directories-admin` | A, D, база E (`users`, `access`, `directories`, `activity`) | F–I; web — после J |
+| L. Администрирование команды | `platform/azure`; в `users` и `directories` — только файлы Azure/команды/должностей (согласует владелец E); web: доска `team-board` и вставки в `directories-admin` | A, D, база E (`users`, `access`, `directories`, `activity`) | F–I; web — после J |
 
 Контракт между api и web — OpenAPI. Агент web не ждёт реализации: ему достаточно маршрута в
 [каталоге](backend/04-contracts.md) и сгенерированного клиента; пока api нет, экран тестируется с подделкой `fetch`.
@@ -51,7 +51,7 @@
 
 - [x] `departments`, `directories` (`job_titles`, `projects`, `weight_scales`; шкала по умолчанию 10/15/20), `users`, `access` (реестр действий, `role-actions.ts`, `access-manifest.json`), `activity` (`record_changes`) — пакет E; `usersList/Create/Update/PasswordReset/JobTitleSet` реализованы позже (пакет users); `JobTitleChangeListener` — у `periods`, слушатель `reviews` подключается в фазе 6
 - [x] Вход: `authLogin`, `authLogout`, `usersMe`, `accessMe`; фильтр подразделения `departmentFilter`
-- [x] `seed-dev`: подразделение, руководитель, 3 сотрудника с разными должностями, администратор — [ ] `invite-admin` (пакет L)
+- [x] `seed-dev`: подразделение, руководитель, 3 сотрудника с разными должностями, администратор (руководитель `manager@kpi.local` — он же `is_admin`; `invite-admin` отменён, [D-K16](decisions.md))
 - [x] Матрица прав: тест падает на маршруте без строки каталога (`platform/di/route-contracts.test.ts`; роли × маршруты — `test/integration/permission-matrix.test.ts`, нужен Postgres)
 
 **Готово:** сотрудник чужого подразделения получает 404 на любое чтение (INV-1); у руководителя правка шкалы S/M/L сохраняет `version` и пишет `record_changes`.
@@ -110,14 +110,14 @@
 
 ## Пакет L. Администрирование команды
 
-Дизайн — `docs/superpowers/specs/2026-12-06-admin-invites-azure-design.md`, решение — [D-K13](decisions.md). Идёт после A, D и базы E; на пакеты F–I не влияет.
+Дизайн — `docs/superpowers/specs/2026-12-06-admin-invites-azure-design.md`, решение — [D-K13](decisions.md); приглашения из него отменены, [D-K16](decisions.md). Идёт после A, D и базы E; на пакеты F–I не влияет.
 
-- [ ] Документы и граф модулей: модуль `invites`, таблицы `azure_people`, `azure_projects`, `invites`, действия `team.member.add`, `team.member.remove`, `invite.manage`, каталог операций ([backend/04, §6](backend/04-contracts.md))
-- [ ] `platform/azure` (клиент Graph и проектов, конфиг PAT/Entra), `platform/auth/secret-box`
-- [ ] `users`: кэш людей Azure, `azurePeopleList/Sync`, `teamMemberAdd/Remove`; `directories`: кэш проектов, `azureProjects*`, `projectsAttach/Detach`, `jobTitles*`; `invites`: создание, отзыв, проверка, принятие; `invite-admin`
-- [ ] Web: `/invite` (публичная), `/admin/team`, должности и проекты в `widgets/directories-admin` на `/admin/directories`
+- [ ] Документы и граф модулей: таблицы `azure_people`, `azure_projects`, действия `team.member.add`, `team.member.remove`, каталог операций ([backend/04, §6](backend/04-contracts.md))
+- [ ] `platform/azure` (клиент Graph и проектов, конфиг PAT/Entra)
+- [ ] `users`: кэш людей Azure, `azurePeopleList/Sync`, `teamMemberAdd/Remove`; `directories`: кэш проектов, `azureProjects*`, `projectsAttach/Detach`, `jobTitles*`
+- [ ] Web: `/team/compose`, должности и проекты в `widgets/directories-admin` на `/admin/directories`
 
-**Готово:** руководитель из чистой базы добавляет человека из Azure DevOps с должностью, копирует ссылку, человек задаёт пароль и входит; чужого подразделения в списке нет и неотличимо от отсутствующего (INV-1); сбой Azure не стирает кэш; `npm run check` зелёный.
+**Готово:** руководитель из чистой базы добавляет человека из Azure DevOps с должностью, он числится в команде (войдёт после подключения Entra); чужого подразделения в списке нет и неотличимо от отсутствующего (INV-1); сбой Azure не стирает кэш; `npm run check` зелёный.
 
 ## Отложено (`// DEFERRED:`)
 

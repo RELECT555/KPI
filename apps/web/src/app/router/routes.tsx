@@ -1,6 +1,5 @@
 import type { RouteObject } from 'react-router-dom';
 import { AppLayout } from '@/app/layout/AppLayout';
-import { InvitePage } from '@/pages/invite';
 import { LoginPage } from '@/pages/login';
 import { ComingSoonPage, NotFoundPage } from '@/pages/not-found';
 import { OverviewPage } from '@/pages/overview';
@@ -34,21 +33,12 @@ export const appRoutes: RouteObject[] = [
     errorElement: <RouteError fullScreen />,
   },
   {
-    // Public: the invited person has no session yet. A signed-in visitor has no use for it either.
-    path: '/invite',
-    loader: loginLoader,
-    element: <InvitePage />,
-    HydrateFallback,
-    errorElement: <RouteError fullScreen />,
-  },
-  {
     path: '/',
     loader: authLoader,
     element: <AppLayout />,
     HydrateFallback,
     errorElement: <RouteError fullScreen />,
     children: [
-          guarded('team/compose', 'teamCompose', 'team.member.add'),
       {
         // Errors of a page replace the page only: the shell stays.
         errorElement: <RouteError />,
@@ -58,6 +48,7 @@ export const appRoutes: RouteObject[] = [
           { path: 'metrics', loader: redirectTo('/admin/metrics') },
           guarded('admin/metrics', 'metrics', 'metric.manage'),
           guarded('team', 'team', 'results.read.department'),
+          guarded('team/compose', 'teamCompose', 'team.member.add'),
           guarded('team/:employeeId', 'employeeReview', 'review.score'),
           guarded('self-assessment', 'selfAssessment', 'review.self.write'),
           guarded('result', 'myResult', 'results.read.own'),

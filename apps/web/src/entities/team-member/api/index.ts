@@ -24,7 +24,7 @@ const users = usersApi.enhanceEndpoints({
     usersJobTitleSet: { invalidatesTags: ['Team', 'Review', 'Readiness'] },
     // Adding takes the person off the Azure list; both lists, and the readiness of the quarter, are read again.
     teamMemberAdd: { invalidatesTags: ['Team', 'AzurePeople', 'Readiness'] },
-    teamMemberRemove: { invalidatesTags: ['Team', 'AzurePeople', 'Readiness', 'Invite'] },
+    teamMemberRemove: { invalidatesTags: ['Team', 'AzurePeople', 'Readiness'] },
   },
 });
 

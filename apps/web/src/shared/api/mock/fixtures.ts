@@ -153,7 +153,6 @@ const MANAGER_ACTIONS = [
   'results.export',
   'team.member.add',
   'team.member.remove',
-  'invite.manage',
 ];
 const ADMIN_ACTIONS = [
   'directory.read',
@@ -161,7 +160,6 @@ const ADMIN_ACTIONS = [
   'user.manage',
   'team.member.add',
   'team.member.remove',
-  'invite.manage',
 ];
 
 export function actionsFor(user: MockUser): string[] {

@@ -6,7 +6,7 @@ import { startTestApp, type TestApp } from './app.js';
 
 // The Azure people cache and the link column (docs/backend/02-data-model.md):
 // one person is linked to at most one account, a linked person cannot be
-// deleted, and an account may have no password at all (invited, Entra sign-in).
+// deleted, and an account may have no password at all (added from Azure, waiting for Entra sign-in).
 let t: TestApp;
 
 before(async () => {

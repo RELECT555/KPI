@@ -3,9 +3,8 @@ import { decoyHash, verifyPassword } from './password.js';
 import type { AuthIdentityPort, IdentityProvider } from './ports.js';
 
 // Email + password against the user store. Signing in never provisions: an
-// account appears only by invitation (docs/backend/05-access.md), and an
-// unknown local email is a failed login
-// .
+// account is made by an administrator or added to a team (docs/backend/05-access.md),
+// and an unknown local email is a failed login.
 export function localIdentityProvider(store: AuthIdentityPort): IdentityProvider {
   return {
     id: 'local',

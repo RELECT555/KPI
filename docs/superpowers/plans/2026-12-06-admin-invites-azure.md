@@ -1,5 +1,7 @@
 # Администрирование команды: приглашения, Azure DevOps, должности — план реализации
 
+> **2026-12-07: приглашения отменены ([D-K16](../../decisions.md)).** Всё про ссылки, токены, `invites` и `invite-admin` ниже — история; Azure DevOps, должности и проекты в силе.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Руководитель набирает команду из людей Azure DevOps, выдаёт им ссылки-приглашения для установки пароля, ведёт должности и проекты подразделения; администратор так же добавляет руководителей.

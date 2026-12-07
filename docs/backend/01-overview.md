@@ -52,7 +52,6 @@ departments/   подразделения
 directories/   справочники: должности, проекты, шкала весов S/M/L
 users/         учётные записи, роль, должность, смена должности
 access/        реестр действий, роль → действия, PermissionChecker
-invites/       ссылки-приглашения для добавленных сотрудников (создание, отзыв, принятие)
 periods/       кварталы, участники, жизненный цикл, блокировка
 metrics/       метрики, критерии двух типов, назначение по должностям
 reviews/       оценки: самооценка, баллы руководителя, статусы, сбросы
@@ -68,7 +67,6 @@ shared/        Result, branded ids, DomainError
 | `directories` | departments | `job_titles`, `projects`, `weight_scales`, `azure_projects` |
 | `users` | departments, directories | `users`, `azure_people` |
 | `access` | users | — |
-| `invites` | users, access | `invites` |
 | `periods` | departments, users | `periods`, `period_participants` |
 | `metrics` | departments, directories, periods | `metrics`, `metric_job_titles`, `criteria` |
 | `reviews` | periods, metrics, users, directories | `reviews`, `review_items` |
@@ -88,7 +86,7 @@ shared/        Result, branded ids, DomainError
 | `ActionDeclaration` | `access` | все модули с действиями | объявить действия для реестра |
 
 `PermissionChecker` — интерфейс в `platform/extensions/`, реализует `access`; use-case получает его зависимостью.
-Так модули не получают ребра к `access` ([05, §2](05-access.md)); исключение — `invites` (права пригласившего проверяются при принятии).
+Так модули не получают ребра к `access` ([05, §2](05-access.md)).
 
 ## 5. Инварианты
 

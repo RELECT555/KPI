@@ -1,4 +1,3 @@
-import type { Viewer } from '../../../platform/extensions/index.js';
 import type { Tx } from '../../../platform/unit-of-work/index.js';
 import type { DepartmentId, JobTitleId, UserId } from '../../../shared/ids/index.js';
 
@@ -64,41 +63,3 @@ export interface ReadUserJobTitle {
 }
 
 export type { AzurePersonDto } from '../domain/azure-person.js';
-
-/** An account as the invitation flow sees it: enough to decide whether it may be invited and to sign it in. */
-export interface InviteeDto {
-  id: UserId;
-  email: string;
-  displayName: string;
-  departmentId: DepartmentId | null;
-  isAdmin: boolean;
-  /** Not deactivated. */
-  active: boolean;
-  /** `false` = still waiting for the invitation. */
-  hasPassword: boolean;
-  sessionEpoch: number;
-}
-
-/**
- * The accounts `invites` works with. `setPasswordInTx` is the one write: it sets the
- * password of an account that has none, in the transaction of the acceptance, and
- * answers `false` (nothing written) when someone got there first.
- */
-export interface InviteeAccounts {
-  find(id: UserId): Promise<InviteeDto | null>;
-  /** Several at once, for a list of invitations; unknown ids are left out. */
-  findMany(ids: readonly UserId[]): Promise<InviteeDto[]>;
-  /** The caller as a use-case sees them, read fresh; `null` = unknown user. */
-  viewerOf(id: UserId): Promise<Viewer | null>;
-  setPasswordInTx(tx: Tx, id: UserId, passwordHash: string): Promise<boolean>;
-}
-
-/**
- * The account of the first administrator, made by `invite-admin` (05-access §6).
- * Finds the account by e-mail or creates it: administrator outside any department,
- * no job title, no password. An existing account is NEVER changed: the caller reads
- * `isAdmin` and `hasPassword` and decides.
- */
-export interface AdminProvisioning {
-  ensurePendingAdminInTx(tx: Tx, input: { email: string; displayName: string }): Promise<{ id: UserId; hasPassword: boolean; isAdmin: boolean }>;
-}

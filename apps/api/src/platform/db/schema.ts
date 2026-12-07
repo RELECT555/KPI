@@ -13,7 +13,6 @@ export * from '../../modules/activity/adapters/outbound/tables.js';
 export * from '../../modules/departments/adapters/outbound/tables.js';
 export * from '../../modules/directories/adapters/outbound/tables.js';
 export * from '../../modules/users/adapters/outbound/tables.js';
-export * from '../../modules/invites/adapters/outbound/tables.js';
 export * from '../../modules/periods/adapters/outbound/tables.js';
 export * from '../../modules/metrics/adapters/outbound/tables.js';
 export * from '../../modules/reviews/adapters/outbound/tables.js';

@@ -16,7 +16,6 @@ import {
   registerAzureProjectRoutes,
   registerDirectoryRoutes,
 } from '../../modules/directories/directories-module.js';
-import { buildInvitesModule, DrizzleInviteRepository, registerInviteRoutes } from '../../modules/invites/invites-module.js';
 import {
   buildAssignedMetricsReader,
   buildMetricsModule,
@@ -53,7 +52,6 @@ import {
   DrizzleAzurePeopleRepository,
   DrizzleDepartmentEmployees,
   DrizzleEmployeeProfiles,
-  DrizzleInviteeAccounts,
   DrizzleUserRepository,
   makeAzurePeopleSource,
   registerAccountRoutes,
@@ -67,12 +65,10 @@ import { createAzureClient, createPatClient, type AzureClient } from '../azure/i
 import {
   buildProviderRegistry,
   createSessionTokens,
-  hashPassword,
   makeAuthenticate,
   requireViewer,
   type SessionTokens,
 } from '../auth/index.js';
-import { createSecretBox } from '../auth/secret-box.js';
 import { makeResolveViewer } from '../auth/viewer.js';
 import { randomIds, systemClock, type Clock, type IdGenerator } from '../clock/index.js';
 import { config } from '../config/index.js';
@@ -160,11 +156,6 @@ export async function buildContainer(overrides: { azureClient?: AzureClient } = 
   // Every sync reads the whole directory from Azure: a few per minute per person is plenty.
   const limitSync = rateLimit(rateLimiter, 'azure.rate_limited', [
     { key: (req) => `azure-sync:user:${requireViewer(req).id}`, rule: { max: 10, windowSeconds: 60 } },
-  ]);
-
-  // The public invitation routes are where a token would be guessed: per address.
-  const limitInvite = rateLimit(rateLimiter, 'auth.rate_limited', [
-    { key: (req) => `invite:ip:${req.ip}`, rule: { max: config.AUTH_INVITE_MAX_PER_IP, windowSeconds: window } },
   ]);
 
   // --- 4. modules, along the graph ----------------------------------------------
@@ -298,20 +289,6 @@ export async function buildContainer(overrides: { azureClient?: AzureClient } = 
     ids,
   });
 
-  const invites = buildInvitesModule({
-    invites: new DrizzleInviteRepository(),
-    accounts: new DrizzleInviteeAccounts(),
-    // The same secret on every replica (INV-9): any of them opens a copy another sealed.
-    tokenBox: createSecretBox(config.AUTH_JWT_SECRET),
-    hashPassword,
-    sessions: tokens,
-    checker,
-    recorder: activity.recorder,
-    idempotency,
-    runInTx,
-    clock,
-  });
-
   // The `Viewer` of a use-case, read fresh on every request.
   const resolveViewer = makeResolveViewer({ find: (id) => users.readViewerAccount.find(brand<UserId>(id)) });
 
@@ -323,7 +300,6 @@ export async function buildContainer(overrides: { azureClient?: AzureClient } = 
       registerTeamRoutes(app, { authenticate, resolveViewer, ...team });
       registerAzureRoutes(app, { authenticate, limitSync, resolveViewer, ...team });
       registerAccessRoutes(app, { authenticate, ...access });
-      registerInviteRoutes(app, { authenticate, limitInvite, resolveViewer, ...invites });
       registerDepartmentRoutes(app, { authenticate, resolveViewer, ...departments });
       registerDirectoryRoutes(app, { authenticate, resolveViewer, ...directories });
       registerAzureProjectRoutes(app, { authenticate, resolveViewer, ...directories });
