@@ -20,7 +20,7 @@
     "employee": "Сотрудник",
     "job_title": "Должность",
     "status": "Статус",
-    "progress": "Баллы",
+    "progress": "Прогресс",
     "bonus": "Премия"
   },
   "row": {

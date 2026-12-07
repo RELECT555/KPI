@@ -17,6 +17,18 @@ const PERIOD = {
   version: 3,
 };
 
+const member = (employeeId: string, status: 'draft' | 'submitted' | 'reviewed') => ({
+  reviewId: `r-${employeeId}`,
+  employeeId,
+  displayName: employeeId,
+  jobTitle: { id: 'dev', name: 'Разработчик' },
+  status,
+  returned: false,
+  scored: 0,
+  total: 4,
+  percent: null,
+});
+
 const mount = () =>
   renderApp(
     <MemoryRouter>
@@ -32,10 +44,11 @@ afterEach(() => {
   resetApp();
 });
 
-test('not ready: the first reason, a link to fix it and a disabled «Опубликовать»', async () => {
+test('not ready: the first reason, how far the review has got, a link to fix it and a disabled «Опубликовать»', async () => {
   stubApi({
     'GET /access/me': { body: { actions: ['period.publish'] } },
     'GET /periods/p1': { body: PERIOD },
+    'GET /periods/p1/reviews': { body: [member('e1', 'reviewed'), member('e2', 'submitted'), member('e3', 'draft'), member('e4', 'draft')] },
     'GET /periods/p1/readiness': {
       body: { ready: false, reason: 'review_not_reviewed', action: 'review', employeeId: 'e2', employeeName: 'Мария Ковалёва' },
     },
@@ -43,6 +56,9 @@ test('not ready: the first reason, a link to fix it and a disabled «Опубл�
   mount();
 
   expect(await screen.findByText('Завершите оценку сотрудника Мария Ковалёва.')).toBeInTheDocument();
+  // One of four reviewed: the number and the bar say the same thing.
+  expect(await screen.findByText('Проверено 1 из 4')).toBeInTheDocument();
+  expect(screen.getByRole('progressbar', { name: 'Доля проверенных оценок' })).toHaveAttribute('aria-valuenow', '25');
   expect(screen.getByRole('link', { name: 'Открыть оценку' })).toHaveAttribute('href', '/team/e2');
   await waitFor(() => expect(screen.getByRole('button', { name: 'Опубликовать' })).toBeDisabled());
   expect(screen.getByRole('button', { name: 'Опубликовать' })).toHaveAttribute('aria-describedby', 'publish-reason');

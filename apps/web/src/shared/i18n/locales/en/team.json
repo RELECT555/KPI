@@ -20,7 +20,7 @@
     "employee": "Employee",
     "job_title": "Job title",
     "status": "Status",
-    "progress": "Scores",
+    "progress": "Progress",
     "bonus": "Bonus"
   },
   "row": {
