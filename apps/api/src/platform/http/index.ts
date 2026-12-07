@@ -20,9 +20,9 @@ export interface AppDeps {
 }
 
 // The REST app of role `http`. Routes are declared WITHOUT the `/api` prefix:
-// the proxy (dev: Rsbuild, prod: the web server) strips it, the client calls with it.
+// the edge (dev: Rsbuild, prod: the ingress/gateway) strips it, the client calls with it.
 export async function buildApp(deps: AppDeps = {}): Promise<FastifyInstance> {
-  const app = createServer();
+  const app = createServer({ trustProxy: config.TRUST_PROXY });
 
   // Registered BEFORE routes/auth so a cross-origin preflight (OPTIONS, no
   // Authorization header) is answered without hitting per-route auth preHandlers.

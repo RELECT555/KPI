@@ -76,7 +76,7 @@ Use-case открывает (`deps.runInTx`), репозитории прини�
 
 | Файл `platform/…` | Что внутри | Правка относительно Astra |
 | --- | --- | --- |
-| `config/index.ts` | один Zod-объект; fail-fast; `superRefine` для production | оставить `DATABASE_URL`, `PORT`, `HOST`, `NODE_ENV`, `CORS_ORIGIN`, `SHUTDOWN_TIMEOUT_MS`, `AUTH_*`; убрать `REDIS_URL`, `REALTIME_*`, `STORAGE_*` |
+| `config/index.ts` | один Zod-объект; fail-fast; `superRefine` для production | оставить `DATABASE_URL`, `PORT`, `HOST`, `NODE_ENV`, `CORS_ORIGIN`, `SHUTDOWN_TIMEOUT_MS`, `TRUST_PROXY`, `AUTH_*`; убрать `REDIS_URL`, `REALTIME_*`, `STORAGE_*` |
 | `db/index.ts`, `schema.ts`, `columns.ts` | пул `postgres`, `drizzle`, барель таблиц, `closeDb` | барель реэкспортирует `tables.ts` модулей KPI; `columns.ts` — только нужное |
 | `db/access-scope.ts` | помощник INV-1 | вместо `AccessScope` подзапроса: `departmentFilter(column, viewer)` ([05, §5](05-access.md)) |
 | `http/server.ts` | `createServer()`: Zod-компиляторы, `X-Request-Id`, **единственная** карта ошибок | без изменений |

@@ -57,6 +57,12 @@ const configSchema = z
     // having closed the pool, instead of being killed mid-drain.
     SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().positive().default(25_000),
 
+    // Number of reverse proxies (ingress, gateway) in front of the api. The client
+    // address, which the login throttle keys on, is read from X-Forwarded-For only
+    // that many hops deep. 0 = trust no proxy header; without it every client
+    // behind a proxy shares the proxy's address and one login limit.
+    TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+
     // --- Sign-in (docs/backend/05-access.md, Q-K7) -------------
     // Comma-separated identity providers to construct. A provider not listed
     // here is never built and its secret is never read. Local only until Q-K7.

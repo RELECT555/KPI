@@ -23,7 +23,7 @@
 | `apps/api/eslint.config.js`, `eslint/module-graph.js`, `eslint/boundaries.test.js`, `eslint/fixtures/**` | то же | убрать правило про `yjs`; фикстуры переписать под модули KPI |
 | `apps/api/.env.example` | то же | `DATABASE_URL=postgres://kpi:kpi@127.0.0.1:5432/kpi`; убрать `REDIS_URL`, `REALTIME_*`, `STORAGE_*` |
 | `apps/api/src/shared/{result,errors,ids}` | то же | `ids`: типы KPI (`UserId`, `DepartmentId`, `MetricId`, `CriterionId`, `PeriodId`, `ReviewId`, `ReviewItemId`, `JobTitleId`, `ProjectId`); `ordering` не нужен |
-| `apps/api/src/platform/config` | то же | убрать `REDIS_URL`, `REALTIME_*`, `STORAGE_*`; оставить `DATABASE_URL`, `PORT`, `HOST`, `NODE_ENV`, `CORS_ORIGIN`, `SHUTDOWN_TIMEOUT_MS`, `AUTH_*`; `superRefine` — `AUTH_JWT_SECRET` обязателен в production |
+| `apps/api/src/platform/config` | то же | убрать `REDIS_URL`, `REALTIME_*`, `STORAGE_*`; оставить `DATABASE_URL`, `PORT`, `HOST`, `NODE_ENV`, `CORS_ORIGIN`, `SHUTDOWN_TIMEOUT_MS`, `TRUST_PROXY`, `AUTH_*`; `superRefine` — `AUTH_JWT_SECRET` обязателен в production |
 | `apps/api/src/platform/{db,unit-of-work,clock,lifecycle}` | то же | `db/columns.ts` — оставить только нужное; `schema.ts` — barrel `tables.ts` модулей KPI |
 | `apps/api/src/platform/http` (`server.ts`, `transport-error.ts`, `error-response.schema.ts`, `probes.ts`) | то же | как есть: единственная карта ошибок и конверт |
 | `apps/api/src/platform/idempotency`, `rate-limit` | то же | как есть (таблицы `idempotency_keys`, `rate_limit_buckets`) |

@@ -40,9 +40,21 @@ function send(
 // The Fastify instance the api starts from: Zod compilers, request id and THE
 // error handler. `http` adds the REST surface on top (./index.ts). One builder,
 // so the api can never end up with a second error map.
-export function createServer(): FastifyInstance {
+export interface ServerOptions {
+  // How many reverse proxies stand in front of the api (config TRUST_PROXY).
+  // 0 / unset: X-Forwarded-For is ignored and req.ip is the socket address.
+  trustProxy?: number;
+}
+
+export function createServer(options: ServerOptions = {}): FastifyInstance {
+  const { trustProxy = 0 } = options;
   const app = Fastify({
     logger: true,
+    // Fastify 5 reads a bare number as "trust nobody" (a hop count cannot verify the
+    // immediate peer), so the hop count is spelled as a function: trust the first N
+    // addresses counted from the socket. The caveat is the same as for any hop count:
+    // the api must not be reachable except through those proxies.
+    trustProxy: trustProxy > 0 ? (_address: string, hop: number) => hop < trustProxy : false,
     // Logged as `reqId` on every line of the request.
     genReqId: (req) => requestIdFrom(req.headers[REQUEST_ID_HEADER]),
   });
