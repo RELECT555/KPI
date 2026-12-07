@@ -13,7 +13,7 @@ export type ManualSource = NonNullable<Criterion['source']>;
 /** `manual` only: the scale copied at creation; later scale edits do not touch it. */
 export type ScaleWeights = NonNullable<Criterion['weights']>;
 
-/** `not_required`: there are `manual` criteria, weights are normalised and 100 % is not required. */
+/** `not_required`: there are `manual` criteria, the weights are not normalised (the formula divides by 100); the sum is information only. */
 export type WeightStatus = MetricsSummary['status'];
 
 /** The form's metric fields; `jobTitleIds` empty = the whole team. */

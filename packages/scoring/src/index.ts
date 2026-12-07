@@ -1,7 +1,7 @@
 // @kpi/scoring — the only place the bonus formula lives (INV-4).
 // docs/product/01-business-logic.md §5. Pure functions, no I/O.
 
-export const FORMULA_VERSION = 'weighted-v1';
+export const FORMULA_VERSION = 'weighted-v2';
 
 /** Metric weights for the S/M/L size of a manual position: 1 ≤ S < M < L ≤ 100. */
 export interface MetricWeights {
@@ -30,19 +30,21 @@ export function isMetricWeights(value: MetricWeights): boolean {
 }
 
 /**
- * Σ(weight × score) / Σ(weight) over scored items, rounded to tenths only at the
- * very end. `undefined` when nothing is scored (no basis for a percentage).
+ * Σ(weight × score) / 100 over scored items: the weight is the item's share of the
+ * bonus in percent and is NOT normalised by the sum of weights (weights summing to
+ * less than 100 cap the bonus). Rounded to tenths only at the very end. `undefined`
+ * when nothing is scored (no basis for a percentage).
  */
 export function scoreReview(items: readonly ScoredItem[]): number | undefined {
   let weighted = 0;
-  let total = 0;
+  let scored = 0;
   for (const item of items) {
     if (item.score === undefined) continue;
     weighted += item.weight * item.score;
-    total += item.weight;
+    scored += 1;
   }
-  if (total === 0) return undefined;
-  return Math.round((weighted / total) * 10) / 10;
+  if (scored === 0) return undefined;
+  return Math.round((weighted / 100) * 10) / 10;
 }
 
 /** The items of one metric (or any other group) of a review. */
@@ -55,9 +57,9 @@ export interface GroupBreakdown {
   readonly id: string;
   /** Σ(weight × score) / Σ(weight) inside the group, tenths. */
   readonly score: number;
-  /** The group's share of the total weight, percent, tenths. */
+  /** Σ(weight) of the group's scored items: its share of the bonus at a perfect score, percent, tenths. */
   readonly weightPercent: number;
-  /** The group's part of the total: Σ(weight × score) of the group / Σ(weight) of all, tenths. */
+  /** The group's part of the total: Σ(weight × score) of the group / 100, tenths. */
   readonly contribution: number;
 }
 
@@ -88,9 +90,8 @@ export function breakdownReview(groups: readonly ScoredGroup[]): ReviewBreakdown
     }
     return { id: group.id, weighted, weight };
   });
-  const totalWeight = sums.reduce((acc, g) => acc + g.weight, 0);
   const total = scoreReview(groups.flatMap((g) => g.items));
-  if (total === undefined || totalWeight === 0) return undefined;
+  if (total === undefined) return undefined;
   return {
     total,
     groups: sums
@@ -98,8 +99,8 @@ export function breakdownReview(groups: readonly ScoredGroup[]): ReviewBreakdown
       .map((g) => ({
         id: g.id,
         score: tenths(g.weighted / g.weight),
-        weightPercent: tenths((g.weight / totalWeight) * 100),
-        contribution: tenths(g.weighted / totalWeight),
+        weightPercent: tenths(g.weight),
+        contribution: tenths(g.weighted / 100),
       })),
   };
 }

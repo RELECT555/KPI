@@ -247,7 +247,7 @@ test('resultsTeam and resultsExport of an ACTIVE quarter are worked out live (pe
   const res = await get(`/periods/${periodA}/results`, tokens.managerA);
   assert.equal(res.statusCode, 200, res.body);
   const body = res.json() as TeamResult;
-  assert.deepEqual([body.status, body.formulaVersion, body.publishedAt], ['active', 'weighted-v1', null]);
+  assert.deepEqual([body.status, body.formulaVersion, body.publishedAt], ['active', 'weighted-v2', null]);
   const byName = new Map(body.members.map((m) => [m.displayName, m]));
   assert.deepEqual(
     [byName.get(world.a.employee)?.status, byName.get(world.a.employee)?.percent],
@@ -330,7 +330,7 @@ test('the snapshot is in the database — a row of the quarter and one per emplo
   const { and, eq } = await import('drizzle-orm');
   const rows = await t.db.select().from(t.schema.publicationSnapshots).where(eq(t.schema.publicationSnapshots.periodId, periodA));
   assert.equal(rows.length, 3);
-  assert.ok(rows.every((r) => r.departmentId === world.a.id && r.formulaVersion === 'weighted-v1'));
+  assert.ok(rows.every((r) => r.departmentId === world.a.id && r.formulaVersion === 'weighted-v2'));
   assert.equal(rows.filter((r) => r.employeeId === null).length, 1);
   const quarter = rows.find((r) => r.employeeId === null)?.payload as { period: { title: string }; participants: { name: string }[]; metrics: { title: string }[] };
   assert.equal(quarter.period.title, 'Q1 2026');
@@ -378,7 +378,7 @@ test('after publication: the employee sees their own frozen result (percent, bre
   assert.equal(mine.published, true);
   assert.equal(mine.periodId, periodA);
   assert.equal(mine.total, expectedA);
-  assert.equal(mine.formulaVersion, 'weighted-v1');
+  assert.equal(mine.formulaVersion, 'weighted-v2');
   assert.equal(mine.publishedAt, published.publishedAt);
   assert.deepEqual(mine.perMetric.map((m) => [m.title, m.weightPercent, m.score, m.contribution]), [['Delivery', 100, expectedA, expectedA]]);
   assert.deepEqual(mine.items.map((i) => [i.criterionTitle, i.weight, i.selfScore, i.managerScore === 80 || i.managerScore === 100 || i.managerScore === 50]), [
@@ -401,7 +401,7 @@ test('after publication: the employee sees their own frozen result (percent, bre
   assert.equal(teamRes.statusCode, 200, teamRes.body);
   teamBody = teamRes.body;
   const table = teamRes.json() as TeamResult;
-  assert.deepEqual([table.status, table.formulaVersion, table.publishedAt], ['published', 'weighted-v1', published.publishedAt]);
+  assert.deepEqual([table.status, table.formulaVersion, table.publishedAt], ['published', 'weighted-v2', published.publishedAt]);
   assert.deepEqual(
     table.members.map((m) => [m.displayName, m.jobTitle.name, m.status, m.percent]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
     [
@@ -536,7 +536,7 @@ test('the formula version is kept with the snapshot: the percent is reproducible
   assert.equal(rows.length, 2);
   for (const row of rows) {
     const payload = row.payload as { total: number; items: { weight: number; managerScore: number }[] };
-    assert.equal(row.formulaVersion, 'weighted-v1');
+    assert.equal(row.formulaVersion, 'weighted-v2');
     assert.equal(payload.total, scoreReview(payload.items.map((i) => ({ weight: i.weight, score: i.managerScore }))));
   }
 });
@@ -553,7 +553,7 @@ test('atomicity: a failure while writing the snapshot rolls back the status flip
   assert.deepEqual((await get(`/periods/${period.id}/readiness`, tokens.managerB)).json(), { ready: true });
 
   // Plant a row the snapshot of this quarter will collide with (the row of the quarter is unique).
-  await t.db.insert(t.schema.publicationSnapshots).values({ periodId: period.id, departmentId: world.b.id, formulaVersion: 'weighted-v1', payload: {} });
+  await t.db.insert(t.schema.publicationSnapshots).values({ periodId: period.id, departmentId: world.b.id, formulaVersion: 'weighted-v2', payload: {} });
   const res = await post(`/periods/${period.id}/publish`, tokens.managerB, { version: period.version });
   assert.equal(res.statusCode, 500, res.body);
   assert.equal(res.json().code, 'internal');

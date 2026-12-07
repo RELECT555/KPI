@@ -27,7 +27,7 @@ const published: PublishedResult = {
   published: true,
   periodId: 'p3',
   total: 91.4,
-  formulaVersion: 'weighted-v1',
+  formulaVersion: 'weighted-v2',
   perMetric: [{ metricId: 'm1', title: 'Качество работы', score: 91.4, weightPercent: 100, contribution: 91.4 }],
   items: [
     { criterionId: 'c1', metricId: 'm1', criterionTitle: 'Сроки', kind: 'fixed', title: null, projectName: null, size: null, weight: 15, selfScore: 70, managerScore: 80 },

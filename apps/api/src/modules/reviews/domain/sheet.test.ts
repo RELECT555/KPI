@@ -39,9 +39,9 @@ test('a manual position counts only with a name (or project) AND a size; its wei
   assert.deepEqual(byProject.map((i) => [i.counted, i.weight]), [[true, 10], [false, 0]]);
 });
 
-test('percent: Σ(weight × score) / Σ(weight), rounded to tenths only at the end (the example of §5: 91.4)', () => {
+test('percent: Σ(weight × score) / 100, rounded to tenths only at the end (the example of §5: 32)', () => {
   const sheet = buildSheet<ScoredRow>('r1', [metric(fixed('c1', 15), fixed('c2', 20))], [row('i1', 'c1', { managerScore: 80 }), row('i2', 'c2', { managerScore: 100 })]);
-  assert.equal(managerPercent(sheet), 91.4);
+  assert.equal(managerPercent(sheet), 32);
 });
 
 test('zero is a filled score: it counts as scored and pulls the percent down (INV-4)', () => {

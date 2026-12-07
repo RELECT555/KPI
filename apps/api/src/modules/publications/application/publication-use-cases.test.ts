@@ -144,7 +144,7 @@ test('publish: the quarter is locked and flipped first, readiness is checked und
   assert.deepEqual(w.trace, ['mark', 'read-reviews', 'snapshot']);
 
   const [write] = w.written;
-  assert.equal(write?.formulaVersion, 'weighted-v1');
+  assert.equal(write?.formulaVersion, 'weighted-v2');
   assert.equal(write?.createdBy, manager.id);
   assert.equal(write?.departmentId, dept);
   assert.equal(write?.employees.length, 2);
@@ -257,7 +257,7 @@ test('resultsMe: published → the employee\'s own frozen row: percent, breakdow
   assert.ok(res.ok);
   assert.ok(res.value.published);
   assert.equal(res.value.total, 80.1);
-  assert.equal(res.value.formulaVersion, 'weighted-v1');
+  assert.equal(res.value.formulaVersion, 'weighted-v2');
   assert.equal(res.value.managerComment, SECRET_COMMENT);
   assert.deepEqual(res.value.perMetric, [{ metricId, title: 'Delivery', score: 80.1, weightPercent: 100, contribution: 80.1 }]);
   assert.deepEqual(res.value.items.map((i) => i.managerScore), [SECRET_SCORE, 90]);

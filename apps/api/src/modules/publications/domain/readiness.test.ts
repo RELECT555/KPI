@@ -36,7 +36,7 @@ describe('checkReadiness: the first reason by order', () => {
     assert.equal((checkReadiness({ ...ready(), metrics: [blankCriterion] }) as { reason: string }).reason, 'metric_title_empty');
   });
 
-  it('weights are normalised, so no total is required: fixed weights that do not add up to 100 are ready (Q-K2)', () => {
+  it('no total is required: fixed weights that do not add up to 100 are ready (Q-K2)', () => {
     for (const weights of [[60, 30], [10, 15, 20], [100, 100], [33.33, 33.33, 33.33]]) {
       const res = checkReadiness({ ...ready(), metrics: [metric(...weights.map((w) => fixed(w)))] });
       assert.deepEqual(res, { ready: true }, weights.join('+'));

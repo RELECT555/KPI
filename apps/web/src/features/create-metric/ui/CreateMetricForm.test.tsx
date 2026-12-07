@@ -262,7 +262,7 @@ test('the weight sent is the scale value of the chosen size', async () => {
   expect(posts(calls).slice(1).map((c) => (c.body as { weight: number }).weight)).toEqual([12.5, 40]);
 });
 
-test('the sum of weights is not mentioned: only sizes matter, the weights are normalised', async () => {
+test('the sum of weights is not mentioned: only sizes matter, the formula does not use them', async () => {
   const { calls, onDone } = setup();
 
   type(await titleField(), 'Метрика');

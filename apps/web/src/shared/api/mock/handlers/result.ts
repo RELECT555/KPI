@@ -29,7 +29,7 @@ export const handlers: MockHandlers = {
     return ok({
       periodId: period.id,
       status: period.status,
-      formulaVersion: 'weighted-v1',
+      formulaVersion: 'weighted-v2',
       publishedAt: publishedAtOf(period.id),
       members: reviewsOfPeriod(period.id).map(teamRow).map((m) => ({
         reviewId: m.reviewId,

@@ -149,7 +149,7 @@ test('a published quarter shows the percent of the snapshot, not the live one of
       body: {
         periodId: 'p1',
         status: 'published',
-        formulaVersion: 'weighted-v1',
+        formulaVersion: 'weighted-v2',
         publishedAt: '2026-10-02T09:30:00.000Z',
         members: [
           { reviewId: 'r1', employeeId: 'e1', displayName: 'Алексей Громов', jobTitle: { id: 'dev', name: 'Разработчик' }, status: 'reviewed', percent: 70.1 },

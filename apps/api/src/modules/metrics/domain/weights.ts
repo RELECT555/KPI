@@ -1,6 +1,6 @@
 // The "weights add up" figure of business logic §4.2 / Q-K2. It is NOT a publication
-// condition any more (a weight is the percent of an S/M/L size, the formula normalises):
-// the summary is information only. The normalising formula itself is `@kpi/scoring`.
+// condition any more (a weight is the percent of an S/M/L size and the share of the bonus):
+// the summary is information only. The formula itself is `@kpi/scoring` (Σ(weight × score) / 100).
 
 export const WEIGHT_TOTAL = 100;
 /** Tolerance 0.001, worked in integer thousandths so that 33.333 × 3 does not trip on float noise. */

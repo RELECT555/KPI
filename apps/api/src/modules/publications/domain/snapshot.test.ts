@@ -33,12 +33,12 @@ const input = (items: SnapshotItemInput[], extra: Partial<SnapshotInput> = {}): 
 });
 
 describe('buildSnapshot', () => {
-  it('the total is the formula of @kpi/scoring over the manager scores (weights 15 and 20, scores 80 and 100 → 91.4)', () => {
+  it('the total is the formula of @kpi/scoring over the manager scores (weights 15 and 20, scores 80 and 100 → 32)', () => {
     const snapshot = buildSnapshot(
       input([item({}), item({ criterionId: 'c2', criterionTitle: 'Quality', weight: 20, managerScore: 100 })]),
     );
     const payload = snapshot.employees[0]?.payload;
-    assert.equal(payload?.total, 91.4);
+    assert.equal(payload?.total, 32);
     assert.equal(payload?.total, scoreReview([{ weight: 15, score: 80 }, { weight: 20, score: 100 }]));
     assert.equal(snapshot.formulaVersion, FORMULA_VERSION);
   });
@@ -51,10 +51,10 @@ describe('buildSnapshot', () => {
       ]),
     );
     const payload = snapshot.employees[0]?.payload;
-    assert.equal(payload?.total, 50);
+    assert.equal(payload?.total, 10);
     assert.deepEqual(payload?.perMetric, [
-      { metricId: 'm1', title: 'Quality', score: 0, weightPercent: 50, contribution: 0 },
-      { metricId: 'm2', title: 'Growth', score: 100, weightPercent: 50, contribution: 50 },
+      { metricId: 'm1', title: 'Quality', score: 0, weightPercent: 10, contribution: 0 },
+      { metricId: 'm2', title: 'Growth', score: 100, weightPercent: 10, contribution: 10 },
     ]);
   });
 

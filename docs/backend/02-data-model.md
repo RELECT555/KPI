@@ -96,7 +96,7 @@ CHECK:
 - `kind='manual'` ⇒ `source IS NOT NULL`, `1 <= weight_s < weight_m < weight_l <= 100`, `weight` и `project_id` — NULL.
 
 Копия весов при создании реализует правило «правка шкалы действует на новые, у существующих не меняется». Тип критерия не меняется на месте: «смена типа» — одна транзакция «удалить `review_items` критерия → сменить `kind` и поля» с подтверждением сброса (INV-8).
-Суммы весов `fixed` не проверяются ни при записи, ни при публикации (Q-K2 закрыт 2026-12-07): `weight` это копия значения шкалы S/M/L, которое выбрал руководитель, а формула нормирует веса. Ограничение `weight BETWEEN 1 AND 100` остаётся защитой данных; старые строки с произвольным процентом допустимы.
+Суммы весов `fixed` не проверяются ни при записи, ни при публикации (Q-K2 закрыт 2026-12-07): `weight` это копия значения шкалы S/M/L, которое выбрал руководитель, а формула веса не нормирует (Σ(вес × балл) / 100, решение 2026-12-07). Ограничение `weight BETWEEN 1 AND 100` остаётся защитой данных; старые строки с произвольным процентом допустимы.
 
 ## 5. Кварталы
 
@@ -161,7 +161,7 @@ CHECK: `status='draft'` ⇒ `reviewed_at IS NULL`; `status='reviewed'` ⇒ `subm
 
 Ключи `payload` — camelCase; `payload` читается обратно строгой схемой (`snapshot-payload.ts`): лишний ключ — ошибка чтения, а не тихая копия.
 `payload` строки квартала: `{ period: {title, startsOn, endsOn, publishedAt}, participants: [{id, name, jobTitle}], metrics: [{id, title, jobTitleIds, criteria: [{id, kind, title, weight | {s,m,l}, source}]}] }`. Шкала весов в снимок **не** кладётся: у каждого критерия свои веса, для воспроизведения результата шкала не нужна.
-`payload` строки сотрудника: `{ reviewId, employee: {id, name, jobTitle}, items: [{criterionId, metricId, criterionTitle, kind, title?, projectName?, size?, weight, selfScore, managerScore}], selfComment, managerComment, total, perMetric: [{metricId, title, score, weightPercent, contribution}] }`, где `total` — процент премии (одна цифра после запятой, считает `@kpi/scoring`). В `items` попадают только позиции, участвующие в формуле: незавершённая ручная позиция в снимок не идёт. `formula_version` — `weighted-v1` (`FORMULA_VERSION` из `@kpi/scoring`).
+`payload` строки сотрудника: `{ reviewId, employee: {id, name, jobTitle}, items: [{criterionId, metricId, criterionTitle, kind, title?, projectName?, size?, weight, selfScore, managerScore}], selfComment, managerComment, total, perMetric: [{metricId, title, score, weightPercent, contribution}] }`, где `total` — процент премии (одна цифра после запятой, считает `@kpi/scoring`). В `items` попадают только позиции, участвующие в формуле: незавершённая ручная позиция в снимок не идёт. `formula_version` — `weighted-v2` (`FORMULA_VERSION` из `@kpi/scoring`).
 Последующая смена должностей, метрик, проектов снимок не меняет. Сотрудник читает только **свою** строку: фильтр `employee_id = viewer.id` в SQL.
 
 ## 8. Аудит и платформа

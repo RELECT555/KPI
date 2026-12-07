@@ -34,7 +34,7 @@ test('no criteria at all: the whole 100 is still to distribute', () => {
   assert.deepEqual([none.status, none.remaining, none.fixedWeightTotal], ['remaining', 100, 0]);
 });
 
-test('with a manual criterion the weights are normalised and no 100% is required', () => {
+test('with a manual criterion the no 100% is required', () => {
   const mixed = summarizeWeights([fixed(40), { kind: 'manual' }]);
   assert.equal(mixed.status, 'not_required');
   assert.equal(mixed.manualCount, 1);

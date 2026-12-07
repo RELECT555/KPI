@@ -138,7 +138,7 @@ export function publishedResult(periodId: string) {
     published: true as const,
     periodId,
     total: 88,
-    formulaVersion: 'weighted-v1',
+    formulaVersion: 'weighted-v2',
     perMetric: [
       { metricId: ID(100), title: 'Качество работы', score: 84, weightPercent: 50, contribution: 42 },
       { metricId: ID(200), title: 'Проектная работа', score: 88.6, weightPercent: 35, contribution: 31 },

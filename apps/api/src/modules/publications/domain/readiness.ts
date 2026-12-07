@@ -4,7 +4,7 @@
 // answer) and `periodsPublish` (re-run under the lock of the quarter, a refusal).
 //
 // Q-K2 (decided): there is no "Σ of the weights = 100" check. A weight is the percent of a
-// size S/M/L of the department scale and the formula normalises weights by itself.
+// size S/M/L of the department scale and the formula (Σ(weight × score) / 100) does not need weights to sum to 100.
 
 export type ReadinessReason =
   | 'no_employees'
