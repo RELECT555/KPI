@@ -101,6 +101,9 @@ stages:
             displayName: Use Node $(nodeVersion)
             inputs:
               versionSpec: $(nodeVersion)
+          # В Node 22 лежит npm 10, а проект и образы требуют npm 11 (engines): ставим ту же версию, что в Dockerfile.
+          - script: npm install -g npm@11 --no-audit --no-fund
+            displayName: Use npm 11
           - script: npm ci --no-audit --no-fund
             displayName: Install dependencies
           # Журнал миграций drizzle: ловит миграцию, пропущенную из-за rebase,
@@ -273,6 +276,9 @@ stages:
             displayName: Use Node $(nodeVersion)
             inputs:
               versionSpec: $(nodeVersion)
+          # В Node 22 лежит npm 10, а проект и образы требуют npm 11 (engines): ставим ту же версию, что в Dockerfile.
+          - script: npm install -g npm@11 --no-audit --no-fund
+            displayName: Use npm 11
           # npm audit читает package-lock.json, установка зависимостей ему не нужна.
           - script: npm audit --omit=dev --audit-level=high
             displayName: Audit production dependencies
