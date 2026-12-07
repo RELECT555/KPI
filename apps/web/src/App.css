@@ -25,6 +25,10 @@
   --border: oklch(0.91 0.005 95);
   --input: var(--muted-foreground);
   --overlay: #1b1d2273;
+  /* Scrollbar thumb: `--foreground` at 18 % / 34 % (hover) / 50 % (drag). */
+  --scrollbar-thumb: color-mix(in oklab, var(--foreground) 18%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklab, var(--foreground) 34%, transparent);
+  --scrollbar-thumb-active: color-mix(in oklab, var(--foreground) 50%, transparent);
 
   /* The one accent — cobalt: primary action, selection and focus, AI proposal */
   --primary: oklch(0.53 0.21 262);
@@ -256,6 +260,46 @@
   /* Icons: lucide, line 1.75 (lucide draws 2 by default). */
   svg.lucide {
     stroke-width: 1.75;
+  }
+}
+
+/*
+ * Scrollbars: one thin, rounded, track-less bar for every scrolling surface
+ * (page, sheet, menu, table). Visible thumb is 6 px inside a 10 px hit area
+ * (transparent border + padding-box clip), no arrows. Chromium/Safari get the
+ * ::-webkit-scrollbar form; Firefox the standard properties. The two must not be
+ * combined: in Chromium 121+ `scrollbar-color` switches the pseudo-elements off.
+ */
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    background-clip: padding-box;
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    transition: background-color var(--motion-fast);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--scrollbar-thumb-active);
+  }
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb-hover) transparent;
   }
 }
 
