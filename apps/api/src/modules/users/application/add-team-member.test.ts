@@ -166,3 +166,11 @@ test('INV-6: the same key replays the member without a second insert; another bo
   assert.ok(!mismatch.ok);
   assert.equal(mismatch.error.code, 'idempotency.mismatch');
 });
+
+test('adding an employee automatically updates the active quarter in the same transaction', async () => {
+  const added: string[] = [];
+  const { add } = setup({ onEmployeeAddedInTx: async (_tx, employee) => { added.push(employee.id); } });
+  const result = await add(managerA, input, idem());
+  assert.ok(result.ok);
+  assert.deepEqual(added, [result.value.id]);
+});

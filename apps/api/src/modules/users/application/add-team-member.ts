@@ -2,7 +2,7 @@ import type { Clock, IdGenerator } from '../../../platform/clock/index.js';
 import { ActionForbiddenError, type PermissionChecker, type Viewer } from '../../../platform/extensions/index.js';
 import type { IdempotencyStore } from '../../../platform/idempotency/index.js';
 import { runIdempotent, type IdempotencyInput } from '../../../platform/idempotency/run-idempotent.js';
-import type { TxRunner } from '../../../platform/unit-of-work/index.js';
+import type { Tx, TxRunner } from '../../../platform/unit-of-work/index.js';
 import { ValidationError, type DomainError } from '../../../shared/errors/index.js';
 import { brand, type DepartmentId, type JobTitleId, type UserId } from '../../../shared/ids/index.js';
 import { asResult, err, type Result } from '../../../shared/result/index.js';
@@ -23,6 +23,7 @@ import type { AccountRepository, AzurePeopleRepository } from './ports.js';
 
 export interface AddTeamMemberDeps {
   accounts: AccountRepository;
+  onEmployeeAddedInTx?: (tx: Tx, employee: { departmentId: DepartmentId; id: UserId; jobTitleId: JobTitleId }) => Promise<void>;
   people: AzurePeopleRepository;
   departments: ReadDepartment;
   jobTitles: ReadJobTitles;
@@ -103,6 +104,9 @@ export function makeAddTeamMember(deps: AddTeamMemberDeps) {
               if (outcome.kind === 'email_taken') throw new AzurePersonNotFoundError();
               if (outcome.kind === 'manager_exists') throw new UserManagerExistsError();
               const user = outcome.user;
+              if (user.role === 'employee' && jobTitleId !== null) {
+                await deps.onEmployeeAddedInTx?.(tx, { departmentId, id: user.id, jobTitleId });
+              }
               await deps.recorder.recordInTx(tx, {
                 departmentId: user.departmentId,
                 recordType: 'user',

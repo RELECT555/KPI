@@ -1,4 +1,4 @@
-import type { DepartmentId, JobTitleId } from '../../shared/ids/index.js';
+import type { DepartmentId, JobTitleId, PeriodId } from '../../shared/ids/index.js';
 import type { Tx } from '../unit-of-work/index.js';
 
 // Extension point `MetricChangeListener` (docs/architecture/03-modularity.md §4,
@@ -37,4 +37,15 @@ export interface MetricChangeListener {
   previewResetInTx(tx: Tx, scope: MetricResetScope): Promise<ResetImpact>;
   /** Drops the answers and moves the reviews to `draft`, in the transaction of the change; returns what it did. */
   applyResetInTx(tx: Tx, scope: MetricResetScope): Promise<ResetImpact>;
+}
+
+/** Review resets caused by changing a quarter's metric membership. */
+export interface PeriodPlanChange {
+  departmentId: DepartmentId;
+  periodId: PeriodId;
+  metrics: readonly { id: string; jobTitleIds: readonly JobTitleId[] }[];
+}
+export interface PeriodPlanChangeListener {
+  previewInTx(tx: Tx, change: PeriodPlanChange): Promise<ResetImpact>;
+  applyInTx(tx: Tx, change: PeriodPlanChange): Promise<ResetImpact>;
 }

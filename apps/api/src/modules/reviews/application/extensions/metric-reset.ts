@@ -3,6 +3,8 @@ import type { MetricChangeListener, MetricResetScope } from '../../../../platfor
 import { brand, type CriterionId, type MetricId } from '../../../../shared/ids/index.js';
 import type { ReadAssignedMetrics } from '../../../metrics/ports/index.js';
 import type { ReadPeriods } from '../../../periods/ports/index.js';
+import type { Tx } from '../../../../platform/unit-of-work/index.js';
+import type { DepartmentId, PeriodId } from '../../../../shared/ids/index.js';
 import type { ResetTarget, ReviewRepository } from '../ports.js';
 
 // Registered with `metrics` (INV-8, business logic §8, Q-K4): a change to a
@@ -21,10 +23,12 @@ export function makeMetricReset(deps: {
   periods: ReadPeriods;
   metrics: ReadAssignedMetrics;
   clock: Clock;
+  isSelectedInTx?: (tx: Tx, departmentId: DepartmentId, periodId: PeriodId, metricId: string) => Promise<boolean>;
 }): MetricChangeListener {
-  async function targetOf(scope: MetricResetScope): Promise<ResetTarget | null> {
+  async function targetOf(tx: Tx, scope: MetricResetScope): Promise<ResetTarget | null> {
     const period = await deps.periods.current(scope.departmentId);
     if (!period || period.status !== 'active') return null;
+    if (deps.isSelectedInTx && !(await deps.isSelectedInTx(tx, scope.departmentId, period.id, scope.metricId))) return null;
     const selected = (await deps.periods.participants(scope.departmentId, period.id)).filter((p) =>
       scope.employees.kind === 'all'
         ? true
@@ -41,11 +45,11 @@ export function makeMetricReset(deps: {
 
   return {
     async previewResetInTx(tx, scope) {
-      const target = await targetOf(scope);
+      const target = await targetOf(tx, scope);
       return target ? deps.reviews.withTx(tx).previewAnswerReset(target) : ZERO;
     },
     async applyResetInTx(tx, scope) {
-      const target = await targetOf(scope);
+      const target = await targetOf(tx, scope);
       return target ? deps.reviews.withTx(tx).applyAnswerReset(target, deps.clock.now()) : ZERO;
     },
   };

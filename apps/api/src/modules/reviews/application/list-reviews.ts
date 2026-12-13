@@ -28,7 +28,7 @@ export function makeListReviews(deps: ListReviewsDeps) {
       if (!(await deps.periods.find(departmentId, periodId))) throw new ReviewPeriodNotFoundError();
       const records = await deps.reviews.listInPeriod(departmentId, periodId);
       const participants = new Map((await deps.periods.participants(departmentId, periodId)).map((p) => [p.employeeId, p.jobTitleId]));
-      const allMetrics = await deps.metrics.listForDepartment(departmentId);
+      const allMetrics = await deps.metrics.listForDepartment(departmentId, periodId);
       const profiles = new Map(
         (await deps.employees.findMany(departmentId, records.map((r) => r.header.employeeId))).map((p) => [p.id, p]),
       );

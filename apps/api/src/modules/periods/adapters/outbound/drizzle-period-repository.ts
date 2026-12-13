@@ -6,12 +6,13 @@ import {
   brand,
   type DepartmentId,
   type JobTitleId,
+  type MetricId,
   type PeriodId,
   type UserId,
 } from '../../../../shared/ids/index.js';
 import type { PeriodRepository, PublishOutcome } from '../../application/ports.js';
 import type { Period, PeriodParticipant, PeriodPlan, Quarter } from '../../domain/period.js';
-import { periodParticipants, periods } from './tables.js';
+import { periodMetrics, periodParticipants, periods } from './tables.js';
 
 type Row = typeof periods.$inferSelect;
 
@@ -99,6 +100,7 @@ export class DrizzlePeriodRepository implements PeriodRepository {
         startsOn: input.plan.startsOn,
         endsOn: input.plan.endsOn,
         deadlineOn: input.plan.deadlineOn,
+        legacyMetricPlan: false,
         createdAt: input.now,
         updatedAt: input.now,
       })
@@ -123,6 +125,26 @@ export class DrizzlePeriodRepository implements PeriodRepository {
       .where(and(eq(periods.id, periodId), departmentFilter(periods.departmentId, { departmentId })))
       .orderBy(asc(periodParticipants.employeeId));
     return rows.map((r) => ({ employeeId: brand<UserId>(r.employeeId), jobTitleId: brand<JobTitleId>(r.jobTitleId) }));
+  }
+
+  async metricPlan(departmentId: DepartmentId, periodId: PeriodId): Promise<MetricId[] | null> {
+    const [period] = await this.exec.select({ legacy: periods.legacyMetricPlan }).from(periods)
+      .where(and(eq(periods.id, periodId), departmentFilter(periods.departmentId, { departmentId }))).limit(1);
+    if (!period || period.legacy) return null;
+    const rows = await this.exec.select({ metricId: periodMetrics.metricId }).from(periodMetrics)
+      .innerJoin(periods, eq(periods.id, periodMetrics.periodId))
+      .where(and(eq(periods.id, periodId), departmentFilter(periods.departmentId, { departmentId })))
+      .orderBy(asc(periodMetrics.metricId));
+    return rows.map((row) => brand<MetricId>(row.metricId));
+  }
+
+  async replaceMetricPlan(periodId: PeriodId, metricIds: readonly MetricId[], now: Date): Promise<number> {
+    await this.exec.delete(periodMetrics).where(eq(periodMetrics.periodId, periodId));
+    if (metricIds.length) await this.exec.insert(periodMetrics).values(metricIds.map((metricId) => ({ periodId, metricId })));
+    const [row] = await this.exec.update(periods).set({ legacyMetricPlan: false, version: sql`${periods.version} + 1`, updatedAt: now })
+      .where(eq(periods.id, periodId)).returning({ version: periods.version });
+    if (!row) throw new Error('Locked period disappeared');
+    return row.version;
   }
 
   async settingsAreWritable(departmentId: DepartmentId): Promise<boolean> {

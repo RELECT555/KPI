@@ -25,6 +25,7 @@ export { registerReviewRoutes } from './adapters/inbound/routes.js';
 // and `metrics` need them BEFORE `reviews` can be built (it needs their ports).
 export { makeJobTitleReset as buildJobTitleChangeListener } from './application/extensions/job-title-reset.js';
 export { makeMetricReset as buildMetricChangeListener } from './application/extensions/metric-reset.js';
+export { makePeriodPlanReset as buildPeriodPlanChangeListener } from './application/extensions/period-plan-reset.js';
 export { makeReviewsForParticipants as buildPeriodParticipantListener } from './application/extensions/period-participants.js';
 
 export function buildReviewsModule(deps: {

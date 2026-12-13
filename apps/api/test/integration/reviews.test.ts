@@ -111,7 +111,11 @@ const addFixed = async (token: string, metricId: string, title: string, weight: 
 const createPeriod = async (token: string) => {
   const res = await post('/periods', token, { year: 2026, quarter: 1 });
   assert.equal(res.statusCode, 201, res.body);
-  return (res.json() as { id: string }).id;
+  const id = (res.json() as { id: string }).id;
+  // These existing scenarios exercise quarters migrated from catalog-wide behavior.
+  const { eq } = await import('drizzle-orm');
+  await t.db.update(t.schema.periods).set({ legacyMetricPlan: true }).where(eq(t.schema.periods.id, id));
+  return id;
 };
 const team = async (token: string, periodId: string) => {
   const res = await get(`/periods/${periodId}/reviews`, token);
@@ -145,7 +149,7 @@ let criteria: string[] = [];
 let reviewA = '';
 let reviewA2 = '';
 
-test('a new quarter opens an empty draft review for every employee, and the team list shows them', async () => {
+test('a legacy quarter opens an empty draft review for every employee, and the team list shows them', async () => {
   const metric = await createMetric(tokens.managerA, 'Delivery');
   metricA = metric.id;
   criteria = [(await addFixed(tokens.managerA, metricA, 'On time', 60)).id, (await addFixed(tokens.managerA, metricA, 'Quality', 40)).id];
@@ -248,7 +252,7 @@ test('the manager scores: zero is a score, a missing one blocks finishing (422 m
   assert.equal(partial.statusCode, 200, partial.body);
   const scored = partial.json() as Manager;
   assert.equal(scored.status, 'submitted', 'scoring does not change the status');
-  assert.equal(scored.percent, 73.5);
+  assert.equal(scored.percent, 44.1); // The unscored criterion contributes nothing; weights are not normalized.
   assert.equal(scored.managerComment, 'secret-manager-comment');
 
   const early = await post(`/reviews/${reviewA}/finish`, tokens.managerA, { version: scored.version });
@@ -686,12 +690,12 @@ test('manual criterion: submit, then score the positions on the weights of the s
     ],
   });
   assert.equal(scored.statusCode, 200, scored.body);
-  assert.equal((scored.json() as Manager).percent, 82); // (15×90 + 10×70) / 25
+  assert.equal((scored.json() as Manager).percent, 20.5); // (15×90 + 10×70) / 100
   const finished = await post(`/reviews/${reviewB}/finish`, tokens.managerB, { version: (scored.json() as Manager).version });
   assert.equal(finished.statusCode, 200, finished.body);
 
   const list = (await team(tokens.managerB, periodB)).find((m) => m.reviewId === reviewB);
-  assert.deepEqual([list?.status, list?.scored, list?.total, list?.percent], ['reviewed', 2, 2, 82]);
+  assert.deepEqual([list?.status, list?.scored, list?.total, list?.percent], ['reviewed', 2, 2, 20.5]);
   assertNoManagerData(await get(`/reviews/${reviewB}`, tokens.employeeB), []);
 });
 

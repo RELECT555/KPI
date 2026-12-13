@@ -197,6 +197,7 @@ test('INV-2: PeriodWrites — a write into a published quarter is period.locked,
   const { brand } = await import('../../src/shared/ids/index.js');
   const { eq } = await import('drizzle-orm');
   const periods = buildPeriodsModule({
+    plan: { catalog: async () => [], publishedMetrics: async () => null, resetListener: () => { throw new Error('unused'); } },
     periods: new DrizzlePeriodRepository(),
     // Not used by the two ports under test.
     employees: { listActiveEmployeesInTx: async () => [] },

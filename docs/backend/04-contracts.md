@@ -121,6 +121,8 @@
 | | `period.active_exists` | Conflict | уже есть активный |
 | | `period.exists` | Conflict | такой `(year, quarter)` уже есть |
 | | `period.invalid` | Validation | год/квартал вне допустимого |
+| | `period.plan_invalid` | Validation | метрика плана отсутствует в каталоге подразделения или повторяется |
+| | `period.plan_reset_confirmation_required` | Conflict | изменение плана сбрасывает ответы или статусы; `meta.affected: { employees, reviews, items }` |
 | | `period.not_ready` | Conflict | публикация невозможна; `meta.reason`, §5 |
 | | `period.already_published` | Conflict | |
 | | `period.version_conflict` | Conflict | |
@@ -224,6 +226,9 @@
 | Операция | Метод и путь | Доступ | | Примечание |
 | --- | --- | --- | --- | --- |
 | `periodsList` | GET `/periods` | `period.read` | | подразделение зрителя, новые первыми |
+| `periodsGetMetricPlan` | GET `/periods/:id/metrics` | `period.create` | | состав плана квартала; опубликованный состав читается из снимка |
+| `periodsUpdateMetricPlan` | PUT `/periods/:id/metrics` | `period.create` | V, R | `{ version, metricIds, confirmReset }`; только активный квартал; сброс затронутых ответов и статусов с подтверждением |
+| `periodsSyncTeam` | POST `/periods/:id/team/sync` | `period.create` | | добавить новых участников в активный квартал |
 | `periodsCurrent` | GET `/periods/current` | `period.read` | | активный, иначе последний опубликованный; 404 — «кварталов нет» |
 | `periodsGet` | GET `/periods/:id` | `period.read` | | |
 | `periodsCreate` | POST `/periods` | `period.create` | I | `{ year, quarter }`; нужен опубликованный предыдущий и нет активного; создаёт участников и пустые оценки |

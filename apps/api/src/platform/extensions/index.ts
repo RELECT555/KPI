@@ -9,6 +9,8 @@ export type {
   EmployeeSelection,
   MetricChangeListener,
   MetricResetScope,
+  PeriodPlanChange,
+  PeriodPlanChangeListener,
   ResetImpact,
 } from './metric-change.js';
 export type { NewPeriodParticipant, PeriodParticipantListener } from './period-participant.js';

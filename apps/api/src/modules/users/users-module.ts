@@ -2,7 +2,7 @@ import type { AuthIdentityPort, ProviderRegistry, SessionTokens } from '../../pl
 import type { Clock, IdGenerator } from '../../platform/clock/index.js';
 import type { CurrentPeriodReader, JobTitleChangeListener, PermissionChecker } from '../../platform/extensions/index.js';
 import type { IdempotencyStore } from '../../platform/idempotency/index.js';
-import type { TxRunner } from '../../platform/unit-of-work/index.js';
+import type { Tx, TxRunner } from '../../platform/unit-of-work/index.js';
 import type { ChangeRecorder } from '../activity/ports/index.js';
 import type { ReadDepartment } from '../departments/ports/index.js';
 import type { ReadJobTitles } from '../directories/ports/index.js';
@@ -21,6 +21,7 @@ import { makeSetJobTitle } from './application/set-job-title.js';
 import { makeSignOut } from './application/sign-out.js';
 import { makeSyncAzurePeople } from './application/sync-azure-people.js';
 import { makeUpdateUser } from './application/update-user.js';
+import type { DepartmentId, JobTitleId, UserId } from '../../shared/ids/index.js';
 import type { ReadUserJobTitle, ReadViewerAccount } from './ports/index.js';
 
 export { DrizzleAzurePeopleRepository } from './adapters/outbound/drizzle-azure-people-repository.js';
@@ -90,6 +91,7 @@ export function buildUserAccountsModule(deps: {
  * that touches the network and is called outside every transaction.
  */
 export function buildTeamModule(deps: {
+  onEmployeeAddedInTx?: (tx: Tx, employee: { departmentId: DepartmentId; id: UserId; jobTitleId: JobTitleId }) => Promise<void>;
   accounts: AccountRepository;
   people: AzurePeopleRepository;
   source: AzurePeopleSource;
@@ -109,3 +111,4 @@ export function buildTeamModule(deps: {
     removeTeamMember: makeRemoveTeamMember(deps),
   };
 }
+

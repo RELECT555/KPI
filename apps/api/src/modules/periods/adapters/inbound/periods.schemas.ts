@@ -28,3 +28,6 @@ export const createPeriodBodySchema = z
   .object({ year: z.number().int(), quarter: z.number().int() })
   .strict()
   .register(z.globalRegistry, { id: 'PeriodCreateBody' });
+
+export const metricPlanSchema = z.object({ version: z.number().int().positive(), metrics: z.array(z.object({ id: z.uuid(), title: z.string() }).strict()) }).strict();
+export const updateMetricPlanSchema = z.object({ version: z.number().int().positive(), metricIds: z.array(z.uuid()).max(1000), confirmReset: z.boolean().default(false) }).strict();

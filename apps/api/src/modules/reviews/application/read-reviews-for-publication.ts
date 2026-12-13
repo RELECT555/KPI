@@ -20,7 +20,7 @@ export function makeReadReviewsForPublication(deps: {
     async listForPeriodInTx(tx: Tx, departmentId: DepartmentId, periodId: PeriodId): Promise<ReviewForPublicationDto[]> {
       const records = await deps.reviews.withTx(tx).listInPeriod(departmentId, periodId);
       const titles = new Map((await deps.periods.participants(departmentId, periodId)).map((p) => [p.employeeId, p.jobTitleId]));
-      const all = await deps.metrics.listForDepartment(departmentId);
+      const all = await deps.metrics.listForDepartment(departmentId, periodId, tx);
       const names = await projectNames(deps.projects, departmentId, all, records.flatMap((r) => r.items));
       const titleNames = new Map<JobTitleId, string>();
       for (const jobTitleId of new Set(titles.values())) {

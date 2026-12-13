@@ -29,7 +29,7 @@ export async function loadFacts(deps: FactsDeps, tx: Tx, departmentId: Departmen
   const nameOf = (id: string) => names.get(id) ?? '';
   return {
     reviews: [...reviews].sort((a, b) => nameOf(a.employeeId).localeCompare(nameOf(b.employeeId)) || a.employeeId.localeCompare(b.employeeId)),
-    metrics: await deps.metrics.listForDepartment(departmentId),
+    metrics: await deps.metrics.listForDepartment(departmentId, periodId, tx),
     names,
   };
 }

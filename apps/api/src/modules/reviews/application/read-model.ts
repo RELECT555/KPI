@@ -41,7 +41,7 @@ export async function loadAssignment(
   if (!period) throw new ReviewNotFoundError();
   const participant = (await deps.periods.participants(departmentId, periodId)).find((p) => p.employeeId === employeeId);
   if (!participant) throw new ReviewNotFoundError();
-  return { period, jobTitleId: participant.jobTitleId, metrics: await deps.metrics.forJobTitle(departmentId, participant.jobTitleId) };
+  return { period, jobTitleId: participant.jobTitleId, metrics: await deps.metrics.forJobTitle(departmentId, participant.jobTitleId, periodId) };
 }
 
 export async function projectNames(

@@ -42,3 +42,15 @@ export class PeriodVersionConflictError extends ConflictError {
     super('The period was changed meanwhile', { currentVersion }, 'period.version_conflict');
   }
 }
+
+export class PeriodPlanInvalidError extends ValidationError {
+  constructor() {
+    super('Metric is not in this department catalog', { field: 'metricIds' }, 'period.plan_invalid');
+  }
+}
+
+export class PeriodPlanResetConfirmationError extends ConflictError {
+  constructor(affected: { employees: number; reviews: number; items: number }) {
+    super('Changing the plan resets answers or review statuses', { affected }, 'period.plan_reset_confirmation_required');
+  }
+}

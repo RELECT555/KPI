@@ -106,7 +106,11 @@ const addFixed = async (token: string, metricId: string, title: string, weight: 
 const createPeriod = async (token: string, year = 2026, quarter = 1) => {
   const res = await post('/periods', token, { year, quarter });
   assert.equal(res.statusCode, 201, res.body);
-  return res.json() as PeriodBody;
+  const period = res.json() as PeriodBody;
+  // Existing publication scenarios cover migrated catalog-wide quarters.
+  const { eq } = await import('drizzle-orm');
+  await t.db.update(t.schema.periods).set({ legacyMetricPlan: true }).where(eq(t.schema.periods.id, period.id));
+  return period;
 };
 const periodOf = async (token: string, id: string) => (await get(`/periods/${id}`, token)).json() as PeriodBody;
 const team = async (token: string, periodId: string) => (await get(`/periods/${periodId}/reviews`, token)).json() as Member[];

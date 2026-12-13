@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, date, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, date, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { departments } from '../../../departments/adapters/outbound/tables.js';
 import { users } from '../../../users/adapters/outbound/tables.js';
 
@@ -20,6 +20,8 @@ export const periods = pgTable(
     // A landmark only (Q-K5): nothing is blocked or published by it.
     deadlineOn: date('deadline_on', { mode: 'string' }).notNull(),
     status: text('status', { enum: ['active', 'published'] }).notNull().default('active'),
+    // Existing periods (and old application replicas during rollout) retain catalog-wide behavior.
+    legacyMetricPlan: boolean('legacy_metric_plan').notNull().default(true),
     publishedAt: timestamp('published_at', { withTimezone: true }),
     publishedBy: uuid('published_by').references(() => users.id, { onDelete: 'set null' }),
     version: integer('version').notNull().default(1),
@@ -37,6 +39,17 @@ export const periods = pgTable(
     check('periods_status_check', sql`${t.status} in ('active', 'published')`),
     check('periods_published_check', sql`${t.status} <> 'published' or ${t.publishedAt} is not null`),
   ],
+);
+
+// Metric IDs are validated through the catalog port. There is deliberately no
+// foreign key to metrics: periods does not depend on the metrics module.
+export const periodMetrics = pgTable(
+  'period_metrics',
+  {
+    periodId: uuid('period_id').notNull().references(() => periods.id, { onDelete: 'cascade' }),
+    metricId: uuid('metric_id').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.periodId, t.metricId] })],
 );
 
 export const periodParticipants = pgTable(

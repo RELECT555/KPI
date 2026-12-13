@@ -107,6 +107,12 @@ CHECK:
 - CHECK `starts_on <= ends_on`, `status='published'` ⇒ `published_at IS NOT NULL`.
 Название, даты и срок считает сервер из `(year, quarter)`: название `Q<n> <год>`, даты — границы календарного квартала, срок — конец квартала + 14 дней (ориентир, Q-K5); год 2000–2100. Создать можно, только если нет `active` (use-case + индекс); гонка двух созданий разрешается индексами (`period.active_exists` / `period.exists`).
 
+План старого квартала обозначается `legacy_metric_plan=true` и использует весь каталог подразделения. Новый код создаёт квартал с `legacy_metric_plan=false`; по умолчанию в базе остаётся `true` для совместимости со старой версией приложения при развёртывании.
+
+### `period_metrics` (`periods`)
+
+PK `(period_id → periods cascade, metric_id uuid)`. На метрику нет FK из-за графа модулей; сервер проверяет принадлежность каждой метрики каталогу подразделения. Пустая таблица означает пустой план при `legacy_metric_plan=false`. Публикация сохраняет состав в снимке.
+
 ### `period_participants` (`periods`)
 PK `(period_id → periods cascade, employee_id → users restrict)`, `job_title_id uuid` (**без FK**: ребра `periods → directories` нет), `added_at`.
 Состав фиксируется при создании квартала: текущие сотрудники подразделения. `job_title_id` — должность в квартале; назначение метрик идёт по ней и обновляется при смене должности ([01, §4](01-overview.md)).

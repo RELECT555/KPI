@@ -1,4 +1,5 @@
-import type { CriterionId, DepartmentId, JobTitleId, MetricId, ProjectId } from '../../../shared/ids/index.js';
+import type { CriterionId, DepartmentId, JobTitleId, MetricId, PeriodId, ProjectId } from '../../../shared/ids/index.js';
+import type { Tx } from '../../../platform/unit-of-work/index.js';
 
 // Public surface of `metrics` for modules that list it in `deps`
 // (docs/architecture/module-graph.json). Narrow, named by need; DTOs, not
@@ -37,9 +38,9 @@ export interface MetricDto {
 /** Reads of the metrics a department has, always inside it (INV-1). Archived metrics and criteria never appear. */
 export interface ReadAssignedMetrics {
   /** The metrics an employee with this job title answers: assigned to it, or to the whole team. */
-  forJobTitle(departmentId: DepartmentId, jobTitleId: JobTitleId): Promise<MetricDto[]>;
+  forJobTitle(departmentId: DepartmentId, jobTitleId: JobTitleId, periodId?: PeriodId, tx?: Tx): Promise<MetricDto[]>;
   /** Every active metric of the department (readiness: are there metrics, do the weights add up). */
-  listForDepartment(departmentId: DepartmentId): Promise<MetricDto[]>;
+  listForDepartment(departmentId: DepartmentId, periodId?: PeriodId, tx?: Tx): Promise<MetricDto[]>;
   /**
    * Ids of EVERY criterion of the metric, archived ones included (answers of the
    * active quarter may still point at them): `reviews` needs them to drop the

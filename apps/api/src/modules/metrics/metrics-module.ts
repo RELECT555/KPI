@@ -5,6 +5,8 @@ import type { TxRunner } from '../../platform/unit-of-work/index.js';
 import type { ChangeRecorder } from '../activity/ports/index.js';
 import type { ReadJobTitles, ReadProjects, ReadWeightScale } from '../directories/ports/index.js';
 import type { PeriodGate } from '../periods/ports/index.js';
+import type { DepartmentId, PeriodId } from '../../shared/ids/index.js';
+import type { Tx } from '../../platform/unit-of-work/index.js';
 import type { ReadAssignedMetrics } from './ports/index.js';
 import { makeCreateCriterion } from './application/create-criterion.js';
 import { makeCreateMetric } from './application/create-metric.js';
@@ -32,6 +34,7 @@ export const buildAssignedMetricsReader = (metrics: MetricRepository): ReadAssig
 
 export function buildMetricsModule(deps: {
   metrics: MetricRepository;
+  plans?: { metricPlan(departmentId: DepartmentId, periodId: PeriodId, tx?: Tx): Promise<readonly string[] | null> };
   criteria: CriterionRepository;
   jobTitles: ReadJobTitles;
   projects: ReadProjects;

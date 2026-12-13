@@ -1,15 +1,18 @@
+import { z } from 'zod';
 import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { ResolveViewer } from '../../../../platform/auth/viewer.js';
 import { idempotencyHeadersSchema, idParamSchema, unwrap } from '../../../../platform/http/route-kit.js';
 import { hashRequest } from '../../../../platform/idempotency/index.js';
 import { brand, type PeriodId } from '../../../../shared/ids/index.js';
+import type { makeSyncPeriodTeam } from '../../application/sync-period-team.js';
 import type { makeCreatePeriod } from '../../application/create-period.js';
 import type { makeGetCurrentPeriod } from '../../application/get-current-period.js';
 import type { makeGetPeriod } from '../../application/get-period.js';
 import type { makeListPeriods } from '../../application/list-periods.js';
+import type { makeGetMetricPlan, makeUpdateMetricPlan } from '../../application/metric-plan.js';
 import type { Period } from '../../domain/period.js';
-import { createPeriodBodySchema, periodListSchema, periodSchema } from './periods.schemas.js';
+import { createPeriodBodySchema, metricPlanSchema, periodListSchema, periodSchema, updateMetricPlanSchema } from './periods.schemas.js';
 
 export interface PeriodRouteDeps {
   authenticate: onRequestAsyncHookHandler;
@@ -18,6 +21,9 @@ export interface PeriodRouteDeps {
   getCurrentPeriod: ReturnType<typeof makeGetCurrentPeriod>;
   getPeriod: ReturnType<typeof makeGetPeriod>;
   createPeriod: ReturnType<typeof makeCreatePeriod>;
+  syncPeriodTeam: ReturnType<typeof makeSyncPeriodTeam>;
+  getMetricPlan: ReturnType<typeof makeGetMetricPlan>;
+  updateMetricPlan: ReturnType<typeof makeUpdateMetricPlan>;
 }
 
 const periodDto = (p: Period) => ({
@@ -60,6 +66,24 @@ export function registerPeriodRoutes(app: FastifyInstance, deps: PeriodRouteDeps
       ...auth,
     },
     async (req) => periodDto(unwrap(await deps.getPeriod(await deps.resolveViewer(req), brand<PeriodId>(req.params.id)))),
+  );
+
+  typed.post(
+    '/periods/:id/team/sync',
+    { schema: { operationId: 'periodsSyncTeam', tags: ['periods'], params: idParamSchema, response: { 200: z.object({ added: z.number().int() }) } }, ...auth },
+    async (req) => unwrap(await deps.syncPeriodTeam(await deps.resolveViewer(req), brand<PeriodId>(req.params.id))),
+  );
+
+  typed.get(
+    '/periods/:id/metrics',
+    { schema: { operationId: 'periodsGetMetricPlan', tags: ['periods'], params: idParamSchema, response: { 200: metricPlanSchema } }, ...auth },
+    async (req) => unwrap(await deps.getMetricPlan(await deps.resolveViewer(req), brand<PeriodId>(req.params.id))),
+  );
+
+  typed.put(
+    '/periods/:id/metrics',
+    { schema: { operationId: 'periodsUpdateMetricPlan', tags: ['periods'], params: idParamSchema, body: updateMetricPlanSchema, response: { 200: z.object({ version: z.number().int().positive() }).strict() } }, ...auth },
+    async (req) => unwrap(await deps.updateMetricPlan(await deps.resolveViewer(req), brand<PeriodId>(req.params.id), req.body)),
   );
 
   typed.post(

@@ -1,5 +1,5 @@
 import type { TxScoped } from '../../../platform/unit-of-work/index.js';
-import type { DepartmentId, JobTitleId, PeriodId, UserId } from '../../../shared/ids/index.js';
+import type { DepartmentId, JobTitleId, MetricId, PeriodId, UserId } from '../../../shared/ids/index.js';
 import type { Period, PeriodParticipant, PeriodPlan } from '../domain/period.js';
 
 export type PublishOutcome = { kind: 'published'; period: Period } | { kind: 'stale'; currentVersion: number };
@@ -16,6 +16,10 @@ export interface PeriodRepository extends TxScoped<PeriodRepository> {
   insert(input: { id: PeriodId; departmentId: DepartmentId; plan: PeriodPlan; now: Date }): Promise<Period | null>;
   insertParticipants(periodId: PeriodId, participants: readonly PeriodParticipant[], now: Date): Promise<void>;
   listParticipants(departmentId: DepartmentId, periodId: PeriodId): Promise<PeriodParticipant[]>;
+  /** null means the legacy catalog-wide plan; an empty array is an empty plan. */
+  metricPlan(departmentId: DepartmentId, periodId: PeriodId): Promise<MetricId[] | null>;
+  /** Called with an exclusive period lock and the version already checked. */
+  replaceMetricPlan(periodId: PeriodId, metricIds: readonly MetricId[], now: Date): Promise<number>;
   /**
    * Is the department's settings area open? Takes a shared lock on its active
    * quarter (if any) first, so a publication in flight is waited for.

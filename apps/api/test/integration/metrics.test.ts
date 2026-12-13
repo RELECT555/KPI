@@ -342,6 +342,7 @@ async function resetModule(options: { impact: ResetImpact; failApply?: boolean }
   };
   const activity = buildActivityModule();
   const periods = buildPeriodsModule({
+    plan: { catalog: async () => [], publishedMetrics: async () => null, resetListener: () => { throw new Error('unused'); } },
     periods: new DrizzlePeriodRepository(),
     employees: { listActiveEmployeesInTx: async () => [] },
     listeners: [],

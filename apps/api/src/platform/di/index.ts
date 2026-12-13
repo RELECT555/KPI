@@ -37,6 +37,7 @@ import {
 import {
   buildJobTitleChangeListener,
   buildMetricChangeListener,
+  buildPeriodPlanChangeListener,
   buildPeriodParticipantListener,
   buildReviewsModule,
   DrizzleReviewRepository,
@@ -171,6 +172,7 @@ export async function buildContainer(overrides: { azureClient?: AzureClient } = 
   });
   const access = buildAccessModule({ accounts: users.readViewerAccount, declarations: actionDeclarations });
   const checker = access.checker;
+  const assignedMetrics = buildAssignedMetricsReader(metricRepo);
   const periods = buildPeriodsModule({
     periods: periodRepo,
     employees: employeeReader,
@@ -182,9 +184,13 @@ export async function buildContainer(overrides: { azureClient?: AzureClient } = 
     runInTx,
     clock,
     ids,
+    plan: {
+      catalog: (departmentId, tx) => assignedMetrics.listForDepartment(departmentId, undefined, tx),
+      publishedMetrics: async (departmentId, periodId) => (await snapshotRepo.findQuarter(departmentId, periodId))?.payload.metrics ?? null,
+      resetListener: () => buildPeriodPlanChangeListener({ reviews: reviewRepo, periods: periods.reader, metrics: assignedMetrics, clock }),
+    },
   });
   // The readers `reviews` needs for its listeners exist before the modules that call them (`metrics`, `users`).
-  const assignedMetrics = buildAssignedMetricsReader(metricRepo);
   // The organization's own credentials from the environment: the projects sync reads Azure with them.
   const azureClient = overrides.azureClient ?? createAzureClient(config.AZURE);
   const directories = buildDirectoriesModule({
@@ -205,6 +211,7 @@ export async function buildContainer(overrides: { azureClient?: AzureClient } = 
   });
   const metrics = buildMetricsModule({
     metrics: metricRepo,
+    plans: { metricPlan: (departmentId, periodId, tx) => (tx ? periodRepo.withTx(tx) : periodRepo).metricPlan(departmentId, periodId) },
     criteria: criterionRepo,
     jobTitles: jobTitleRepo,
     projects: projectRepo,
@@ -213,7 +220,13 @@ export async function buildContainer(overrides: { azureClient?: AzureClient } = 
     // `metricsAssigned` reads the title of the viewer; `metrics` has no edge to `users`.
     viewerJobTitles: buildReadUserJobTitle(accountRepo),
     // INV-8: the answers a change invalidates are previewed and dropped by `reviews`, in the same transaction.
-    listeners: [buildMetricChangeListener({ reviews: reviewRepo, periods: periods.reader, metrics: assignedMetrics, clock })],
+    listeners: [buildMetricChangeListener({
+      reviews: reviewRepo, periods: periods.reader, metrics: assignedMetrics, clock,
+      isSelectedInTx: async (tx, departmentId, periodId, metricId) => {
+        const selected = await periodRepo.withTx(tx).metricPlan(departmentId, periodId);
+        return selected === null || selected.some((id) => id === metricId);
+      },
+    })],
     checker,
     recorder: activity.recorder,
     idempotency,
@@ -265,6 +278,15 @@ export async function buildContainer(overrides: { azureClient?: AzureClient } = 
   });
   // The directory is read over the network, outside every transaction (see `buildTeamModule`).
   const team = buildTeamModule({
+    onEmployeeAddedInTx: async (tx, employee) => {
+      const repo = periodRepo.withTx(tx);
+      const active = await repo.lockActive(employee.departmentId);
+      if (!active) return;
+      const participant = { employeeId: employee.id, jobTitleId: employee.jobTitleId };
+      await repo.insertParticipants(active.id, [participant], clock.now());
+      await buildPeriodParticipantListener({ reviews: reviewRepo, ids, clock })
+        .onParticipantsAddedInTx(tx, { id: active.id, departmentId: employee.departmentId }, [participant]);
+    },
     accounts: accountRepo,
     people: new DrizzleAzurePeopleRepository(),
     // Organization and PAT are the administrator's own, typed per sync: nothing of this comes from the environment.

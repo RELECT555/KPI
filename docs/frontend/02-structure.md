@@ -17,6 +17,7 @@
    ├─ /self-assessment             самооценка
    ├─ /result                      мой результат
    ├─ /admin/metrics               метрики и критерии (настройка квартала, рядом со справочниками)
+   ├─ /admin/quarters              список кварталов и конструктор плана метрик
    ├─ /admin/directories           справочники: вкладки-подстраницы, `/admin/directories` ведёт на первую
    │    ├─ /scale                  шкала весов S/M/L
    │    ├─ /job-titles             должности
@@ -32,6 +33,7 @@
 | `/` | `pages/overview` (виджет `quarter-overview`) | токен | руководитель (`results.read.department`): следующий шаг и команда по этапам, после публикации — проценты команды; сотрудник (`results.read.own`): шаги своей оценки, после публикации — свой процент; админ без подразделения → редирект `/admin/directories` |
 | `/metrics` | — | токен | редирект на `/admin/metrics` с теми же search params |
 | `/admin/metrics` | `pages/metrics` | `metric.manage` | руководитель; чтение метрик сотрудником — отложено (`metricsList` ему отвечает 403; сервер отдаёт `metricsAssigned`, хук `useMetricsAssignedQuery` в `entities/metric` есть, экрана нет) |
+| `/admin/quarters` | `pages/quarters` | `period.create` | список кварталов, создание, выбор метрик перетаскиванием или кнопками, просмотр опубликованного плана и переход к команде |
 | `/team` | `pages/team` | `results.read.department` | руководитель |
 | `/team/compose` | `pages/team-compose` (виджет `team-board`, фича `compose-team`) | `team.member.add` | руководитель; каждый бросок сохраняется сразу, [D-K13](../decisions.md) |
 | `/team/:employeeId` | `pages/employee-review` | `review.score` | руководитель |
