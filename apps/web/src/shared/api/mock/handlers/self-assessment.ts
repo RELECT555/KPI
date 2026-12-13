@@ -1,5 +1,6 @@
 import { periods, type MockPeriod, type MockUser } from '../fixtures';
 import { fail, ok, withViewer } from '../http';
+import { takeWeight, weightById } from '../weights';
 import type { MockHandlers } from '../types';
 import { Q3_ID, Q4_ID, seedReview, type Scenario, type SeedItem, type SeedReview } from './employee-seed';
 
@@ -76,15 +77,15 @@ interface ItemInput {
   criterionId: string;
   title: string | null;
   projectId: string | null;
-  size: 'S' | 'M' | 'L' | null;
+  weightId: string | null;
   selfScore: number | null;
 }
 
 const hasScore = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100;
 
-/** Same rule as the server: a manual position counts only when named and sized. */
+/** Same rule as the server: a manual position counts only when named and weighed. */
 const isComplete = (item: SeedItem, source: 'free' | 'projects') =>
-  (source === 'projects' ? item.projectId !== null : (item.title ?? '').trim() !== '') && item.size !== null && hasScore(item.selfScore);
+  (source === 'projects' ? item.projectId !== null : (item.title ?? '').trim() !== '') && item.weightId !== null && hasScore(item.selfScore);
 
 function lockedAnswer(review: SeedReview) {
   if (review.periodStatus === 'published') return fail(409, 'Conflict', 'period.locked');
@@ -140,8 +141,17 @@ export const handlers: MockHandlers = {
         if (duplicate) {
           return fail(422, 'Validation', 'review.item_invalid', { rule: 'duplicate_project', itemId: mine.find((i) => i.projectId === duplicate)?.id });
         }
-        // The whole list of positions of a manual criterion is replaced (ids are the client's UUIDs).
-        criterion.items = mine.map((i) => ({ id: i.id, title: i.title, projectId: i.projectId, size: i.size, selfScore: i.selfScore }));
+        if (mine.some((i) => i.weightId !== null && !weightById(i.weightId))) return fail(422, 'Validation', 'weight.not_found');
+        // The employee's own positions are replaced as a whole (ids are the client's UUIDs); the manager's rows stay.
+        const before = new Map(criterion.items.map((i) => [i.id, i]));
+        const theirs = criterion.items.filter((i) => i.addedBy === 'manager');
+        const own = mine.map((i): SeedItem => {
+          const old = before.get(i.id);
+          // The same weight keeps the percent the position copied; another one takes the dictionary's current percent.
+          const weight = old && old.weightId === i.weightId ? { weightId: old.weightId, weight: old.weight } : takeWeight(i.weightId);
+          return { id: i.id, title: i.title, projectId: i.projectId, ...weight, addedBy: 'employee', selfScore: i.selfScore };
+        });
+        criterion.items = [...theirs, ...own];
       }
     }
     review.selfComment = input.selfComment ?? review.selfComment;
@@ -162,7 +172,7 @@ export const handlers: MockHandlers = {
       for (const criterion of metric.criteria) {
         if (criterion.kind === 'fixed') {
           if (criterion.item.selfScore === null) missing.push(criterion.id);
-        } else if (criterion.items.length === 0 || !criterion.items.every((i) => isComplete(i, criterion.source))) {
+        } else if (!criterion.items.every((i) => i.addedBy === 'manager' || isComplete(i, criterion.source))) {
           missing.push(criterion.id);
         }
       }

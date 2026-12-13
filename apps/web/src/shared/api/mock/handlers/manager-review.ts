@@ -1,21 +1,33 @@
 import { jobTitleById, userById } from '../fixtures';
 import { fail, notFound, ok, withViewer } from '../http';
+import { weightById, takeWeight } from '../weights';
 import {
   affectedByJobTitleChange,
   changeJobTitle,
   periodById,
+  planOf,
   reviewDto,
   reviewForViewer,
   reviewOfEmployee,
-  scoringLockedOf,
   userVersionOf,
   activePeriodOf,
+  type Item,
   type Review,
 } from '../reviews-state';
 import type { MockHandlers, MockResponse } from '../types';
 
 // The manager's side of one review: read with all scores, save scores, finish, return, change the employee's job title
 // (docs/backend/04-contracts.md §6, reviews + `usersJobTitleSet`). Rules follow docs/product/01-business-logic.md §7–8.
+
+/** The manual criteria positions can be added to (the metric containers of the mock's catalog). */
+const CONTAINERS = new Set(['c-work']);
+interface PositionInput {
+  id?: unknown;
+  criterionId?: unknown;
+  title?: unknown;
+  projectId?: string | null;
+  weightId?: string | null;
+}
 
 const reviewNotFound = () => notFound('review.not_found');
 const isScore = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100;
@@ -33,13 +45,50 @@ export const handlers: MockHandlers = {
     return review ? ok(reviewDto(review)) : reviewNotFound();
   }, 'review.score'),
 
+  'GET /periods/:id/metrics': withViewer((viewer, _request, { params }) => {
+    const period = periodById(params['id'] ?? '');
+    return period && period.departmentId === viewer.departmentId ? ok(planOf()) : notFound('period.not_found');
+  }, 'period.create'),
+
   'PATCH /reviews/:id/scores': withViewer((viewer, _request, { params, body }) => {
     const review = reviewForViewer(viewer, params['id'] ?? '');
     if (!review) return reviewNotFound();
-    const input = (body ?? {}) as { version?: unknown; managerComment?: unknown; scores?: unknown };
+    const input = (body ?? {}) as { version?: unknown; managerComment?: unknown; scores?: unknown; positions?: unknown };
     const blocked = writable(review, input.version);
     if (blocked) return blocked;
-    if (scoringLockedOf(review)) return fail(409, 'Conflict', 'review.self_not_submitted');
+
+    // The manager's own positions: the FULL set of them (absent = untouched). The employee's rows are never touched.
+    if (Array.isArray(input.positions)) {
+      const rows = input.positions as PositionInput[];
+      const seen = new Set<string>();
+      for (const row of rows) {
+        const criterion = CONTAINERS.has(String(row.criterionId));
+        if (!criterion) return fail(422, 'Validation', 'review.criterion_not_assigned');
+        if (typeof row.id !== 'string' || seen.has(row.id)) return fail(422, 'Validation', 'validation.invalid', { field: 'positions' });
+        seen.add(row.id);
+        if (row.weightId !== undefined && row.weightId !== null && !weightById(row.weightId)) return fail(422, 'Validation', 'weight.not_found');
+        const taken = review.items.find((i) => i.id === row.id);
+        if (taken && taken.addedBy !== 'manager') return fail(422, 'Validation', 'review.item_invalid', { rule: 'not_yours', itemId: row.id });
+      }
+      const before = new Map(review.items.map((i) => [i.id, i]));
+      const mine = rows.map((row): Item => {
+        const old = before.get(row.id as string);
+        // The same weight keeps the percent the position copied; another one takes the dictionary's current percent.
+        const weight = old && old.weightId === (row.weightId ?? null) ? { weightId: old.weightId, weight: old.weight } : takeWeight(row.weightId);
+        return {
+          id: row.id as string,
+          criterionId: row.criterionId as string,
+          title: typeof row.title === 'string' ? row.title : '',
+          projectId: row.projectId ?? null,
+          projectName: null,
+          ...weight,
+          addedBy: 'manager',
+          selfScore: old?.selfScore ?? null,
+          managerScore: old?.managerScore ?? null,
+        };
+      });
+      review.items = [...review.items.filter((i) => i.addedBy !== 'manager'), ...mine];
+    }
 
     const scores = Array.isArray(input.scores) ? (input.scores as Array<{ itemId?: unknown; score?: unknown }>) : [];
     for (const { itemId, score } of scores) {
@@ -63,7 +112,6 @@ export const handlers: MockHandlers = {
     const blocked = writable(review, (body as { version?: unknown } | undefined)?.version);
     if (blocked) return blocked;
     if (review.status === 'reviewed') return fail(409, 'Conflict', 'review.invalid_state');
-    if (scoringLockedOf(review)) return fail(409, 'Conflict', 'review.self_not_submitted');
     const missing = review.items.filter((i) => i.managerScore === null).map((i) => i.id);
     if (missing.length > 0 || review.items.length === 0) return fail(422, 'Validation', 'review.scores_incomplete', { missing });
     review.status = 'reviewed';

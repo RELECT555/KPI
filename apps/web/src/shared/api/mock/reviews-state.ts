@@ -12,6 +12,7 @@ import {
   type MockPeriod,
   type MockUser,
 } from './fixtures';
+import { registerWeightUse, takeWeight, weights } from './weights';
 
 export type ReviewStatus = 'draft' | 'submitted' | 'reviewed';
 
@@ -33,9 +34,6 @@ interface MetricDef {
 
 const [developer] = jobTitles as [(typeof jobTitles)[number]];
 
-/** Weight scale of the department (docs/product/01-business-logic.md §4.3). */
-const SCALE = { S: 10, M: 15, L: 20 } as const;
-
 const METRICS: MetricDef[] = [
   { id: 'm-quality', title: 'Качество работы', jobTitleIds: [] },
   { id: 'm-team', title: 'Командная работа', jobTitleIds: [] },
@@ -54,8 +52,12 @@ export interface Item {
   id: string;
   criterionId: string;
   title: string;
+  projectId: string | null;
   projectName: string | null;
-  size: 'S' | 'M' | 'L' | null;
+  /** The dictionary entry the position took and the percent it COPIED then: a later edit of the entry leaves it alone. */
+  weightId: string | null;
+  weight: number | null;
+  addedBy: 'employee' | 'manager';
   selfScore: number | null;
   managerScore: number | null;
 }
@@ -74,11 +76,11 @@ export interface Review {
 
 const criterionOf = (id: string) => CRITERIA.find((c) => c.id === id) as CriterionDef;
 
-/** `weight` of an item as the server computes it: fixed criterion → its weight, manual → scale by size, unnamed → 0. */
+/** `weight` of an item as the server computes it: fixed criterion → its weight, manual → the copied percent, unnamed → 0. */
 export function weightOf(item: Item): number {
   const criterion = criterionOf(item.criterionId);
   if (criterion.kind === 'fixed') return criterion.weight ?? 0;
-  return item.size && item.title.trim() ? SCALE[item.size] : 0;
+  return item.weight !== null && item.title.trim() ? item.weight : 0;
 }
 
 /** Items the employee's job title gets: every fixed criterion of the assigned metrics, manual ones come from the employee. */
@@ -91,14 +93,19 @@ function fixedItemsFor(reviewId: string, jobTitleId: string | null, keep: Item[]
         id,
         criterionId: c.id,
         title: c.title,
+        projectId: null,
         projectName: null,
-        size: null,
+        weightId: null,
+        weight: null,
+        addedBy: 'employee' as const,
         selfScore: null,
         managerScore: null,
       }
     );
   });
 }
+
+const named = (name: string) => weights.find((w) => w.name === name)?.id ?? null;
 
 const isAssigned = (jobTitleId: string | null, metricId: string) => {
   const m = METRICS.find((x) => x.id === metricId) as MetricDef;
@@ -123,8 +130,8 @@ function seed(): void {
   const alexey = byName('Алексей Громов');
   if (alexey) {
     alexey.items.push(
-      { id: `${alexey.id}:m:1`, criterionId: 'c-work', title: 'Миграция биллинга', projectName: null, size: 'L', selfScore: 85, managerScore: null },
-      { id: `${alexey.id}:m:2`, criterionId: 'c-work', title: 'Портал клиентов', projectName: null, size: 'M', selfScore: 90, managerScore: null },
+      { id: `${alexey.id}:m:1`, criterionId: 'c-work', title: 'Миграция биллинга', projectId: null, projectName: null, ...takeWeight(named('L')), addedBy: 'employee', selfScore: 85, managerScore: null },
+      { id: `${alexey.id}:m:2`, criterionId: 'c-work', title: 'Портал клиентов', projectId: null, projectName: null, ...takeWeight(named('M')), addedBy: 'employee', selfScore: 90, managerScore: null },
     );
     scoreAll(alexey, 'selfScore', [90, 80, 85, 90, 85, 90]);
     alexey.items[0]!.managerScore = 80;
@@ -192,6 +199,9 @@ export const reviewOfEmployee = (periodId: string, employeeId: string) =>
 
 export const name = (r: Review) => userById(r.employeeId)?.displayName ?? '';
 
+/** The metrics the quarter's plan offers (`GET /periods/:id/metrics`): the department's whole mock catalog. */
+export const planOf = () => ({ version: 1, metrics: METRICS.map((m) => ({ id: m.id, title: m.title })) });
+
 export const periodById = (id: string) => periods.find((p) => p.id === id);
 const publishedAt = new Map<string, string>();
 export const publishedAtOf = (id: string) => publishedAt.get(id) ?? null;
@@ -208,12 +218,8 @@ export function percentOf(review: Review): number | null {
   return value === undefined ? null : value;
 }
 
-/** Manual criteria need the employee's submit before the manager scores them (§7). */
-export const scoringLockedOf = (review: Review): 'self_not_submitted' | null => {
-  const employee = userById(review.employeeId);
-  const hasManual = CRITERIA.some((c) => c.kind === 'manual' && isAssigned(employee?.jobTitleId ?? null, c.metricId));
-  return hasManual && review.status === 'draft' ? 'self_not_submitted' : null;
-};
+/** A weight is in use while any position of any review holds it: it cannot be deleted from the dictionary then. */
+registerWeightUse((id) => reviews.some((r) => r.items.some((i) => i.weightId === id)));
 
 export function teamRow(review: Review) {
   const employee = userById(review.employeeId);
@@ -241,6 +247,8 @@ export function reviewDto(review: Review) {
   const metrics = METRICS.filter((m) => isAssigned(employee?.jobTitleId ?? null, m.id)).map((m) => ({
     id: m.id,
     title: m.title,
+    // The metric's container: the manual criterion positions are added to (by the employee and by the manager).
+    container: CRITERIA.some((c) => c.metricId === m.id && c.kind === 'manual') ? { criterionId: CRITERIA.find((c) => c.metricId === m.id && c.kind === 'manual')!.id, source: 'free' as const } : null,
     items: review.items
       .filter((i) => criterionOf(i.criterionId).metricId === m.id)
       .map((i) => ({
@@ -249,9 +257,11 @@ export function reviewDto(review: Review) {
         criterionTitle: criterionOf(i.criterionId).title,
         kind: criterionOf(i.criterionId).kind,
         title: i.title,
+        projectId: i.projectId,
         projectName: i.projectName,
-        size: i.size,
+        weightId: i.weightId,
         weight: weightOf(i),
+        addedBy: i.addedBy,
         selfScore: i.selfScore,
         managerScore: i.managerScore,
       })),
@@ -269,7 +279,8 @@ export function reviewDto(review: Review) {
     status: review.status,
     version: review.version,
     periodStatus: period?.status ?? 'active',
-    scoringLocked: scoringLockedOf(review),
+    // The mock keeps the job-title rule of a quarter created before metric plans: nothing to drag in the dev mock.
+    metricsEditable: false,
     selfComment: review.selfComment,
     managerComment: review.managerComment,
     returnComment: review.returnComment,

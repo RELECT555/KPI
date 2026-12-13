@@ -1,17 +1,18 @@
 import type { MockUser } from '../fixtures';
+import { weights } from '../weights';
 
 // Data of the employee screens of the dev mock (self-assessment, my result): one employee's metrics,
 // the projects directory and the snapshot of a published quarter. Plain data; the state that mutations
 // change lives in `self-assessment.ts`. Types are structural copies of the DTOs in `entities/review`
 // and `entities/result`: a mock must not import slices (it imitates the server).
 
-export type Size = 'S' | 'M' | 'L';
-
 export interface SeedItem {
   id: string;
   title: string | null;
   projectId: string | null;
-  size: Size | null;
+  weightId: string | null;
+  weight: number | null;
+  addedBy: 'employee' | 'manager';
   selfScore: number | null;
 }
 
@@ -35,7 +36,6 @@ export interface SeedReview {
           title: string;
           description: string;
           source: 'free' | 'projects';
-          weights: { s: number; m: number; l: number };
           items: SeedItem[];
         }
     >;
@@ -53,8 +53,12 @@ export const projects = [
 const [alpha, beta] = projects as [(typeof projects)[0], (typeof projects)[0]];
 
 const ID = (n: number) => `0b6f6e5a-6000-4000-8000-${String(n).padStart(12, '0')}`;
-const WEIGHTS = { s: 10, m: 15, l: 20 };
-const empty = (n: number): SeedItem => ({ id: ID(n), title: null, projectId: null, size: null, selfScore: null });
+const empty = (n: number): SeedItem => ({ id: ID(n), title: null, projectId: null, weightId: null, weight: null, addedBy: 'employee', selfScore: null });
+/** A position that took a weight of the dictionary by its name (S, M, L): the percent is copied. */
+const taking = (item: Omit<SeedItem, 'weightId' | 'weight' | 'addedBy'>, name: string): SeedItem => {
+  const found = weights.find((w) => w.name === name);
+  return { ...item, weightId: found?.id ?? null, weight: found?.percent ?? null, addedBy: 'employee' };
+};
 
 /** The metrics assigned to the employee, with criteria of both kinds, and no answers yet. */
 function blankReview(user: MockUser, periodId: string): SeedReview {
@@ -81,13 +85,13 @@ function blankReview(user: MockUser, periodId: string): SeedReview {
         id: ID(200),
         title: 'Проектная работа',
         description: 'Добавьте проекты, в которых участвовали, и оцените вклад.',
-        criteria: [{ id: ID(201), kind: 'manual', title: 'Вклад в проекты', description: '', source: 'projects', weights: WEIGHTS, items: [] }],
+        criteria: [{ id: ID(201), kind: 'manual', title: 'Вклад в проекты', description: '', source: 'projects', items: [] }],
       },
       {
         id: ID(300),
         title: 'Развитие',
         description: 'Обучение и инициативы вне проектов.',
-        criteria: [{ id: ID(301), kind: 'manual', title: 'Обучение и инициативы', description: '', source: 'free', weights: WEIGHTS, items: [] }],
+        criteria: [{ id: ID(301), kind: 'manual', title: 'Обучение и инициативы', description: '', source: 'free', items: [] }],
       },
     ],
   };
@@ -106,7 +110,7 @@ export function seedReview(user: MockUser, periodId: string, scenario: Scenario)
   if (scenario === 'draft') {
     // Half done: one score, one project: enough to see the preview move and the submit reason.
     fixed[0]!.item.selfScore = 80;
-    manual(work).items.push({ id: ID(11), title: null, projectId: alpha.id, size: 'M', selfScore: 90 });
+    manual(work).items.push(taking({ id: ID(11), title: null, projectId: alpha.id, selfScore: 90 }, 'M'));
     review.selfComment = '';
     return review;
   }
@@ -116,10 +120,10 @@ export function seedReview(user: MockUser, periodId: string, scenario: Scenario)
   fixed[1]!.item.selfScore = 85;
   fixed[2]!.item.selfScore = scenario === 'returned' ? 0 : 75;
   manual(work).items.push(
-    { id: ID(11), title: null, projectId: alpha.id, size: 'L', selfScore: 90 },
-    { id: ID(12), title: null, projectId: beta.id, size: 'M', selfScore: 85 },
+    taking({ id: ID(11), title: null, projectId: alpha.id, selfScore: 90 }, 'L'),
+    taking({ id: ID(12), title: null, projectId: beta.id, selfScore: 85 }, 'M'),
   );
-  manual(growth).items.push({ id: ID(13), title: 'Курс по архитектуре сервисов', projectId: null, size: 'M', selfScore: 100 });
+  manual(growth).items.push(taking({ id: ID(13), title: 'Курс по архитектуре сервисов', projectId: null, selfScore: 100 }, 'M'));
   review.selfComment = 'Закрыл релиз по Альфе, начал миграцию Беты.';
 
   if (scenario === 'returned') {
@@ -148,9 +152,9 @@ export function publishedResult(periodId: string) {
       { criterionId: ID(101), metricId: ID(100), criterionTitle: 'Отсутствие критичных дефектов', kind: 'fixed' as const, title: null, projectName: null, size: null, weight: 20, selfScore: 80, managerScore: 85 },
       { criterionId: ID(102), metricId: ID(100), criterionTitle: 'Соблюдение сроков', kind: 'fixed' as const, title: null, projectName: null, size: null, weight: 20, selfScore: 85, managerScore: 90 },
       { criterionId: ID(103), metricId: ID(100), criterionTitle: 'Качество кода и ревью', kind: 'fixed' as const, title: null, projectName: null, size: null, weight: 10, selfScore: 75, managerScore: 70 },
-      { criterionId: ID(201), metricId: ID(200), criterionTitle: 'Вклад в проекты', kind: 'manual' as const, title: null, projectName: 'Альфа', size: 'L' as const, weight: 20, selfScore: 90, managerScore: 95 },
-      { criterionId: ID(201), metricId: ID(200), criterionTitle: 'Вклад в проекты', kind: 'manual' as const, title: null, projectName: 'Бета', size: 'M' as const, weight: 15, selfScore: 85, managerScore: 80 },
-      { criterionId: ID(301), metricId: ID(300), criterionTitle: 'Обучение и инициативы', kind: 'manual' as const, title: 'Курс по архитектуре сервисов', projectName: null, size: 'M' as const, weight: 15, selfScore: 100, managerScore: 100 },
+      { criterionId: ID(201), metricId: ID(200), criterionTitle: 'Вклад в проекты', kind: 'manual' as const, title: null, projectName: 'Альфа', size: 'L', weight: 20, selfScore: 90, managerScore: 95 },
+      { criterionId: ID(201), metricId: ID(200), criterionTitle: 'Вклад в проекты', kind: 'manual' as const, title: null, projectName: 'Бета', size: 'M', weight: 15, selfScore: 85, managerScore: 80 },
+      { criterionId: ID(301), metricId: ID(300), criterionTitle: 'Обучение и инициативы', kind: 'manual' as const, title: 'Курс по архитектуре сервисов', projectName: null, size: 'M', weight: 15, selfScore: 100, managerScore: 100 },
     ],
     selfComment: 'Закрыл релиз по Альфе, начал миграцию Беты.',
     managerComment: 'Сильный квартал: релиз Альфы без откатов. В следующем — больше внимания срокам по Бете.',

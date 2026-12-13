@@ -1,7 +1,7 @@
 import { DEPARTMENT_ID, currentPeriodOf, employees, jobTitles } from '../fixtures';
 import { fail, ok, withViewer } from '../http';
 import type { MockHandlers, MockResponse } from '../types';
-import { currentScale, projects, registerMetricsUse } from './directories';
+import { projects, registerMetricsUse } from './directories';
 
 // Metrics and criteria of the mock. In-memory: mutations change the state below and a page
 // reload restores it. Enough of the server's rules to try every state of the screen:
@@ -22,7 +22,6 @@ interface MockCriterion {
   weight?: number | null;
   projectId?: string | null;
   source?: 'free' | 'projects' | null;
-  weights?: { s: number; m: number; l: number } | null;
   version: number;
 }
 
@@ -52,7 +51,7 @@ const metrics: MockMetric[] = [
 const criteria: MockCriterion[] = [
   { id: id(11), metricId: id(1), kind: 'fixed', title: 'Нет критичных дефектов после релиза', description: '', position: 0, weight: 30, projectId: null, version: 1 },
   { id: id(12), metricId: id(1), kind: 'fixed', title: 'Код-ревью проходит без возвратов', description: 'Доля изменений, принятых с первого раза.', position: 1, weight: 20, projectId: projects[0]?.id ?? null, version: 1 },
-  { id: id(21), metricId: id(2), kind: 'manual', title: 'Работа над проектами', description: 'Сотрудник перечисляет проекты и размер вклада.', position: 0, source: 'projects', weights: { s: 10, m: 15, l: 20 }, version: 1 },
+  { id: id(21), metricId: id(2), kind: 'manual', title: 'Работа над проектами', description: 'Сотрудник перечисляет проекты и размер вклада.', position: 0, source: 'projects', version: 1 },
   { id: id(22), metricId: id(2), kind: 'fixed', title: 'Задачи сданы в срок', description: '', position: 1, weight: 10, projectId: null, version: 1 },
   { id: id(31), metricId: id(3), kind: 'fixed', title: 'Помогает коллегам и делится знаниями', description: '', position: 2, weight: 30, projectId: null, version: 1 },
 ];
@@ -130,11 +129,10 @@ function applyCriterion(target: MockCriterion, body: Record<string, unknown>): M
     if (projectId !== null && !projects.some((p) => p.id === projectId)) {
       return fail(422, 'Validation', 'criterion.project_not_found');
     }
-    Object.assign(target, { weight, projectId, source: null, weights: null });
+    Object.assign(target, { weight, projectId, source: null });
   } else {
     const source = body['source'] === 'projects' ? 'projects' : 'free';
-    // The scale is COPIED at creation; a kept `weights` survives later scale edits.
-    Object.assign(target, { weight: null, projectId: null, source, weights: target.weights ?? currentScale() });
+    Object.assign(target, { weight: null, projectId: null, source });
   }
   return undefined;
 }
@@ -239,10 +237,13 @@ export const handlers: MockHandlers = {
     if (stale) return stale;
     const conflict = conflictOnce(criterion.id, 'criterion.version_conflict', () => ++criterion.version, patch['title']);
     if (conflict) return conflict;
-    if (patch['kind'] !== undefined && patch['kind'] !== criterion.kind) {
+    // A kind or a source (the metric's type) change drops what employees answered under it.
+    const retyped =
+      (patch['kind'] !== undefined && patch['kind'] !== criterion.kind) ||
+      (patch['source'] !== undefined && patch['source'] !== (criterion.source ?? undefined));
+    if (retyped) {
       const reset = resetNeeded(criterion.metricId, patch['confirmReset']);
       if (reset) return reset;
-      criterion.weights = null;
     }
     const invalid = applyCriterion(criterion, patch);
     if (invalid) return invalid;
@@ -261,23 +262,6 @@ export const handlers: MockHandlers = {
     if (reset) return reset;
     criteria.splice(index, 1);
     criteriaOf(criterion.metricId).forEach((c, position) => (c.position = position));
-    return { status: 204 };
-  }, 'metric.manage'),
-
-  'POST /metrics/:id/criteria/reorder': withViewer((_viewer, _request, { params, body }) => {
-    if (locked()) return lockedResponse();
-    const metric = metrics.find((m) => m.id === params['id']);
-    if (!metric) return fail(404, 'NotFound', 'metric.not_found');
-    const { ids, version } = (body ?? {}) as { ids?: unknown; version?: unknown };
-    const stale = staleVersion(metric.version, version, 'metric.version_conflict');
-    if (stale) return stale;
-    const own = criteriaOf(metric.id);
-    if (!isStringArray(ids) || !sameSet(ids, own.map((c) => c.id))) return fail(422, 'Validation', 'validation.invalid');
-    ids.forEach((criterionId, position) => {
-      const c = criteria.find((x) => x.id === criterionId);
-      if (c) c.position = position;
-    });
-    metric.version += 1;
     return { status: 204 };
   }, 'metric.manage'),
 };

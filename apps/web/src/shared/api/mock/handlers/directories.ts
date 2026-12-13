@@ -2,9 +2,10 @@ import { DEPARTMENT_ID, currentPeriodOf, jobTitles, users } from '../fixtures';
 import { fail, ok, withViewer } from '../http';
 import type { MockHandlers } from '../types';
 import { projects } from './employee-seed';
+import { weightById, weights, weightUse, type MockWeight } from '../weights';
 
 // Directories of the mock: job titles (the shared `jobTitles` of fixtures, so the team
-// screens agree), the S/M/L weight scale and the projects. Mutations change this in-memory
+// screens agree), the weights dictionary («name — %», as many as the admin wants) and the projects. Mutations change this in-memory
 // state; a page reload restores it. `metrics.ts` registers which titles its metrics use, so deleting one in use answers 409.
 //
 // To see the states in a browser:
@@ -19,8 +20,6 @@ const consumedConflicts = new Set<string>();
 const versionOf = (id: string): number => titleVersions.get(id) ?? 1;
 const dto = (j: { id: string; name: string }) => ({ id: j.id, name: j.name, version: versionOf(j.id) });
 
-const scale = { s: 10, m: 15, l: 20, version: 1 };
-
 /** Set by `metrics.ts`: which job titles metrics are assigned to. */
 let metricsUse: () => string[] = () => [];
 export const registerMetricsUse = (fn: () => string[]): void => {
@@ -31,12 +30,9 @@ export const isJobTitleAssigned = (id: string): boolean =>
   users.some((u) => u.jobTitleId === id) || metricsUse().includes(id);
 
 const lockedPeriod = () => currentPeriodOf(DEPARTMENT_ID)?.status === 'published';
-const isScaleValid = (s: unknown, m: unknown, l: unknown): boolean =>
-  [s, m, l].every((v) => typeof v === 'number' && Number.isInteger(v)) &&
-  (s as number) >= 1 &&
-  (s as number) < (m as number) &&
-  (m as number) < (l as number) &&
-  (l as number) <= 100;
+const isPercent = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 100;
+const weightName = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+const invalidWeight = () => fail(422, 'Validation', 'weight.invalid');
 
 const nameOf = (body: unknown): string => {
   const { name } = (body ?? {}) as { name?: unknown };
@@ -93,17 +89,41 @@ export const handlers: MockHandlers = {
 
   'GET /projects': withViewer(() => ok(projects), 'directory.read'),
 
-  'GET /weight-scale': withViewer(() => ok(scale), 'directory.read'),
+  'GET /weights': withViewer(() => ok(weights), 'directory.read'),
 
-  'PUT /weight-scale': withViewer((_viewer, _request, { body }) => {
-    const { s, m, l, version } = (body ?? {}) as Record<string, unknown>;
+  'POST /weights': withViewer((_viewer, _request, { body }) => {
+    const input = (body ?? {}) as { name?: unknown; percent?: unknown };
     if (lockedPeriod()) return fail(409, 'Conflict', 'period.locked');
-    if (version !== scale.version) return fail(409, 'Conflict', 'weight_scale.version_conflict', { currentVersion: scale.version });
-    if (!isScaleValid(s, m, l)) return fail(422, 'Validation', 'weight_scale.invalid');
-    Object.assign(scale, { s, m, l, version: scale.version + 1 });
-    return ok(scale);
+    const name = weightName(input.name);
+    if (name === '' || name.length > 50 || !isPercent(input.percent)) return invalidWeight();
+    if (weights.some((w) => w.name.toLowerCase() === name.toLowerCase())) return fail(409, 'Conflict', 'weight.name_taken');
+    const created: MockWeight = { id: crypto.randomUUID(), departmentId: DEPARTMENT_ID, name, percent: input.percent, version: 1 };
+    weights.push(created);
+    return ok(created, 201);
+  }, 'directory.manage'),
+
+  'PATCH /weights/:id': withViewer((_viewer, _request, { params, body }) => {
+    const weight = weightById(params['id']);
+    if (!weight) return fail(404, 'NotFound', 'weight.not_found');
+    const input = (body ?? {}) as { name?: unknown; percent?: unknown; version?: unknown };
+    if (lockedPeriod()) return fail(409, 'Conflict', 'period.locked');
+    if (input.version !== weight.version) return fail(409, 'Conflict', 'weight.version_conflict', { currentVersion: weight.version });
+    const name = input.name === undefined ? weight.name : weightName(input.name);
+    const percent = input.percent === undefined ? weight.percent : input.percent;
+    if (name === '' || name.length > 50 || !isPercent(percent)) return invalidWeight();
+    if (weights.some((w) => w.id !== weight.id && w.name.toLowerCase() === name.toLowerCase())) return fail(409, 'Conflict', 'weight.name_taken');
+    Object.assign(weight, { name, percent, version: weight.version + 1 });
+    return ok(weight);
+  }, 'directory.manage'),
+
+  'DELETE /weights/:id': withViewer((_viewer, _request, { params, query }) => {
+    const index = weights.findIndex((w) => w.id === params['id']);
+    const weight = weights[index];
+    if (!weight) return fail(404, 'NotFound', 'weight.not_found');
+    if (lockedPeriod()) return fail(409, 'Conflict', 'period.locked');
+    if (Number(query.get('version')) !== weight.version) return fail(409, 'Conflict', 'weight.version_conflict', { currentVersion: weight.version });
+    if (weightUse()(weight.id)) return fail(409, 'Conflict', 'weight.in_use');
+    weights.splice(index, 1);
+    return { status: 204 };
   }, 'directory.manage'),
 };
-
-/** The scale as new criteria copy it. */
-export const currentScale = (): { s: number; m: number; l: number } => ({ s: scale.s, m: scale.m, l: scale.l });
