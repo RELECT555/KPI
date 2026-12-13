@@ -11,7 +11,7 @@ export type ChangeKind = 'created' | 'updated' | 'deleted' | 'submitted' | 'revi
 export interface ChangeRecord {
   /** `null` for a change outside any department (a department itself, an administrator). */
   departmentId: DepartmentId | null;
-  /** `metric`, `user`, `weight_scale`, … */
+  /** `metric`, `user`, `weight`, … */
   recordType: string;
   recordId: string;
   /** The version the change produced; `null` for an event without one. */

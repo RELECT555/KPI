@@ -11,7 +11,7 @@ import {
   DrizzleAzureProjectsRepository,
   DrizzleJobTitleRepository,
   DrizzleProjectRepository,
-  DrizzleWeightScaleRepository,
+  DrizzleWeightRepository,
   makeAzureProjectsSource,
   registerAzureProjectRoutes,
   registerDirectoryRoutes,
@@ -127,7 +127,7 @@ export async function buildContainer(overrides: { azureClient?: AzureClient } = 
   const departmentRepo = new DrizzleDepartmentRepository();
   const jobTitleRepo = new DrizzleJobTitleRepository();
   const projectRepo = new DrizzleProjectRepository();
-  const weightScaleRepo = new DrizzleWeightScaleRepository();
+  const weightRepo = new DrizzleWeightRepository();
   const periodRepo = new DrizzlePeriodRepository();
   const metricRepo = new DrizzleMetricRepository();
   const criterionRepo = new DrizzleCriterionRepository();
@@ -198,12 +198,10 @@ export async function buildContainer(overrides: { azureClient?: AzureClient } = 
     projects: projectRepo,
     azureProjects: new DrizzleAzureProjectsRepository(),
     azureProjectsSource: makeAzureProjectsSource(azureClient),
-    weightScales: weightScaleRepo,
+    weights: weightRepo,
     departments: departmentRepo,
     checker,
     recorder: activity.recorder,
-    // INV-2: a published quarter closes the weight scale.
-    guards: [periods.gate],
     idempotency,
     runInTx,
     clock,
@@ -215,7 +213,6 @@ export async function buildContainer(overrides: { azureClient?: AzureClient } = 
     criteria: criterionRepo,
     jobTitles: jobTitleRepo,
     projects: projectRepo,
-    weightScales: weightScaleRepo,
     periodGate: periods.gate,
     // `metricsAssigned` reads the title of the viewer; `metrics` has no edge to `users`.
     viewerJobTitles: buildReadUserJobTitle(accountRepo),
@@ -242,6 +239,7 @@ export async function buildContainer(overrides: { azureClient?: AzureClient } = 
     projects: projectRepo,
     employees: employeeProfiles,
     jobTitles: jobTitleRepo,
+    weights: weightRepo,
     checker,
     recorder: activity.recorder,
     runInTx,

@@ -39,28 +39,30 @@ export const projectSchema = z
 
 export const projectListSchema = z.array(projectSchema).register(z.globalRegistry, { id: 'ProjectList' });
 
-export const weightScaleSchema = z
-  .object({
-    departmentId: z.uuid(),
-    s: z.number(),
-    m: z.number(),
-    l: z.number(),
-    version: z.number().int(),
-  })
+export const weightSchema = z
+  .object({ id: z.uuid(), departmentId: z.uuid(), name: z.string(), percent: z.number(), version: z.number().int() })
   .strict()
-  .register(z.globalRegistry, { id: 'WeightScale' });
+  .register(z.globalRegistry, { id: 'Weight' });
 
-// 1 ≤ S < M < L ≤ 100 is enforced by the use-case (`weight_scale.invalid`, 422),
-// so the rule has one home (`@kpi/scoring`); Zod checks only the shape.
-export const setWeightScaleBodySchema = z
+export const weightListSchema = z.array(weightSchema).register(z.globalRegistry, { id: 'WeightList' });
+
+// The 1–100 range and the two decimals are checked by the use-case (`weight.invalid`, 422): one home for the rule.
+export const createWeightBodySchema = z
   .object({
-    s: z.number().int(),
-    m: z.number().int(),
-    l: z.number().int(),
-    version: z.number().int().positive(),
+    name: z.string().trim().min(1).max(50),
+    percent: z.number(),
+    // Counts for an administrator only; ignored for everyone else (04-contracts §7).
+    departmentId: z.uuid().optional(),
   })
   .strict()
-  .register(z.globalRegistry, { id: 'WeightScaleSetBody' });
+  .register(z.globalRegistry, { id: 'WeightCreateBody' });
+
+export const updateWeightBodySchema = z
+  .object({ name: z.string().trim().min(1).max(50), percent: z.number(), version: z.number().int().positive() })
+  .strict()
+  .register(z.globalRegistry, { id: 'WeightUpdateBody' });
+
+export const deleteWeightQuerySchema = z.object({ version: z.coerce.number().int().positive() }).strict();
 
 export const azureProjectSchema = z
   .object({

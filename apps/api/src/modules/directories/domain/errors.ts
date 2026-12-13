@@ -24,9 +24,27 @@ export class JobTitleInUseError extends ConflictError {
   }
 }
 
-export class WeightScaleVersionConflictError extends ConflictError {
+export class WeightNotFoundError extends NotFoundError {
+  constructor() {
+    super('Weight not found', {}, 'weight.not_found');
+  }
+}
+
+export class WeightNameTakenError extends ConflictError {
+  constructor() {
+    super('A weight with this name already exists in the department', {}, 'weight.name_taken');
+  }
+}
+
+export class WeightVersionConflictError extends ConflictError {
   constructor(currentVersion: number) {
-    super('The weight scale was changed meanwhile', { currentVersion }, 'weight_scale.version_conflict');
+    super('The weight was changed meanwhile', { currentVersion }, 'weight.version_conflict');
+  }
+}
+
+export class WeightInUseError extends ConflictError {
+  constructor() {
+    super('The weight is used by a criterion of an assessment', {}, 'weight.in_use');
   }
 }
 

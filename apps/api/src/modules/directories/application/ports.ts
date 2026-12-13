@@ -1,10 +1,9 @@
-import type { MetricWeights } from '@kpi/scoring';
 import type { TxScoped } from '../../../platform/unit-of-work/index.js';
-import type { DepartmentId, JobTitleId, ProjectId } from '../../../shared/ids/index.js';
+import type { DepartmentId, JobTitleId, ProjectId, WeightId } from '../../../shared/ids/index.js';
 import type { AzureProjectDto, AzureProjectRaw, AzureProjectRecord } from '../domain/azure-project.js';
 import type { JobTitle } from '../domain/job-title.js';
 import type { Project } from '../domain/project.js';
-import type { WeightScale } from '../domain/weight-scale.js';
+import type { Weight } from '../domain/weight.js';
 
 export type JobTitleUpdate =
   | { kind: 'updated'; jobTitle: JobTitle }
@@ -28,15 +27,27 @@ export interface JobTitleRepository extends TxScoped<JobTitleRepository> {
   delete(id: JobTitleId, version: number): Promise<JobTitleDelete>;
 }
 
-export type WeightScaleUpdate =
-  | { kind: 'updated'; scale: WeightScale }
+export type WeightUpdate =
+  | { kind: 'updated'; weight: Weight }
   | { kind: 'stale'; currentVersion: number }
-  | { kind: 'missing' };
+  | { kind: 'missing' }
+  | { kind: 'name_taken' };
 
-export interface WeightScaleRepository extends TxScoped<WeightScaleRepository> {
-  findInDepartment(departmentId: DepartmentId): Promise<WeightScale | null>;
-  insert(input: { id: string; departmentId: DepartmentId; weights: MetricWeights; now: Date }): Promise<void>;
-  update(departmentId: DepartmentId, patch: { weights: MetricWeights; version: number; now: Date }): Promise<WeightScaleUpdate>;
+export type WeightDelete = { kind: 'deleted' } | { kind: 'stale'; currentVersion: number } | { kind: 'missing' } | { kind: 'in_use' };
+
+export interface WeightRepository extends TxScoped<WeightRepository> {
+  /** Smallest percent first, then by name. */
+  listInDepartment(departmentId: DepartmentId): Promise<Weight[]>;
+  findInDepartment(departmentId: DepartmentId, id: WeightId): Promise<Weight | null>;
+  /** INV-1 exception: the by-id routes of an administrator (04-contracts §7). */
+  findAnyDepartment(id: WeightId): Promise<Weight | null>;
+  /** `null` when the name is taken in the department (case-insensitive). */
+  insert(input: { id: WeightId; departmentId: DepartmentId; name: string; percent: number; now: Date }): Promise<Weight | null>;
+  /** The starting weights of a new department. */
+  insertMany(items: readonly { id: WeightId; departmentId: DepartmentId; name: string; percent: number }[], now: Date): Promise<void>;
+  update(id: WeightId, patch: { name: string; percent: number; version: number; now: Date }): Promise<WeightUpdate>;
+  /** Refused as `in_use` while a criterion of an assessment still carries the weight (the foreign key says so). */
+  delete(id: WeightId, version: number): Promise<WeightDelete>;
 }
 
 export type ProjectDelete = { kind: 'deleted' } | { kind: 'missing' } | { kind: 'in_use' };

@@ -8,6 +8,6 @@ export const directoriesActions: readonly ActionDeclaration[] = [
   { key: DIRECTORY_READ, name: { ru: 'Читать справочники', en: 'Read directories' } },
   {
     key: DIRECTORY_MANAGE,
-    name: { ru: 'Вести справочники: должности, шкала весов, проекты', en: 'Manage directories: job titles, weight scale, projects' },
+    name: { ru: 'Вести справочники: должности, веса, проекты', en: 'Manage directories: job titles, weights, projects' },
   },
 ];

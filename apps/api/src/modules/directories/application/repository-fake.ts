@@ -1,8 +1,8 @@
-import { brand, type DepartmentId, type JobTitleId, type ProjectId } from '../../../shared/ids/index.js';
+import { brand, type DepartmentId, type JobTitleId, type ProjectId, type WeightId } from '../../../shared/ids/index.js';
 import type { JobTitle } from '../domain/job-title.js';
-import type { WeightScale } from '../domain/weight-scale.js';
+import type { Weight } from '../domain/weight.js';
 import type { Project } from '../domain/project.js';
-import type { AzureProjectsRepository, JobTitleRepository, ProjectRepository, WeightScaleRepository } from './ports.js';
+import type { AzureProjectsRepository, JobTitleRepository, ProjectRepository, WeightRepository } from './ports.js';
 
 // Literal fakes for use-case tests: a test overrides what it needs, every other
 // method throws so an unexpected call is loud.
@@ -24,8 +24,8 @@ function unexpected<T extends object>(name: string, overrides: Partial<T>): T {
 export const fakeJobTitleRepository = (overrides: Partial<JobTitleRepository> = {}): JobTitleRepository =>
   unexpected<JobTitleRepository>('JobTitleRepository', overrides);
 
-export const fakeWeightScaleRepository = (overrides: Partial<WeightScaleRepository> = {}): WeightScaleRepository =>
-  unexpected<WeightScaleRepository>('WeightScaleRepository', overrides);
+export const fakeWeightRepository = (overrides: Partial<WeightRepository> = {}): WeightRepository =>
+  unexpected<WeightRepository>('WeightRepository', overrides);
 
 export const fakeProjectRepository = (overrides: Partial<ProjectRepository> = {}): ProjectRepository =>
   unexpected<ProjectRepository>('ProjectRepository', overrides);
@@ -48,11 +48,10 @@ export const jobTitle = (id: string, departmentId: DepartmentId, name = 'Раз�
   version,
 });
 
-export const weightScale = (departmentId: DepartmentId, s = 10, m = 15, l = 20, version = 1): WeightScale => ({
-  id: 'scale-1',
+export const weight = (id: string, departmentId: DepartmentId, name = 'M', percent = 15, version = 1): Weight => ({
+  id: brand<WeightId>(id),
   departmentId,
-  s,
-  m,
-  l,
+  name,
+  percent,
   version,
 });

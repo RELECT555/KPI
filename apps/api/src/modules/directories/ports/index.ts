@@ -1,4 +1,4 @@
-import type { DepartmentId, JobTitleId, ProjectId } from '../../../shared/ids/index.js';
+import type { DepartmentId, JobTitleId, ProjectId, WeightId } from '../../../shared/ids/index.js';
 
 // Public surface of `directories` for modules that list it in `deps`.
 // Narrow, named by need; returns DTOs, not domain objects.
@@ -14,15 +14,17 @@ export interface ReadJobTitles {
   find(departmentId: DepartmentId, id: JobTitleId): Promise<JobTitleDto | null>;
 }
 
-export interface WeightScaleDto {
-  s: number;
-  m: number;
-  l: number;
+export interface WeightDto {
+  id: WeightId;
+  departmentId: DepartmentId;
+  name: string;
+  /** The percent of the bonus a criterion of this weight carries. */
+  percent: number;
 }
 
-/** The S/M/L scale of one department: `metrics` copies it into a new manual criterion. */
-export interface ReadWeightScale {
-  find(departmentId: DepartmentId): Promise<WeightScaleDto | null>;
+/** The dictionary of weights of one department (`reviews`: a position picks one, and keeps a copy of its percent). */
+export interface ReadWeights {
+  listForDepartment(departmentId: DepartmentId): Promise<WeightDto[]>;
 }
 
 /** One project of one department: "is this project from THIS department?" (INV-1). */

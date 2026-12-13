@@ -1,34 +1,36 @@
 import type { Clock, IdGenerator } from '../../platform/clock/index.js';
-import type { DepartmentLockGuard, PermissionChecker } from '../../platform/extensions/index.js';
+import type { PermissionChecker } from '../../platform/extensions/index.js';
 import type { IdempotencyStore } from '../../platform/idempotency/index.js';
 import type { TxRunner } from '../../platform/unit-of-work/index.js';
 import type { ChangeRecorder } from '../activity/ports/index.js';
 import type { ReadDepartment } from '../departments/ports/index.js';
 import { makeAttachProjects } from './application/attach-projects.js';
 import { makeCreateJobTitle } from './application/create-job-title.js';
+import { makeCreateWeight } from './application/create-weight.js';
 import { makeDeleteJobTitle } from './application/delete-job-title.js';
+import { makeDeleteWeight } from './application/delete-weight.js';
 import { makeDetachProject } from './application/detach-project.js';
 import { makeDepartmentDefaults } from './application/extensions/department-defaults.js';
-import { makeGetWeightScale } from './application/get-weight-scale.js';
 import { makeListAzureProjects } from './application/list-azure-projects.js';
 import { makeListJobTitles } from './application/list-job-titles.js';
 import { makeListProjects } from './application/list-projects.js';
+import { makeListWeights } from './application/list-weights.js';
 import type {
   AzureProjectsRepository,
   AzureProjectsSource,
   JobTitleRepository,
   ProjectRepository,
-  WeightScaleRepository,
+  WeightRepository,
 } from './application/ports.js';
-import { makeSetWeightScale } from './application/set-weight-scale.js';
 import { makeSyncAzureProjects } from './application/sync-azure-projects.js';
 import { makeUpdateJobTitle } from './application/update-job-title.js';
+import { makeUpdateWeight } from './application/update-weight.js';
 
 export { makeAzureProjectsSource } from './adapters/outbound/azure-projects-source.js';
 export { DrizzleAzureProjectsRepository } from './adapters/outbound/drizzle-azure-projects-repository.js';
 export { DrizzleJobTitleRepository } from './adapters/outbound/drizzle-job-title-repository.js';
 export { DrizzleProjectRepository } from './adapters/outbound/drizzle-project-repository.js';
-export { DrizzleWeightScaleRepository } from './adapters/outbound/drizzle-weight-scale-repository.js';
+export { DrizzleWeightRepository } from './adapters/outbound/drizzle-weight-repository.js';
 export { registerAzureProjectRoutes } from './adapters/inbound/azure-routes.js';
 export { registerDirectoryRoutes } from './adapters/inbound/routes.js';
 
@@ -38,11 +40,10 @@ export function buildDirectoriesModule(deps: {
   azureProjects: AzureProjectsRepository;
   /** The organization is read over the network, outside every transaction. */
   azureProjectsSource: AzureProjectsSource;
-  weightScales: WeightScaleRepository;
+  weights: WeightRepository;
   departments: ReadDepartment;
   checker: PermissionChecker;
   recorder: ChangeRecorder;
-  guards: readonly DepartmentLockGuard[];
   idempotency: IdempotencyStore;
   runInTx: TxRunner;
   clock: Clock;
@@ -58,9 +59,11 @@ export function buildDirectoriesModule(deps: {
     updateJobTitle: makeUpdateJobTitle(deps),
     deleteJobTitle: makeDeleteJobTitle(deps),
     listProjects: makeListProjects(deps),
-    getWeightScale: makeGetWeightScale(deps),
-    setWeightScale: makeSetWeightScale(deps),
-    /** Registered with `departments`: scale and starting titles of a new department. */
+    listWeights: makeListWeights(deps),
+    createWeight: makeCreateWeight(deps),
+    updateWeight: makeUpdateWeight(deps),
+    deleteWeight: makeDeleteWeight(deps),
+    /** Registered with `departments`: starting weights and titles of a new department. */
     departmentDefaults: makeDepartmentDefaults(deps),
   };
 }

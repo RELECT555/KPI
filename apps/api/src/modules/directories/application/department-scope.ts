@@ -1,7 +1,8 @@
 import type { Viewer } from '../../../platform/extensions/index.js';
-import type { JobTitleId } from '../../../shared/ids/index.js';
+import type { JobTitleId, WeightId } from '../../../shared/ids/index.js';
 import type { JobTitle } from '../domain/job-title.js';
-import type { JobTitleRepository } from './ports.js';
+import type { Weight } from '../domain/weight.js';
+import type { JobTitleRepository, WeightRepository } from './ports.js';
 
 /**
  * The job title behind a by-id route. An administrator addresses the row by id
@@ -14,3 +15,8 @@ export async function locateJobTitle(repo: JobTitleRepository, viewer: Viewer, i
   return viewer.departmentId === null ? null : repo.findInDepartment(viewer.departmentId, id);
 }
 
+/** The same rule for the weight behind a by-id route. */
+export async function locateWeight(repo: WeightRepository, viewer: Viewer, id: WeightId): Promise<Weight | null> {
+  if (viewer.isAdmin) return repo.findAnyDepartment(id);
+  return viewer.departmentId === null ? null : repo.findInDepartment(viewer.departmentId, id);
+}

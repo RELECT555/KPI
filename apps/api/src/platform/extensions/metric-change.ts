@@ -43,7 +43,14 @@ export interface MetricChangeListener {
 export interface PeriodPlanChange {
   departmentId: DepartmentId;
   periodId: PeriodId;
+  /** The metrics whose membership changed (added or removed). */
   metrics: readonly { id: string; jobTitleIds: readonly JobTitleId[] }[];
+  /** Ids among `metrics` that left the plan. */
+  removedIds: readonly string[];
+  /** The plan after the change. */
+  plan: readonly string[];
+  /** The quarter had no plan until now (it followed the job title): its reviews get their metrics chosen now. */
+  converted: boolean;
 }
 export interface PeriodPlanChangeListener {
   previewInTx(tx: Tx, change: PeriodPlanChange): Promise<ResetImpact>;

@@ -9,7 +9,7 @@ import type { Tx } from '../unit-of-work/index.js';
 
 /**
  * `departments` calls it when a department is created; `directories` gives the
- * new department its weight scale (10/15/20) and the starting job titles. An
+ * new department its weights (S 10 / M 15 / L 20) and the starting job titles. An
  * extension point because `departments` sits below `directories` in the graph.
  */
 export interface DepartmentCreatedListener {
@@ -17,7 +17,7 @@ export interface DepartmentCreatedListener {
 }
 
 /**
- * `directories` asks before writing department settings (the weight scale):
+ * `directories` asks before writing department settings (the weights dictionary):
  * refuses with `period.locked` once the latest period is published (INV-2).
  * `periods` implements it in phase 5; until then nobody is registered.
  */

@@ -3,8 +3,8 @@
     {
       "key": "directory.manage",
       "name": {
-        "ru": "Вести справочники: должности, шкала весов, проекты",
-        "en": "Manage directories: job titles, weight scale, projects"
+        "ru": "Вести справочники: должности, веса, проекты",
+        "en": "Manage directories: job titles, weights, projects"
       }
     },
     {

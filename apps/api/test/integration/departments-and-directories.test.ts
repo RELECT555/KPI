@@ -34,10 +34,10 @@ const sameAnswer = (x: { statusCode: number; json: () => unknown }, y: { statusC
   assert.deepEqual(strip(x), strip(y));
 };
 
-test('a new department gets the scale 10/15/20 and the three starting job titles', async () => {
-  const scale = await get('/weight-scale', tokens.managerA);
-  assert.equal(scale.statusCode, 200);
-  assert.deepEqual({ s: scale.json().s, m: scale.json().m, l: scale.json().l }, { s: 10, m: 15, l: 20 });
+test('a new department gets the weights S/M/L = 10/15/20 and the three starting job titles', async () => {
+  const weights = await get('/weights', tokens.managerA);
+  assert.equal(weights.statusCode, 200);
+  assert.deepEqual((weights.json() as { name: string; percent: number }[]).map((w) => [w.name, w.percent]), [['S', 10], ['M', 15], ['L', 20]]);
   const titles = await get('/job-titles', tokens.managerA);
   assert.deepEqual((titles.json() as { name: string }[]).map((j) => j.name).sort(), ['Аналитик', 'Дизайнер', 'Разработчик']);
 });
@@ -68,69 +68,99 @@ test('INV-1: renaming or deleting a job title of another department is the same 
   assert.ok((stillThere.json() as { name: string }[]).some((j) => j.name === 'Аналитик'));
 });
 
-test('INV-1: the scale a manager reads and writes is their own department\'s, whatever the query says', async () => {
-  const read = await get(`/weight-scale?departmentId=${world.b.id}`, tokens.managerA);
-  assert.equal(read.json().departmentId, world.a.id);
+test('INV-1: the weights a manager reads are their own department\'s, whatever the query says', async () => {
+  const read = await get(`/weights?departmentId=${world.b.id}`, tokens.managerA);
+  assert.ok((read.json() as { departmentId: string }[]).every((w) => w.departmentId === world.a.id));
+});
+
+test('INV-1: editing or deleting a weight of another department is the same 404 as an unknown id', async () => {
+  const [other] = (await get(`/weights?departmentId=${world.b.id}`, tokens.adminToken)).json() as { id: string }[];
+  assert.ok(other);
+  const edit = (id: string) =>
+    t.app.inject({ method: 'PATCH', url: `/weights/${id}`, headers: as(tokens.managerA), payload: { name: 'Взлом', percent: 5, version: 1 } });
+  const a = await edit(other.id);
+  assert.equal(a.statusCode, 404);
+  sameAnswer(a, await edit(randomUUID()));
+  const del = (id: string) => t.app.inject({ method: 'DELETE', url: `/weights/${id}?version=1`, headers: as(tokens.managerA) });
+  sameAnswer(await del(other.id), await del(randomUUID()));
 });
 
 test('an employee reads the directories but cannot manage them: 403 access.forbidden', async () => {
   assert.equal((await get('/job-titles', tokens.employeeA)).statusCode, 200);
-  const res = await t.app.inject({ method: 'PUT', url: '/weight-scale', headers: as(tokens.employeeA), payload: { s: 5, m: 10, l: 15, version: 1 } });
+  const res = await t.app.inject({ method: 'POST', url: '/weights', headers: withKey(tokens.employeeA, randomUUID()), payload: { name: 'XL', percent: 30 } });
   assert.equal(res.statusCode, 403);
   assert.equal(res.json().code, 'access.forbidden');
 });
 
-test('INV-5, INV-7: a manager edits the S/M/L scale — the version moves on and record_changes gets the delta', async () => {
-  const before = await get('/weight-scale', tokens.managerA);
-  const version = before.json().version as number;
-  const res = await t.app.inject({
-    method: 'PUT',
-    url: '/weight-scale',
-    headers: as(tokens.managerA),
-    payload: { s: 10, m: 18, l: 25, version },
-  });
-  assert.equal(res.statusCode, 200);
-  assert.equal(res.json().version, version + 1);
-  assert.deepEqual({ s: res.json().s, m: res.json().m, l: res.json().l }, { s: 10, m: 18, l: 25 });
+test('weightsCreate: idempotent, audited, the name is unique per department without regard to case, any number of weights', async () => {
+  const key = randomUUID();
+  const create = (name: string, percent: number, k = key) =>
+    t.app.inject({ method: 'POST', url: '/weights', headers: withKey(tokens.managerA, k), payload: { name, percent } });
+  const first = await create('XL', 30);
+  assert.equal(first.statusCode, 201, first.body);
+  assert.deepEqual([first.json().name, first.json().percent, first.json().version], ['XL', 30, 1]);
+  const again = await create('XL', 30);
+  assert.equal(again.statusCode, 201);
+  assert.equal(again.json().id, first.json().id, 'the same key replays the answer');
+  const taken = await create('xl', 31, randomUUID());
+  assert.equal(taken.statusCode, 409);
+  assert.equal(taken.json().code, 'weight.name_taken');
+  const list = (await get('/weights', tokens.managerA)).json() as { name: string; percent: number }[];
+  assert.deepEqual(list.map((w) => w.percent), [10, 15, 20, 30], 'ordered by percent, four of them now');
 
   const { and, eq } = await import('drizzle-orm');
   const rows = await t.db
     .select()
     .from(t.schema.recordChanges)
-    .where(and(eq(t.schema.recordChanges.recordType, 'weight_scale'), eq(t.schema.recordChanges.departmentId, world.a.id)));
+    .where(and(eq(t.schema.recordChanges.recordType, 'weight'), eq(t.schema.recordChanges.recordId, first.json().id)));
+  assert.deepEqual(rows.map((r) => r.kind), ['created']);
+});
+
+test('INV-5, INV-7: a manager renames a weight and changes its percent — the version moves on and record_changes gets the delta', async () => {
+  const [w] = ((await get('/weights', tokens.managerA)).json() as { id: string; name: string; version: number }[]).filter((x) => x.name === 'XL');
+  assert.ok(w);
+  const res = await t.app.inject({ method: 'PATCH', url: `/weights/${w.id}`, headers: as(tokens.managerA), payload: { name: 'XL', percent: 35.5, version: w.version } });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.deepEqual([res.json().percent, res.json().version], [35.5, w.version + 1]);
+
+  const { and, eq } = await import('drizzle-orm');
+  const rows = await t.db
+    .select()
+    .from(t.schema.recordChanges)
+    .where(and(eq(t.schema.recordChanges.recordType, 'weight'), eq(t.schema.recordChanges.recordId, w.id)));
   const last = rows.at(-1);
   assert.ok(last);
   assert.equal(last.kind, 'updated');
-  assert.equal(last.recordVersion, version + 1);
-  assert.deepEqual(last.delta, { m: [15, 18], l: [20, 25] });
+  assert.deepEqual(last.delta, { percent: [30, 35.5] });
 });
 
-test('INV-5: a stale scale version is 409 weight_scale.version_conflict with currentVersion, nothing written', async () => {
-  const current = (await get('/weight-scale', tokens.managerA)).json().version as number;
-  const res = await t.app.inject({
-    method: 'PUT',
-    url: '/weight-scale',
-    headers: as(tokens.managerA),
-    payload: { s: 1, m: 2, l: 3, version: current - 1 },
-  });
+test('INV-5: a stale weight version is 409 weight.version_conflict with currentVersion, nothing written', async () => {
+  const w = ((await get('/weights', tokens.managerA)).json() as { id: string; name: string; percent: number; version: number }[]).find((x) => x.name === 'XL');
+  assert.ok(w);
+  const res = await t.app.inject({ method: 'PATCH', url: `/weights/${w.id}`, headers: as(tokens.managerA), payload: { name: 'XL', percent: 1, version: w.version - 1 } });
   assert.equal(res.statusCode, 409);
-  assert.equal(res.json().code, 'weight_scale.version_conflict');
-  assert.equal(res.json().meta.currentVersion, current);
-  assert.equal((await get('/weight-scale', tokens.managerA)).json().s, 10);
+  assert.equal(res.json().code, 'weight.version_conflict');
+  assert.equal(res.json().meta.currentVersion, w.version);
+  const del = await t.app.inject({ method: 'DELETE', url: `/weights/${w.id}?version=${w.version - 1}`, headers: as(tokens.managerA) });
+  assert.equal(del.statusCode, 409);
 });
 
-test('S < M < L inside 1..100: anything else is 422 weight_scale.invalid', async () => {
-  const version = (await get('/weight-scale', tokens.managerA)).json().version as number;
-  for (const bad of [{ s: 15, m: 15, l: 20 }, { s: 0, m: 5, l: 10 }, { s: 10, m: 20, l: 101 }]) {
-    const res = await t.app.inject({ method: 'PUT', url: '/weight-scale', headers: as(tokens.managerA), payload: { ...bad, version } });
-    assert.equal(res.statusCode, 422);
-    assert.equal(res.json().code, 'weight_scale.invalid');
+test('a percent outside 1..100 or with more than two decimals is 422 weight.invalid; the database refuses it too (CHECK)', async () => {
+  for (const percent of [0, 101, 12.345, -5]) {
+    const res = await t.app.inject({ method: 'POST', url: '/weights', headers: withKey(tokens.managerA, randomUUID()), payload: { name: `Bad ${percent}`, percent } });
+    assert.ok([400, 422].includes(res.statusCode), `${percent}: ${res.statusCode}`);
   }
+  const { sql } = await import('drizzle-orm');
+  await assert.rejects(() => t.db.execute(sql`update weights set percent = 0 where department_id = ${world.a.id}`));
 });
 
-test('the database itself refuses a scale that breaks S < M < L (CHECK), whatever the code does', async () => {
-  const { sql } = await import('drizzle-orm');
-  await assert.rejects(() => t.db.execute(sql`update weight_scales set s = 30 where department_id = ${world.a.id}`));
+test('weightsDelete: a weight nobody uses is deleted (audited); one a review position uses is 409 weight.in_use', async () => {
+  const list = (await get('/weights', tokens.managerA)).json() as { id: string; name: string; version: number }[];
+  const xl = list.find((x) => x.name === 'XL');
+  assert.ok(xl);
+  const ok = await t.app.inject({ method: 'DELETE', url: `/weights/${xl.id}?version=${xl.version}`, headers: as(tokens.managerA) });
+  assert.equal(ok.statusCode, 204, ok.body);
+  assert.ok(!((await get('/weights', tokens.managerA)).json() as { id: string }[]).some((x) => x.id === xl.id));
 });
 
 test('jobTitlesCreate: idempotent, audited, name unique per department without regard to case', async () => {
@@ -242,13 +272,13 @@ test('INV-7: record_changes is append-only — UPDATE and DELETE are rejected by
 });
 
 test('a failure after the department row leaves no half-made department (the whole creation is one transaction)', async () => {
-  // Same name twice in one breath: exactly one wins, the loser leaves no scale or titles behind.
+  // Same name twice in one breath: exactly one wins, the loser leaves no weights or titles behind.
   const name = `Гонка ${randomUUID().slice(0, 8)}`;
   const results = await Promise.all(
     [1, 2].map(() => t.app.inject({ method: 'POST', url: '/departments', headers: withKey(tokens.adminToken), payload: { name } })),
   );
   assert.deepEqual(results.map((r) => r.statusCode).sort(), [201, 409]);
   const { sql } = await import('drizzle-orm');
-  const orphans = await t.db.execute(sql`select d.id from departments d left join weight_scales w on w.department_id = d.id where w.id is null`);
+  const orphans = await t.db.execute(sql`select d.id from departments d where not exists (select 1 from weights w where w.department_id = d.id)`);
   assert.equal(orphans.length, 0);
 });

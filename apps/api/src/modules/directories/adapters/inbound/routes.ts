@@ -9,25 +9,30 @@ import {
   unwrap,
 } from '../../../../platform/http/route-kit.js';
 import { hashRequest } from '../../../../platform/idempotency/index.js';
-import { brand, type DepartmentId, type JobTitleId } from '../../../../shared/ids/index.js';
+import { brand, type DepartmentId, type JobTitleId, type WeightId } from '../../../../shared/ids/index.js';
 import type { makeCreateJobTitle } from '../../application/create-job-title.js';
+import type { makeCreateWeight } from '../../application/create-weight.js';
 import type { makeDeleteJobTitle } from '../../application/delete-job-title.js';
-import type { makeGetWeightScale } from '../../application/get-weight-scale.js';
+import type { makeDeleteWeight } from '../../application/delete-weight.js';
 import type { makeListJobTitles } from '../../application/list-job-titles.js';
 import type { makeListProjects } from '../../application/list-projects.js';
-import type { makeSetWeightScale } from '../../application/set-weight-scale.js';
+import type { makeListWeights } from '../../application/list-weights.js';
 import type { makeUpdateJobTitle } from '../../application/update-job-title.js';
+import type { makeUpdateWeight } from '../../application/update-weight.js';
 import type { JobTitle } from '../../domain/job-title.js';
-import type { WeightScale } from '../../domain/weight-scale.js';
+import type { Weight } from '../../domain/weight.js';
 import {
   createJobTitleBodySchema,
+  createWeightBodySchema,
   deleteJobTitleQuerySchema,
+  deleteWeightQuerySchema,
   jobTitleListSchema,
   jobTitleSchema,
   projectListSchema,
-  setWeightScaleBodySchema,
   updateJobTitleBodySchema,
-  weightScaleSchema,
+  updateWeightBodySchema,
+  weightListSchema,
+  weightSchema,
 } from './directories.schemas.js';
 
 export interface DirectoryRouteDeps {
@@ -38,12 +43,14 @@ export interface DirectoryRouteDeps {
   updateJobTitle: ReturnType<typeof makeUpdateJobTitle>;
   deleteJobTitle: ReturnType<typeof makeDeleteJobTitle>;
   listProjects: ReturnType<typeof makeListProjects>;
-  getWeightScale: ReturnType<typeof makeGetWeightScale>;
-  setWeightScale: ReturnType<typeof makeSetWeightScale>;
+  listWeights: ReturnType<typeof makeListWeights>;
+  createWeight: ReturnType<typeof makeCreateWeight>;
+  updateWeight: ReturnType<typeof makeUpdateWeight>;
+  deleteWeight: ReturnType<typeof makeDeleteWeight>;
 }
 
 const jobTitleDto = (j: JobTitle) => ({ id: j.id, departmentId: j.departmentId, name: j.name, version: j.version });
-const scaleDto = (s: WeightScale) => ({ departmentId: s.departmentId, s: s.s, m: s.m, l: s.l, version: s.version });
+const weightDto = (w: Weight) => ({ id: w.id, departmentId: w.departmentId, name: w.name, percent: w.percent, version: w.version });
 const asDepartment = (id: string | undefined) => (id === undefined ? undefined : brand<DepartmentId>(id));
 
 export function registerDirectoryRoutes(app: FastifyInstance, deps: DirectoryRouteDeps): void {
@@ -143,37 +150,75 @@ export function registerDirectoryRoutes(app: FastifyInstance, deps: DirectoryRou
   );
 
   typed.get(
-    '/weight-scale',
+    '/weights',
     {
       schema: {
-        operationId: 'weightScaleGet',
+        operationId: 'weightsList',
         tags: ['directories'],
         querystring: departmentQuerySchema,
-        response: { 200: weightScaleSchema },
+        response: { 200: weightListSchema },
       },
       ...auth,
     },
     async (req) =>
-      scaleDto(unwrap(await deps.getWeightScale(await deps.resolveViewer(req), { departmentId: asDepartment(req.query.departmentId) }))),
+      unwrap(await deps.listWeights(await deps.resolveViewer(req), { departmentId: asDepartment(req.query.departmentId) })).map(weightDto),
   );
 
-  typed.put(
-    '/weight-scale',
+  typed.post(
+    '/weights',
     {
       schema: {
-        operationId: 'weightScaleSet',
+        operationId: 'weightsCreate',
         tags: ['directories'],
-        querystring: departmentQuerySchema,
-        body: setWeightScaleBodySchema,
-        response: { 200: weightScaleSchema },
+        headers: idempotencyHeadersSchema,
+        body: createWeightBodySchema,
+        response: { 201: weightSchema },
+      },
+      ...auth,
+    },
+    async (req, reply) => {
+      const created = unwrap(
+        await deps.createWeight(
+          await deps.resolveViewer(req),
+          { name: req.body.name, percent: req.body.percent, departmentId: asDepartment(req.body.departmentId) },
+          { key: req.headers['idempotency-key'], requestHash: hashRequest(req.body) },
+        ),
+      );
+      return reply.status(201).send(weightDto(created));
+    },
+  );
+
+  typed.patch(
+    '/weights/:id',
+    {
+      schema: {
+        operationId: 'weightsUpdate',
+        tags: ['directories'],
+        params: idParamSchema,
+        body: updateWeightBodySchema,
+        response: { 200: weightSchema },
       },
       ...auth,
     },
     async (req) =>
-      scaleDto(
-        unwrap(
-          await deps.setWeightScale(await deps.resolveViewer(req), { departmentId: asDepartment(req.query.departmentId) }, req.body),
-        ),
-      ),
+      weightDto(unwrap(await deps.updateWeight(await deps.resolveViewer(req), brand<WeightId>(req.params.id), req.body))),
+  );
+
+  typed.delete(
+    '/weights/:id',
+    {
+      schema: {
+        operationId: 'weightsDelete',
+        tags: ['directories'],
+        params: idParamSchema,
+        querystring: deleteWeightQuerySchema,
+        response: { 204: z.null().describe('Deleted') },
+      },
+      ...auth,
+    },
+    async (req, reply) => {
+      unwrap(await deps.deleteWeight(await deps.resolveViewer(req), brand<WeightId>(req.params.id), req.query.version));
+      return reply.status(204).send(null);
+    },
   );
 }

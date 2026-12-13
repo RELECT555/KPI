@@ -12,6 +12,7 @@ export type DepartmentId = Brand<string, 'DepartmentId'>;
 export type UserId = Brand<string, 'UserId'>;
 export type JobTitleId = Brand<string, 'JobTitleId'>;
 export type ProjectId = Brand<string, 'ProjectId'>;
+export type WeightId = Brand<string, 'WeightId'>;
 export type PeriodId = Brand<string, 'PeriodId'>;
 export type MetricId = Brand<string, 'MetricId'>;
 export type CriterionId = Brand<string, 'CriterionId'>;
