@@ -5,7 +5,8 @@ import type { EmployeePayload, QuarterPayload } from '../../domain/snapshot.js';
 // checked here, so a row written by another version of the code fails loudly at the
 // edge instead of leaking an unchecked value into a result.
 
-const size = z.enum(['S', 'M', 'L']);
+// A label: the name of the dictionary weight ("S" / "M" / "L" in a quarter published before the dictionary).
+const size = z.string();
 
 const item = z
   .object({
@@ -44,7 +45,8 @@ const criterion = z
     kind: z.enum(['fixed', 'manual']),
     title: z.string(),
     weight: z.number().nullable(),
-    weights: z.object({ s: z.number(), m: z.number(), l: z.number() }).strict().nullable(),
+    // Quarters published before the weight dictionary carry the S/M/L copy of the criterion; new ones do not.
+    weights: z.object({ s: z.number(), m: z.number(), l: z.number() }).strict().nullable().optional(),
     source: z.enum(['free', 'projects']).nullable(),
   })
   .strict();

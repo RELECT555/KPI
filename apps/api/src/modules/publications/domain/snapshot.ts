@@ -25,7 +25,6 @@ export interface SnapshotMetricInput {
     kind: 'fixed' | 'manual';
     title: string;
     weight: number | null;
-    weights: { s: number; m: number; l: number } | null;
     source: 'free' | 'projects' | null;
   }[];
 }
@@ -37,7 +36,8 @@ export interface SnapshotItemInput {
   kind: 'fixed' | 'manual';
   title: string | null;
   projectName: string | null;
-  size: 'S' | 'M' | 'L' | null;
+  /** The name of the dictionary weight the position carries. */
+  weightName: string | null;
   weight: number;
   counted: boolean;
   selfScore: number | null;
@@ -78,7 +78,8 @@ export interface SnapshotItem {
   kind: 'fixed' | 'manual';
   title: string | null;
   projectName: string | null;
-  size: 'S' | 'M' | 'L' | null;
+  /** The name of the dictionary weight ("S" in a quarter published before the dictionary): a label, the percent is `weight`. */
+  size: string | null;
   weight: number;
   selfScore: number | null;
   managerScore: number;
@@ -133,7 +134,7 @@ function employeePayload(review: SnapshotReviewInput, name: string, metricTitles
       kind: i.kind,
       title: i.title,
       projectName: i.projectName,
-      size: i.size,
+      size: i.weightName,
       weight: i.weight,
       selfScore: i.selfScore,
       managerScore: i.managerScore,
@@ -188,7 +189,7 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
         id: m.id,
         title: m.title,
         jobTitleIds: [...m.jobTitleIds],
-        criteria: m.criteria.map((c) => ({ id: c.id, kind: c.kind, title: c.title, weight: c.weight, weights: c.weights, source: c.source })),
+        criteria: m.criteria.map((c) => ({ id: c.id, kind: c.kind, title: c.title, weight: c.weight, source: c.source })),
       })),
     },
     employees: reviews.map((r) => ({ employeeId: r.employeeId, payload: employeePayload(r, nameOf(r.employeeId), metricTitles) })),

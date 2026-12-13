@@ -3,8 +3,9 @@
 // finding is the answer. The same function serves `periodsReadiness` (a plain
 // answer) and `periodsPublish` (re-run under the lock of the quarter, a refusal).
 //
-// Q-K2 (decided): there is no "Σ of the weights = 100" check. A weight is the percent of a
-// size S/M/L of the department scale and the formula (Σ(weight × score) / 100) does not need weights to sum to 100.
+// Q-K2 (decided): there is no "Σ of the weights = 100" check. A weight is the percent of an entry of the
+// department's weight dictionary and the formula (Σ(weight × score) / 100) does not need weights to sum to 100.
+// The employee's self-assessment is optional: it is not a condition of publication.
 
 export type ReadinessReason =
   | 'no_employees'
@@ -44,11 +45,8 @@ export interface ReadinessEmployee {
   displayName: string;
   status: 'draft' | 'submitted' | 'reviewed';
   hasAssignedMetrics: boolean;
-  hasManualCriterion: boolean;
   /** Every item that takes part in the formula has a manager score, and there is one. */
   scoresComplete: boolean;
-  /** The employee answered everything their sheet asks. */
-  selfComplete: boolean;
 }
 
 export interface ReadinessInput {
@@ -74,8 +72,7 @@ export function checkReadiness(input: ReadinessInput): Readiness {
   if (withoutMetrics) return { ready: false, reason: 'employee_without_metrics', action: 'metrics', ...about(withoutMetrics) };
   const notReviewed = employees.find((e) => e.status !== 'reviewed');
   if (notReviewed) return { ready: false, reason: 'review_not_reviewed', action: 'review', ...about(notReviewed) };
-  // A manual criterion needs the employee's own answers as well; a fixed-only sheet is scored without them.
-  const incomplete = employees.find((e) => !e.scoresComplete || (e.hasManualCriterion && !e.selfComplete));
+  const incomplete = employees.find((e) => !e.scoresComplete);
   if (incomplete) return { ready: false, reason: 'scores_incomplete', action: 'review', ...about(incomplete) };
   return { ready: true };
 }

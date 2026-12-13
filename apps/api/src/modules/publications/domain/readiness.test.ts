@@ -7,9 +7,7 @@ const employee = (name: string, overrides: Partial<ReadinessEmployee> = {}): Rea
   displayName: name,
   status: 'reviewed',
   hasAssignedMetrics: true,
-  hasManualCriterion: false,
   scoresComplete: true,
-  selfComplete: false,
   ...overrides,
 });
 const fixed = (weight: number, title = 'Criterion') => ({ title, kind: 'fixed' as const, weight });
@@ -17,7 +15,7 @@ const metric = (...criteria: ReadinessMetric['criteria'][number][]): ReadinessMe
 const ready = (): ReadinessInput => ({ employees: [employee('Ann')], metrics: [metric(fixed(60), fixed(40))] });
 
 describe('checkReadiness: the first reason by order', () => {
-  it('a complete quarter is ready — a fixed-only employee needs no self-assessment', () => {
+  it('a complete quarter is ready — the self-assessment is not a condition', () => {
     assert.deepEqual(checkReadiness(ready()), { ready: true });
   });
 
@@ -45,7 +43,7 @@ describe('checkReadiness: the first reason by order', () => {
 
   it('a manual criterion changes nothing about weights either', () => {
     const mixed = metric(fixed(10), { title: 'Own work', kind: 'manual', weight: null });
-    const res = checkReadiness({ employees: [employee('Ann', { hasManualCriterion: true, selfComplete: true })], metrics: [mixed] });
+    const res = checkReadiness({ employees: [employee('Ann')], metrics: [mixed] });
     assert.deepEqual(res, { ready: true });
   });
 
@@ -67,12 +65,6 @@ describe('checkReadiness: the first reason by order', () => {
   it('7 scores_incomplete: a missing manager score', () => {
     const res = checkReadiness({ ...ready(), employees: [employee('Ann', { scoresComplete: false })] });
     assert.deepEqual(res, { ready: false, reason: 'scores_incomplete', action: 'review', employeeId: 'id-Ann', employeeName: 'Ann' });
-  });
-
-  it('7 scores_incomplete: with a manual criterion the self-assessment must be complete too', () => {
-    const mixed = metric(fixed(10), { title: 'Own work', kind: 'manual', weight: null });
-    const res = checkReadiness({ employees: [employee('Ann', { hasManualCriterion: true, selfComplete: false })], metrics: [mixed] });
-    assert.equal((res as { reason: string }).reason, 'scores_incomplete');
   });
 
   it('the order holds across employees: rule 5 for anyone beats rule 6 for someone earlier', () => {

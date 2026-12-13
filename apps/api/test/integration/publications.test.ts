@@ -427,14 +427,13 @@ test('after publication: the employee sees their own frozen result (percent, bre
   }
 });
 
-test('INV-2: once published, EVERY writing route into the quarter, its metrics, criteria, reviews and scale is 409 period.locked (publish itself: already_published)', async () => {
+test('INV-2: once published, EVERY writing route into the quarter, its metrics, criteria, reviews is 409 period.locked (publish itself: already_published)', async () => {
   const period = await periodOf(tokens.managerA, periodA);
   const view = await manager(tokens.managerA, reviewA);
   const metric = (await get(`/metrics/${metricA}`, tokens.managerA)).json() as { version: number };
   const criterion = (await get(`/metrics/${metricA}`, tokens.managerA)).json() as { criteria: { id: string; version: number }[] };
   const c = criterion.criteria[0];
   assert.ok(c);
-  const scale = (await get('/weight-scale', tokens.managerA)).json() as { s: number; m: number; l: number; version: number };
 
   const locked: [string, Res][] = [
     ['metricsCreate', await post('/metrics', tokens.managerA, { title: 'Late', description: '', jobTitleIds: [] })],
@@ -444,7 +443,6 @@ test('INV-2: once published, EVERY writing route into the quarter, its metrics, 
     ['criteriaUpdate', await patch(`/criteria/${c.id}`, tokens.managerA, { version: c.version, title: 'Late' })],
     ['criteriaDelete', await del(`/criteria/${c.id}?version=${c.version}`, tokens.managerA)],
     ['criteriaReorder', await post(`/metrics/${metricA}/criteria/reorder`, tokens.managerA, { ids: criterion.criteria.map((x) => x.id), version: metric.version })],
-    ['weightScaleSet', await put('/weight-scale', tokens.managerA, { s: scale.s, m: scale.m, l: scale.l, version: scale.version })],
     ['reviewsSelfSave', await patch(`/reviews/${reviewA}/self`, tokens.employeeA, { version: view.version, items: [] })],
     ['reviewsSelfSubmit', await post(`/reviews/${reviewA}/self/submit`, tokens.employeeA, { version: view.version })],
     ['reviewsScoresSave', await patch(`/reviews/${reviewA}/scores`, tokens.managerA, { version: view.version, scores: [] })],

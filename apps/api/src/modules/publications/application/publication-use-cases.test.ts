@@ -44,6 +44,7 @@ const period = (overrides: Partial<PeriodDto> = {}): PeriodDto => ({
   status: 'active',
   publishedAt: null,
   version: 1,
+  legacyMetricPlan: true,
   ...overrides,
 });
 
@@ -55,8 +56,8 @@ const metric: MetricDto = {
   jobTitleIds: [],
   version: 1,
   criteria: [
-    { id: criterionA, metricId, kind: 'fixed', title: 'On time', description: '', position: 0, weight: 60, source: null, weights: null, projectId: null, version: 1 },
-    { id: criterionB, metricId, kind: 'fixed', title: 'Quality', description: '', position: 1, weight: 40, source: null, weights: null, projectId: null, version: 1 },
+    { id: criterionA, metricId, kind: 'fixed', title: 'On time', description: '', position: 0, weight: 60, source: null, projectId: null, version: 1 },
+    { id: criterionB, metricId, kind: 'fixed', title: 'Quality', description: '', position: 1, weight: 40, source: null, projectId: null, version: 1 },
   ],
 };
 
@@ -70,13 +71,11 @@ const review = (employeeId: UserId, overrides: Partial<ReviewForPublicationDto> 
   selfComment: 'mine',
   managerComment: SECRET_COMMENT,
   hasAssignedMetrics: true,
-  hasManualCriterion: false,
   items: [
-    { itemId: at(71), criterionId: criterionA, metricId, criterionTitle: 'On time', kind: 'fixed', title: null, projectId: null, projectName: null, size: null, weight: 60, counted: true, selfScore: 70, managerScore: SECRET_SCORE },
-    { itemId: at(72), criterionId: criterionB, metricId, criterionTitle: 'Quality', kind: 'fixed', title: null, projectId: null, projectName: null, size: null, weight: 40, counted: true, selfScore: 80, managerScore: 90 },
+    { itemId: at(71), criterionId: criterionA, metricId, criterionTitle: 'On time', kind: 'fixed', title: null, projectId: null, projectName: null, weightName: null, weight: 60, counted: true, selfScore: 70, managerScore: SECRET_SCORE },
+    { itemId: at(72), criterionId: criterionB, metricId, criterionTitle: 'Quality', kind: 'fixed', title: null, projectId: null, projectName: null, weightName: null, weight: 40, counted: true, selfScore: 80, managerScore: 90 },
   ],
   scoresComplete: true,
-  selfComplete: true,
   percent: 80.1,
   ...overrides,
 });

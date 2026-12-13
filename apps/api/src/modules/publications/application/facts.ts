@@ -41,9 +41,7 @@ export function readinessInputOf(facts: Facts): ReadinessInput {
       displayName: facts.names.get(r.employeeId) ?? '',
       status: r.status,
       hasAssignedMetrics: r.hasAssignedMetrics,
-      hasManualCriterion: r.hasManualCriterion,
       scoresComplete: r.scoresComplete,
-      selfComplete: r.selfComplete,
     })),
     metrics: facts.metrics,
   };

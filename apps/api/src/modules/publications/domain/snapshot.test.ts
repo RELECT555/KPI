@@ -10,7 +10,7 @@ const item = (overrides: Partial<SnapshotItemInput>): SnapshotItemInput => ({
   kind: 'fixed',
   title: null,
   projectName: null,
-  size: null,
+  weightName: null,
   weight: 15,
   counted: true,
   selfScore: 70,
@@ -22,7 +22,7 @@ const input = (items: SnapshotItemInput[], extra: Partial<SnapshotInput> = {}): 
   period: { title: 'Q1 2026', startsOn: '2026-01-01', endsOn: '2026-03-31' },
   publishedAt: new Date('2026-04-02T09:00:00.000Z'),
   metrics: [
-    { id: 'm1', title: 'Quality', jobTitleIds: [], criteria: [{ id: 'c1', kind: 'fixed', title: 'On time', weight: 15, weights: null, source: null }] },
+    { id: 'm1', title: 'Quality', jobTitleIds: [], criteria: [{ id: 'c1', kind: 'fixed', title: 'On time', weight: 15, source: null }] },
     { id: 'm2', title: 'Growth', jobTitleIds: ['jt1'], criteria: [] },
   ],
   reviews: [
@@ -61,8 +61,8 @@ describe('buildSnapshot', () => {
   it('an unfinished manual position is not part of the result; a counted one keeps its name, project and size', () => {
     const snapshot = buildSnapshot(
       input([
-        item({ kind: 'manual', criterionId: 'c3', title: 'Release', size: 'M', weight: 15, managerScore: 90 }),
-        item({ kind: 'manual', criterionId: 'c3', title: null, size: null, weight: 0, counted: false, managerScore: null }),
+        item({ kind: 'manual', criterionId: 'c3', title: 'Release', weightName: 'M', weight: 15, managerScore: 90 }),
+        item({ kind: 'manual', criterionId: 'c3', title: null, weightName: null, weight: 0, counted: false, managerScore: null }),
       ]),
     );
     const items = snapshot.employees[0]?.payload.items ?? [];
@@ -86,10 +86,10 @@ describe('buildSnapshot', () => {
   });
 
   it('the quarter row keeps only what a snapshot is made of, whatever extra the DTOs of other modules carry', () => {
-    const metric = { id: 'm1', title: 'Quality', jobTitleIds: [], version: 7, departmentId: 'd1', criteria: [{ id: 'c1', kind: 'fixed' as const, title: 'On time', weight: 15, weights: null, source: null, version: 3, position: 0 }] };
+    const metric = { id: 'm1', title: 'Quality', jobTitleIds: [], version: 7, departmentId: 'd1', criteria: [{ id: 'c1', kind: 'fixed' as const, title: 'On time', weight: 15, source: null, version: 3, position: 0 }] };
     const snapshot = buildSnapshot(input([item({})], { metrics: [metric] }));
     assert.deepEqual(Object.keys(snapshot.quarter.metrics[0] ?? {}).sort(), ['criteria', 'id', 'jobTitleIds', 'title']);
-    assert.deepEqual(Object.keys(snapshot.quarter.metrics[0]?.criteria[0] ?? {}).sort(), ['id', 'kind', 'source', 'title', 'weight', 'weights']);
+    assert.deepEqual(Object.keys(snapshot.quarter.metrics[0]?.criteria[0] ?? {}).sort(), ['id', 'kind', 'source', 'title', 'weight']);
   });
 
   it('a counted item without a manager score, or nothing to score, is an invariant violation, not a result', () => {

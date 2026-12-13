@@ -79,7 +79,8 @@ const resultItemSchema = z
     kind: z.enum(['fixed', 'manual']),
     title: z.string().nullable(),
     projectName: z.string().nullable(),
-    size: z.enum(['S', 'M', 'L']).nullable(),
+    /** The name of the dictionary weight (a label). */
+    size: z.string().nullable(),
     weight: z.number(),
     selfScore: z.number().nullable(),
     managerScore: z.number(),
