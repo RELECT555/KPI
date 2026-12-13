@@ -157,11 +157,11 @@ test('description and project wait behind "More"', async () => {
   await title();
   expect(screen.queryByLabelText('Описание')).toBeNull();
   expect(screen.queryByLabelText('Проект')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Ещё' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Описание и проект' }));
 
   expect(await screen.findByLabelText('Описание')).toBeInTheDocument();
   expect(await screen.findByLabelText('Проект')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Ещё' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Описание и проект' })).toBeNull();
 });
 
 test('the add row has no Done button and takes focus only when asked to', async () => {
@@ -199,7 +199,7 @@ test('while a criterion is being saved the add row ignores typing, so nothing ty
   fireEvent.submit(input.closest('form') as HTMLFormElement);
 
   await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
-  await waitFor(() => expect(input).toHaveAttribute('readonly'));
+  await waitFor(() => expect(input.hasAttribute('readonly')).toBe(true));
   release();
-  await waitFor(() => expect(input).not.toHaveAttribute('readonly'));
+  await waitFor(() => expect(input.hasAttribute('readonly')).toBe(false));
 });

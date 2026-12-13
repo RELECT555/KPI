@@ -16,16 +16,16 @@ interface Props {
 export function ConfirmDialog({ open, onOpenChange, title, description, confirm, cancel, busy, onConfirm }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+        <DialogFooter className="min-w-0 sm:flex-wrap sm:justify-between">
+          <Button className="h-auto min-h-9 max-w-full whitespace-normal" variant="ghost" onClick={() => onOpenChange(false)}>
             {cancel}
           </Button>
-          <Button variant="destructive" disabled={busy} onClick={onConfirm}>
+          <Button className="h-auto min-h-9 max-w-full whitespace-normal" variant="destructive" disabled={busy} onClick={onConfirm}>
             {confirm}
           </Button>
         </DialogFooter>

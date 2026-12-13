@@ -1,0 +1,12 @@
+.team-table-glass {
+  padding: 0 clamp(1rem, 2vw, 1.5rem) clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
+  border-radius: 1.5rem;
+  background: color-mix(in oklch, var(--background) 72%, transparent);
+  box-shadow: 0 12px 36px -24px rgb(34 49 73 / 25%), inset 0 1px 0 rgb(255 255 255 / 55%);
+  backdrop-filter: blur(18px) saturate(135%);
+}
+
+.team-table-glass__rows {
+  background: color-mix(in oklch, var(--background) 60%, transparent);
+}

@@ -17,6 +17,9 @@ export const periodApi = periodsApi.enhanceEndpoints({
     periodsList: { providesTags: [{ type: 'Periods', id: 'LIST' }] },
     periodsGet: { providesTags: (_result, _error, { id }) => [{ type: 'Period', id }] },
     periodsCreate: { invalidatesTags: ['Periods', 'Period', 'Team', 'Review', 'Readiness'] },
+    periodsSyncTeam: { invalidatesTags: ['Team', 'Review', 'Readiness'] },
+    periodsGetMetricPlan: { providesTags: (_result, _error, { id }) => [{ type: 'Period', id }] },
+    periodsUpdateMetricPlan: { invalidatesTags: (result, _error, { id }) => result ? [{ type: 'Period', id }, 'Periods', 'Review', 'Team', 'Readiness', 'Results'] : [] },
     // Pessimistic: the screen waits for the answer. A published quarter is read-only and its results appear,
     // so everything that hung on the active quarter goes stale.
     periodsPublish: {
@@ -31,4 +34,7 @@ export const {
   usePeriodsGetQuery,
   usePeriodsCreateMutation,
   usePeriodsPublishMutation,
+  usePeriodsSyncTeamMutation: useSyncPeriodTeamMutation,
+  usePeriodsGetMetricPlanQuery: usePeriodMetricPlanQuery,
+  usePeriodsUpdateMetricPlanMutation: useUpdatePeriodMetricPlanMutation,
 } = periodApi;

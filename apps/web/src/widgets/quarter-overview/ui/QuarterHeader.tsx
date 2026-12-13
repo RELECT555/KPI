@@ -6,7 +6,7 @@ import { cn } from '@/shared/lib';
 import { formatDate } from '@/shared/lib/format';
 import { daysLeft, formatDays, scheduleMonths } from '../lib/schedule';
 
-/** Which quarter, its state, and, while it is open, how much time is left before the deadline. */
+/** Which quarter, its state, and, while it is open, how much time remains in the quarter. */
 export function QuarterHeader({ period }: { period: Period }) {
   const { t, i18n } = useTranslation('overview');
   const lng = i18n.language;
@@ -31,16 +31,15 @@ export function QuarterHeader({ period }: { period: Period }) {
 }
 
 /**
- * The quarter as its months up to the deadline; a month's width is its days, the filled part has passed.
- * The picture is decorative, the words above it say the same. The deadline blocks nothing (business logic §6),
- * so a missed one is a warning, not an error.
+ * The quarter as its months up to its end; a month's width is its days, the filled part has passed.
+ * The picture is decorative, the words above it say the same.
  */
 function Schedule({ period }: { period: Period }) {
   const { t, i18n } = useTranslation('overview');
   const lng = i18n.language;
   const today = new Date();
-  const left = daysLeft(period.deadlineOn, today);
-  const months = scheduleMonths(period.startsOn, period.deadlineOn, today);
+  const left = daysLeft(period.endsOn, today);
+  const months = scheduleMonths(period.startsOn, period.endsOn, today);
   const locale = lng.startsWith('en') ? enUS : ru;
 
   return (
@@ -53,7 +52,7 @@ function Schedule({ period }: { period: Period }) {
               ? t('schedule.today')
               : t('schedule.overdue', { days: formatDays(-left, lng) })}
         </span>
-        <span className="text-muted-foreground tabular-nums">{formatDate(period.deadlineOn, lng)}</span>
+        <span className="text-muted-foreground tabular-nums">{formatDate(period.endsOn, lng)}</span>
       </p>
       <div aria-hidden className="flex gap-1">
         {months.map((month) => (

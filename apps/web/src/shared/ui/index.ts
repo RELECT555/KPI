@@ -57,6 +57,7 @@ export { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from './popove
 export { Sheet, SheetClose, SheetContent, SheetTrigger } from './sheet';
 export { Skeleton } from './skeleton';
 export { StateMessage } from './state-message';
+export { FullScreenState } from './full-screen-state';
 export { Textarea } from './textarea';
 export { Toaster } from './sonner';
 export { Toggle, toggleVariants } from './toggle';

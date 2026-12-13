@@ -19,10 +19,15 @@ interface Props {
 
 function Heading({ metricId }: { metricId: string }) {
   const { t } = useTranslation('metrics');
-  const query = useMetricsGetQuery({ id: metricId }, { skip: metricId === NEW_METRIC });
+  const query = useMetricsGetQuery(
+    { id: metricId },
+    { skip: metricId === NEW_METRIC },
+  );
   return (
     <h2 className="truncate text-xl font-semibold">
-      {metricId === NEW_METRIC ? t('editor.new_title') : (query.data?.title ?? t('editor.title'))}
+      {metricId === NEW_METRIC
+        ? t('editor.new_title')
+        : (query.data?.title ?? t('editor.title'))}
     </h2>
   );
 }
@@ -59,7 +64,10 @@ export function MetricEditor({ metricId, onCreated, onClose }: Props) {
   };
 
   return (
-    <Sheet open={metricId !== undefined} onOpenChange={(open) => !open && requestClose()}>
+    <Sheet
+      open={metricId !== undefined}
+      onOpenChange={(open) => !open && requestClose()}
+    >
       <SheetContent
         side="right"
         title={t('editor.title')}
@@ -67,7 +75,7 @@ export function MetricEditor({ metricId, onCreated, onClose }: Props) {
           // Making one is a short form, a narrow panel. Working on one has the fields and the criteria side by side: wide.
           id === undefined || id === NEW_METRIC
             ? 'w-full max-w-full sm:w-[40rem] sm:max-w-[40rem]'
-            : 'w-full max-w-full sm:w-[44rem] sm:max-w-[44rem] lg:w-[60rem] lg:max-w-[calc(100vw-3rem)]'
+            : 'w-full max-w-full sm:w-[48rem] sm:max-w-[calc(100vw-3rem)]'
         }
       >
         {id === undefined ? null : (
@@ -94,12 +102,22 @@ export function MetricEditor({ metricId, onCreated, onClose }: Props) {
                     actionsTarget={actions}
                   />
                 ) : (
-                  <div className="flex flex-col gap-8 @3xl:grid @3xl:grid-cols-[17rem_minmax(0,1fr)] @3xl:items-start @3xl:gap-10">
-                    <section aria-labelledby="metric-general-heading" className="flex flex-col gap-4">
-                      <h3 id="metric-general-heading" className="text-base font-semibold">
+                  <div className="flex flex-col gap-8">
+                    <section
+                      aria-labelledby="metric-general-heading"
+                      className="flex flex-col gap-4"
+                    >
+                      <h3
+                        id="metric-general-heading"
+                        className="text-base font-semibold"
+                      >
                         {t('editor.general')}
                       </h3>
-                      <SaveMetricForm metricId={id} onDirtyChange={setDirty} actionsTarget={actions} />
+                      <SaveMetricForm
+                        metricId={id}
+                        onDirtyChange={setDirty}
+                        actionsTarget={actions}
+                      />
                     </section>
                     <CriteriaList metricId={id} />
                   </div>
@@ -115,7 +133,10 @@ export function MetricEditor({ metricId, onCreated, onClose }: Props) {
                   <DeleteMetricButton metricId={id} onDeleted={onClose} />
                 </Can>
               ) : null}
-              <div ref={setActions} className="flex min-w-0 flex-1 basis-48 flex-wrap items-center justify-end gap-2" />
+              <div
+                ref={setActions}
+                className="flex min-w-0 flex-1 basis-48 flex-wrap items-center justify-end gap-2"
+              />
             </footer>
 
             <ConfirmDialog

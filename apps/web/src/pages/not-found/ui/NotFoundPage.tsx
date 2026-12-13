@@ -1,7 +1,6 @@
-import { SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Button, StateMessage } from '@/shared/ui';
+import { Button, FullScreenState } from '@/shared/ui';
 
 /**
  * One screen for "no such page" and "not yours": the two are indistinguishable
@@ -10,9 +9,8 @@ import { Button, StateMessage } from '@/shared/ui';
 export function NotFoundPage() {
   const { t } = useTranslation();
   return (
-    <StateMessage
-      className="py-24"
-      icon={<SearchX aria-hidden />}
+    <FullScreenState
+      kind="not-found"
       title={t('not_found.title')}
       description={t('not_found.description')}
       action={

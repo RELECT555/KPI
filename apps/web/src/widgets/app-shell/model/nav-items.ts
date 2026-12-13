@@ -1,5 +1,6 @@
 import {
   BookMarked,
+  CalendarDays,
   ClipboardCheck,
   LayoutDashboard,
   Medal,
@@ -35,6 +36,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/self-assessment', label: 'self_assessment', icon: ClipboardCheck, action: 'review.self.write' },
   { to: '/result', label: 'result', icon: Medal, action: 'results.read.own' },
   { to: '/admin/metrics', label: 'metrics', icon: BookMarked, action: 'metric.manage', group: 'admin' },
+  { to: '/admin/quarters', label: 'quarters', icon: CalendarDays, action: 'period.create', group: 'admin' },
   { to: '/admin/directories', label: 'directories', icon: Settings2, action: 'directory.manage', group: 'admin' },
   { to: '/admin/users', label: 'users', icon: UsersRound, action: 'team.member.add', group: 'admin' },
 ];

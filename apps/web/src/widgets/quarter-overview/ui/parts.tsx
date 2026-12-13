@@ -44,6 +44,7 @@ export function SectionError({ onRetry }: { onRetry: () => void }) {
   return (
     <StateMessage
       role="alert"
+      artwork="connection-error"
       title={t('state.load_failed')}
       description={t('state.load_failed_hint')}
       action={

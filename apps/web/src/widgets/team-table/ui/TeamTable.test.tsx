@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from '@rstest/core';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { TeamMember } from '@/entities/team-member';
 import { renderApp, resetApp, stubApi, useRussian } from '../../../../tests/harness';
@@ -38,6 +38,26 @@ const mount = (url: string) =>
   );
 
 const names = () => screen.queryAllByRole('link').map((a) => a.textContent ?? '');
+
+test('shows available employee photos and keeps initials when there is no photo', async () => {
+  const original = window.Image;
+  window.Image = class {
+    complete = false;
+    naturalWidth = 0;
+    addEventListener() {}
+    removeEventListener() {}
+    set src(_value: string) { this.complete = true; this.naturalWidth = 1; }
+  } as unknown as typeof Image;
+  try {
+    stubApi({ 'GET /periods/p1/reviews': { body: TEAM }, 'GET /users': { body: [{ id: 'e1', avatar: 'data:image/png;base64,iVBORw0KGgo=' }, { id: 'e2', avatar: null }] } });
+    mount('/team');
+    const first = await screen.findByRole('link', { name: /Алексей Громов/ });
+    await waitFor(() => expect(first.querySelector('img')).toHaveAttribute('src', 'data:image/png;base64,iVBORw0KGgo='));
+    expect(within(screen.getByRole('link', { name: /Мария Ковалёва/ })).getByText('МК')).toBeInTheDocument();
+  } finally {
+    window.Image = original;
+  }
+});
 
 beforeEach(async () => {
   await useRussian();

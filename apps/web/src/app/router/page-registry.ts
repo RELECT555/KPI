@@ -8,6 +8,7 @@ import type { ComponentType } from 'react';
  */
 export type PageKey =
   | 'metrics'
+  | 'quarters'
   | 'team'
   | 'employeeReview'
   | 'selfAssessment'
@@ -23,6 +24,7 @@ export type PageLoader = () => Promise<{ Component: ComponentType }>;
 
 export const pageRegistry: Partial<Record<PageKey, PageLoader>> = {
   metrics: () => import('@/pages/metrics').then((m) => ({ Component: m.MetricsPage })),
+  quarters: () => import('@/pages/quarters').then((m) => ({ Component: m.QuartersPage })),
   team: () => import('@/pages/team').then((m) => ({ Component: m.TeamPage })),
   employeeReview: () => import('@/pages/employee-review').then((m) => ({ Component: m.EmployeeReviewPage })),
   selfAssessment: () => import('@/pages/self-assessment').then((m) => ({ Component: m.SelfAssessmentPage })),

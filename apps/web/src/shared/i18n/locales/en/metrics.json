@@ -81,6 +81,7 @@
   },
   "criteria": {
     "title": "Criteria",
+    "list_title": "Criteria list",
     "mode_label": "Who sets the criteria",
     "mode_manager": "I set them",
     "mode_employee": "The employee adds them"
@@ -100,7 +101,8 @@
     "save": "Save criterion",
     "cancel": "Cancel",
     "quick_placeholder": "New criterion",
-    "more": "More",
+    "more": "Description and project",
+    "add": "Add criterion",
     "saved": "Criterion saved",
     "deleted": "Criterion deleted",
     "not_found": "Criterion not found. It may have been deleted.",

@@ -1,8 +1,9 @@
 {
   "page": {
     "title": "Build the team",
+    "help": "How to build the team",
     "description": "Drag people from the Azure list onto the board, then sort them by job title. Every change is saved at once.",
-    "quarter_note": "A quarter's team is fixed when it is created: people added now join the next quarter.",
+    "quarter_note": "New employees are automatically added to the active quarter.",
     "open_panel": "People from Azure"
   },
   "board": {
@@ -31,7 +32,9 @@
     "nothing_found": "Nobody found"
   },
   "card": {
-    "status": { "pending": "Waiting to sign in" },
+    "status": {
+      "pending": "Waiting to sign in"
+    },
     "menu": "Actions: {{name}}",
     "move_to": "Job title",
     "remove": "Remove from the team",

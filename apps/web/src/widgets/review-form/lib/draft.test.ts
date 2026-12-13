@@ -40,19 +40,19 @@ test('a zero is a filled score, an empty string is not', () => {
   expect(parseScore('7,5')).toBe(7.5);
 });
 
-test('the preview uses the scoring formula: weights 15 and 20, scores 80 and 100 give 91.4', () => {
+test('the preview uses the scoring formula: weights 15 and 20, scores 80 and 100 give 32', () => {
   const draft = draftFromReview(review);
   draft.items[0]!.score = '80';
   draft.items[1]!.score = '100';
-  expect(previewSelfScore(review, draft)).toBe(91.4);
+  expect(previewSelfScore(review, draft)).toBe(32);
 });
 
 test('a zero score counts in the preview', () => {
   const draft = draftFromReview(review);
   draft.items[0]!.score = '0';
   draft.items[1]!.score = '100';
-  // (15·0 + 20·100) / 35 = 57.1
-  expect(previewSelfScore(review, draft)).toBe(57.1);
+  // (15·0 + 20·100) / 100 = 20
+  expect(previewSelfScore(review, draft)).toBe(20);
 });
 
 test('nothing scored gives no preview', () => {
@@ -66,9 +66,9 @@ test('a manual position weighs by its size and counts only when named and sized'
   half.title = 'Релиз';
   half.score = '100';
   draft.items.push(half); // no size: weight 0, does not move the result
-  expect(previewSelfScore(review, draft)).toBe(50);
+  expect(previewSelfScore(review, draft)).toBe(7.5);
   half.size = 'L'; // 20
-  expect(previewSelfScore(review, draft)).toBe(78.6); // (15·50 + 20·100) / 35 = 78.57
+  expect(previewSelfScore(review, draft)).toBe(27.5); // (15·50 + 20·100) / 100
 });
 
 test('missing counts unscored fixed criteria and a manual criterion without a complete position', () => {

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Users } from 'lucide-react';
 import { useResultsTeamQuery } from '@/entities/result';
 import { cn, hoverMotion } from '@/shared/lib';
 import { formatPercent } from '@/shared/lib/format';
@@ -29,7 +28,7 @@ export function TeamResults({ periodId, actions }: { periodId: string; actions?:
         {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
       </div>
       {members.length === 0 ? (
-        <StateMessage icon={<Users />} title={t('team.empty_title')} description={t('team.empty_text')} />
+        <StateMessage artwork="empty-team" title={t('team.empty_title')} description={t('team.empty_text')} />
       ) : (
         <ul className="divide-y rounded-xl border bg-background">
           {members.slice(0, VISIBLE).map((member) => (

@@ -1,5 +1,8 @@
 export {
   periodApi,
+  useSyncPeriodTeamMutation,
+  usePeriodMetricPlanQuery,
+  useUpdatePeriodMetricPlanMutation,
   usePeriodsCreateMutation,
   usePeriodsCurrentQuery,
   usePeriodsGetQuery,

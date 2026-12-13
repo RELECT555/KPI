@@ -3,6 +3,8 @@ import { arriveMotion, cn } from '@/shared/lib';
 
 interface Props {
   icon?: ReactNode;
+  /** Built-in decorative artwork for common page states. */
+  artwork?: 'connection-error' | 'empty-data' | 'no-results' | 'empty-team' | 'waiting';
   /** Image URL of a decorative illustration, shown in place of the icon. For empty states. */
   illustration?: string;
   title: string;
@@ -22,8 +24,17 @@ interface Props {
  * No card around it — a frame around a sentence is decoration
  * (04-visual-system.md §5).
  */
-export function StateMessage({ icon, illustration, title, description, action, className, layout = 'center', role = 'status' }: Props) {
+const artworkUrls = {
+  'connection-error': new URL('./assets/connection-error.png', import.meta.url).href,
+  'empty-data': new URL('./assets/empty-data.png', import.meta.url).href,
+  'no-results': new URL('./assets/no-results.png', import.meta.url).href,
+  'empty-team': new URL('./assets/empty-team.png', import.meta.url).href,
+  waiting: new URL('./assets/waiting.png', import.meta.url).href,
+};
+
+export function StateMessage({ icon, illustration, artwork, title, description, action, className, layout = 'center', role = 'status' }: Props) {
   const row = layout === 'row';
+  const image = illustration ?? (artwork ? artworkUrls[artwork] : undefined);
   return (
     <div
       role={role}
@@ -34,10 +45,10 @@ export function StateMessage({ icon, illustration, title, description, action, c
         className,
       )}
     >
-      {illustration ? (
+      {image ? (
         // A fixed box: nothing below it moves when the image arrives.
         <img
-          src={illustration}
+          src={image}
           alt=""
           className={cn('max-w-full shrink-0 object-contain select-none', row ? 'h-20 w-28' : 'h-40 w-52')}
           draggable={false}

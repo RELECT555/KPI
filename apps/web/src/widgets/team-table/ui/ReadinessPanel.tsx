@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CircleCheck, CircleAlert } from 'lucide-react';
 import { Can } from '@/entities/permission';
 import { isReadinessReason, reasonValues, usePeriodsReadinessQuery } from '@/entities/readiness';
 import { useReviewsListQuery } from '@/entities/team-member';
@@ -47,7 +46,9 @@ function Panel({ periodId }: { periodId: string }) {
   const link =
     readiness.action === 'review' && readiness.employeeId
       ? { to: `/team/${readiness.employeeId}`, label: t('readiness.open_review') }
-      : readiness.action === 'metrics'
+      : readiness.reason === 'no_metrics'
+        ? { to: '/admin/quarters', label: t('readiness.open_plan') }
+        : readiness.action === 'metrics'
         ? { to: '/admin/metrics', label: t('readiness.open_metrics') }
         : null;
 
@@ -56,17 +57,12 @@ function Panel({ periodId }: { periodId: string }) {
   const share = total === 0 ? 0 : Math.round((reviewed / total) * 100);
 
   return (
-    <section aria-label={t('readiness.title')} className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-xl border bg-background p-4">
-      <div className="flex min-w-0 flex-1 basis-72 items-start gap-3">
-        {readiness.ready ? (
-          <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-success" />
-        ) : (
-          <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-warning" />
-        )}
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="text-sm font-medium">{readiness.ready ? t('readiness.ready_title') : t('readiness.not_ready_title')}</p>
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <p id={REASON_ID} className="text-sm text-muted-foreground">
+    <section aria-label={t('readiness.title')} className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-lg border bg-background px-5 py-4">
+      <div className="min-w-0 flex-1 basis-72">
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="text-xs font-medium text-muted-foreground">{readiness.ready ? t('readiness.ready_title') : t('readiness.not_ready_title')}</p>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <p id={REASON_ID} className="text-sm">
               {readiness.ready
                 ? t('readiness.ready_hint')
                 : isReadinessReason(reason)
@@ -83,15 +79,15 @@ function Panel({ periodId }: { periodId: string }) {
       </div>
 
       {total > 0 ? (
-        <div className="flex w-full flex-col gap-1.5 sm:w-44">
-          <p className="text-sm text-muted-foreground tabular-nums">{tTeam('progress.reviewed', { done: reviewed, total })}</p>
+        <div className="flex w-full flex-col gap-2 sm:w-36">
+          <p className="text-xs text-muted-foreground tabular-nums">{tTeam('progress.reviewed', { done: reviewed, total })}</p>
           <div
             role="progressbar"
             aria-label={tTeam('progress.label')}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={share}
-            className="h-1.5 overflow-hidden rounded-full bg-border"
+            className="h-1 overflow-hidden rounded-full bg-border"
           >
             <div className="h-full origin-left bg-indicator-success transition-transform duration-(--motion-slow) ease-panel" style={{ transform: `scaleX(${share / 100})` }} />
           </div>

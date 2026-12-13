@@ -32,29 +32,23 @@ export function TeamProgress({ periodId, readiness }: Props) {
     <div className="flex flex-col gap-8">
       {step.kind === 'readiness' ? (
         readiness
-      ) : (
+      ) : step.kind === 'review' ? (
         <section aria-label={t('next.label')} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-background p-4 sm:px-6">
           <div className="flex min-w-0 flex-col gap-0.5">
             <p className="text-base font-semibold">
-              {step.kind === 'review'
-                ? t('next.review_title', { waiting: step.waiting })
-                : t(step.received ? 'next.wait_title' : 'next.wait_first_title')}
+              {t('next.review_title', { waiting: step.waiting })}
             </p>
             <p className="text-sm text-muted-foreground">
-              {step.kind === 'review'
-                ? t('next.review_text', { name: step.member.displayName })
-                : t('next.wait_text', { waiting: step.waiting })}
+              {t('next.review_text', { name: step.member.displayName })}
             </p>
           </div>
-          {step.kind === 'review' ? (
-            <Can action="review.score">
-              <Button asChild>
-                <Link to={`/team/${step.member.employeeId}`}>{t('next.review_action')}</Link>
-              </Button>
-            </Can>
-          ) : null}
+          <Can action="review.score">
+            <Button asChild>
+              <Link to={`/team/${step.member.employeeId}`}>{t('next.review_action')}</Link>
+            </Button>
+          </Can>
         </section>
-      )}
+      ) : null}
 
       <TeamRoster members={members} />
     </div>

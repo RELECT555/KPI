@@ -33,12 +33,12 @@ export function UserMenu({ collapsed = false, side = 'right' }: Props) {
   const otherLanguage = i18n.resolvedLanguage === 'ru' ? 'en' : 'ru';
 
   if (isLoading) return <Skeleton className="h-11 w-full" />;
-  if (!me) return null;
-
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={`${t('user_menu')}: ${me.displayName}`}
+        aria-label={
+          me ? `${t('user_menu')}: ${me.displayName}` : t('user_menu')
+        }
         className={cn(
           'flex w-full items-center gap-3 rounded-md p-[5px] text-left outline-none',
           hoverMotion,
@@ -46,30 +46,67 @@ export function UserMenu({ collapsed = false, side = 'right' }: Props) {
         )}
       >
         <Avatar className="size-8">
-          <AvatarFallback>{initials(me.displayName)}</AvatarFallback>
+          <AvatarFallback>
+            {me ? (
+              initials(me.displayName)
+            ) : (
+              <UserRound aria-hidden className="size-4" />
+            )}
+          </AvatarFallback>
         </Avatar>
-        <span className={cn('flex min-w-0 flex-col', sidebarLabelMotion, collapsed && 'opacity-0')}>
-          <span className="truncate text-sm font-medium">{me.displayName}</span>
-          <span className="truncate text-xs text-muted-foreground">{me.jobTitle?.name ?? me.department?.name ?? me.email}</span>
+        <span
+          className={cn(
+            'flex min-w-0 flex-col',
+            sidebarLabelMotion,
+            collapsed && 'opacity-0',
+          )}
+        >
+          <span className="truncate text-sm font-medium">
+            {me?.displayName ?? t('profile')}
+          </span>
+          {me ? (
+            <span className="truncate text-xs text-muted-foreground">
+              {me.jobTitle?.name ?? me.department?.name ?? me.email}
+            </span>
+          ) : null}
         </span>
         <ChevronsUpDown
           aria-hidden
-          className={cn('ml-auto size-4 shrink-0 text-muted-foreground', sidebarLabelMotion, collapsed && 'opacity-0')}
+          className={cn(
+            'ml-auto size-4 shrink-0 text-muted-foreground',
+            sidebarLabelMotion,
+            collapsed && 'opacity-0',
+          )}
         />
       </DropdownMenuTrigger>
-      <DropdownMenuContent side={side} align="end" sideOffset={8} className="w-64">
-        <DropdownMenuLabel className="flex flex-col font-normal">
-          <span className="truncate text-sm font-medium">{me.displayName}</span>
-          <span className="truncate text-xs text-muted-foreground">{me.email}</span>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
+      <DropdownMenuContent
+        side={side}
+        align="end"
+        sideOffset={8}
+        className="w-64"
+      >
+        {me ? (
+          <>
+            <DropdownMenuLabel className="flex flex-col font-normal">
+              <span className="truncate text-sm font-medium">
+                {me.displayName}
+              </span>
+              <span className="truncate text-xs text-muted-foreground">
+                {me.email}
+              </span>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+          </>
+        ) : null}
         <DropdownMenuItem asChild>
           <Link to="/profile">
             <UserRound aria-hidden />
             {t('profile')}
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void i18n.changeLanguage(otherLanguage)}>
+        <DropdownMenuItem
+          onSelect={() => void i18n.changeLanguage(otherLanguage)}
+        >
           <Languages aria-hidden />
           {t('language')}
         </DropdownMenuItem>

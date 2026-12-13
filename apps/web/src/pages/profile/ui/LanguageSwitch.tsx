@@ -15,18 +15,18 @@ export function LanguageSwitch() {
   const current = i18n.resolvedLanguage === 'en' ? 'en' : 'ru';
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-muted/50 p-2 sm:pl-4">
       <span id={labelId} className="text-sm text-muted-foreground">
         {t('language')}
       </span>
-      <div role="group" aria-labelledby={labelId} className="flex gap-2">
+      <div role="group" aria-labelledby={labelId} className="flex gap-1">
         {LANGUAGES.map((language) => (
           <Toggle
             key={language}
             lang={language}
             variant="outline"
             size="sm"
-            className="px-3"
+            className="px-3 data-[state=on]:bg-background data-[state=on]:shadow-sm"
             pressed={current === language}
             onPressedChange={(pressed) => {
               if (pressed) void i18n.changeLanguage(language);

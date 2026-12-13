@@ -2,7 +2,10 @@ import { LockIcon, PlusIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Banner, Button, Skeleton, StateMessage } from '@/shared/ui';
 import { Can, useCan } from '@/entities/permission';
-import { useJobTitlesListQuery, useProjectsListQuery } from '@/entities/directory';
+import {
+  useJobTitlesListQuery,
+  useProjectsListQuery,
+} from '@/entities/directory';
 import { useMetricsListQuery, useSettingsLocked } from '@/entities/metric';
 import { MetricCard } from './MetricCard';
 
@@ -25,10 +28,14 @@ export function MetricsBoard({ selectedId, onOpen }: Props) {
   if (list.isLoading) {
     return (
       // The same grid as the loaded board, so the cards do not jump when the data arrives.
-      <ul className="grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" aria-busy="true" aria-label={t('board.list_label')}>
+      <ul
+        className="flex flex-col overflow-hidden rounded-xl border"
+        aria-busy="true"
+        aria-label={t('board.list_label')}
+      >
         {[0, 1, 2].map((n) => (
           <li key={n}>
-            <Skeleton className="h-56 w-full rounded-xl" />
+            <Skeleton className="h-36 w-full rounded-none" />
           </li>
         ))}
       </ul>
@@ -39,7 +46,12 @@ export function MetricsBoard({ selectedId, onOpen }: Props) {
     // 403 and 404 are one answer (INV-1); anything else is a failure worth a retry.
     const status = (list.error as { status?: unknown } | undefined)?.status;
     if (status === 403 || status === 404) {
-      return <StateMessage title={t('board.no_access_title')} description={t('board.no_access_description')} />;
+      return (
+        <StateMessage
+          title={t('board.no_access_title')}
+          description={t('board.no_access_description')}
+        />
+      );
     }
     return (
       <StateMessage
@@ -59,7 +71,9 @@ export function MetricsBoard({ selectedId, onOpen }: Props) {
     return (
       <StateMessage
         title={t('board.empty_title')}
-        description={locked ? t('board.empty_locked') : t('board.empty_description')}
+        description={
+          locked ? t('board.empty_locked') : t('board.empty_description')
+        }
         action={
           locked ? undefined : (
             <Can action="metric.manage">
@@ -81,19 +95,29 @@ export function MetricsBoard({ selectedId, onOpen }: Props) {
           {t('board.locked_description')}
         </Banner>
       ) : null}
-      <ul className="grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" aria-label={t('board.list_label')}>
-        {list.data.map((metric) => (
-          <MetricCard
-            key={metric.id}
-            metric={metric}
-            jobTitles={jobTitles.data ?? []}
-            projects={projects.data ?? []}
-            selected={metric.id === selectedId}
-            locked={locked}
-            onOpen={canManage ? () => onOpen(metric.id) : undefined}
-          />
-        ))}
-      </ul>
+      <div className="overflow-hidden rounded-xl border">
+        <div
+          aria-hidden
+          className="hidden grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(120px,0.65fr)] gap-6 border-b bg-muted/40 px-5 py-2.5 text-xs font-medium text-muted-foreground md:grid"
+        >
+          <span>{t('editor.title')}</span>
+          <span>{t('criteria.title')}</span>
+          <span className="pl-5">{t('board.fixed_total')}</span>
+        </div>
+        <ul className="flex flex-col" aria-label={t('board.list_label')}>
+          {list.data.map((metric) => (
+            <MetricCard
+              key={metric.id}
+              metric={metric}
+              jobTitles={jobTitles.data ?? []}
+              projects={projects.data ?? []}
+              selected={metric.id === selectedId}
+              locked={locked}
+              onOpen={canManage ? () => onOpen(metric.id) : undefined}
+            />
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

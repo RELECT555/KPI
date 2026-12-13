@@ -41,14 +41,14 @@ test('zero is a filled score, an empty field is not', () => {
   expect(parseScore('72,5')).toEqual({ kind: 'ok', value: 72.5 });
 });
 
-test('preview: weights 15 and 20, scores 80 and 100 give 91.4', () => {
+test('preview: weights 15 and 20, scores 80 and 100 give 32', () => {
   const r = review([item('a', 15, null), item('b', 20, null)]);
-  expect(previewPercent(r, { scores: { a: '80', b: '100' }, comment: '' })).toBe(91.4);
+  expect(previewPercent(r, { scores: { a: '80', b: '100' }, comment: '' })).toBe(32);
 });
 
 test('preview: a zero score drags the result down, it is not skipped', () => {
   const r = review([item('a', 15, null), item('b', 15, null)]);
-  expect(previewPercent(r, { scores: { a: '80', b: '0' }, comment: '' })).toBe(40);
+  expect(previewPercent(r, { scores: { a: '80', b: '0' }, comment: '' })).toBe(12);
   expect(filledCount(r, { scores: { a: '80', b: '0' }, comment: '' })).toBe(2);
 });
 

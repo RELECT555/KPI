@@ -36,8 +36,8 @@ export function TeamFilters({ members, filters, jobTitles, onChange }: Props) {
   const currentTitle = jobTitles.find((j) => j.id === filters.jobTitle)?.name;
 
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b">
-      <div role="group" aria-label={t('filters.status')} className="flex max-w-full gap-1 overflow-x-auto">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b py-3">
+      <div role="group" aria-label={t('filters.status')} className="flex max-w-full min-w-0 gap-1 overflow-x-auto">
         {STATUSES.map((status) => (
           <button
             key={status}
@@ -45,10 +45,8 @@ export function TeamFilters({ members, filters, jobTitles, onChange }: Props) {
             aria-pressed={filters.status === status}
             onClick={() => onChange({ status })}
             className={cn(
-              // The underline is a pseudo-element inside the button: a border pushed over the toolbar's line (-mb-px)
-              // would overflow the scrolling group by 1px and draw a scrollbar.
-              'group relative inline-flex items-center gap-2 px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none',
-              'after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary after:opacity-0',
+              'group relative inline-flex items-center gap-2 px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none first:pl-0',
+              'after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary after:opacity-0 first:after:left-0',
               hoverMotion,
               'hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
               'aria-pressed:text-foreground aria-pressed:after:opacity-100',
@@ -62,8 +60,8 @@ export function TeamFilters({ members, filters, jobTitles, onChange }: Props) {
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 pb-2">
-        <div className="relative min-w-52 flex-1 sm:w-64 sm:flex-none">
+      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"

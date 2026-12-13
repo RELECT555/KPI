@@ -9,15 +9,28 @@ import { Avatar, AvatarFallback } from '@/shared/ui';
 export function IdentityHeader({ me }: { me: UserMe }) {
   const { t } = useTranslation('profile');
   return (
-    <div className="flex min-w-0 items-center gap-5">
-      <Avatar aria-hidden className="size-20 ring-1 ring-border">
-        <AvatarFallback className="text-2xl font-semibold">{initials(me.displayName)}</AvatarFallback>
+    <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+      <Avatar
+        aria-hidden
+        className="size-16 shrink-0 ring-4 ring-muted sm:size-20"
+      >
+        <AvatarFallback className="bg-primary/10 text-xl font-semibold text-primary sm:text-2xl">
+          {initials(me.displayName)}
+        </AvatarFallback>
       </Avatar>
       <div className="flex min-w-0 flex-col gap-2">
-        <h2 className="text-2xl leading-8 font-semibold break-words">{me.displayName}</h2>
+        <h2 className="text-xl leading-7 font-semibold tracking-tight break-words sm:text-2xl sm:leading-8">
+          {me.displayName}
+        </h2>
         <ul aria-label={t('role')} className="flex flex-wrap gap-2">
-          <li className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium">{t(`roles.${me.role}`)}</li>
-          {me.isAdmin ? <li className="rounded-md border px-2 py-0.5 text-xs font-medium">{t('admin')}</li> : null}
+          <li className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+            {t(`roles.${me.role}`)}
+          </li>
+          {me.isAdmin ? (
+            <li className="rounded-full border px-2.5 py-1 text-xs font-medium">
+              {t('admin')}
+            </li>
+          ) : null}
         </ul>
       </div>
     </div>

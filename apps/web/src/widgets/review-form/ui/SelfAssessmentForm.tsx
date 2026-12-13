@@ -37,7 +37,7 @@ export function SelfAssessmentForm({ periodId }: { periodId: string }) {
   }
   if (query.isLoading) return <FormSkeleton />;
   if (isNotFoundError(query.error)) {
-    return <StateMessage icon={<ClipboardXIcon />} title={t('states.not_open_title')} description={t('states.not_open_text')} />;
+    return <StateMessage artwork="waiting" title={t('states.not_open_title')} description={t('states.not_open_text')} />;
   }
   if (query.error || !query.data) {
     return (

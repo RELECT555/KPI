@@ -21,6 +21,14 @@ test('days to the deadline are calendar days', () => {
   expect(daysLeft('2026-12-01', today)).toBe(-6);
 });
 
+test('12 December is 19 days before the end of the quarter', () => {
+  const december12 = new Date(2026, 11, 12);
+  expect(daysLeft('2026-12-31', december12)).toBe(19);
+  const months = scheduleMonths('2026-10-01', '2026-12-31', december12);
+  expect(months.map((month) => month.days)).toEqual([31, 30, 31]);
+  expect(months[2]?.elapsed).toBe(12 / 31);
+});
+
 test('the word agrees with the number', () => {
   const plain = (n: number, lng: string) => formatDays(n, lng).replace(/\s/g, ' ');
   expect([plain(1, 'ru'), plain(3, 'ru'), plain(38, 'ru')]).toEqual(['1 день', '3 дня', '38 дней']);

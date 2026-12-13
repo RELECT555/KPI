@@ -47,6 +47,7 @@ export const appRoutes: RouteObject[] = [
           // Setting things up lives under /admin, next to the directories. The old address still works.
           { path: 'metrics', loader: redirectTo('/admin/metrics') },
           guarded('admin/metrics', 'metrics', 'metric.manage'),
+          guarded('admin/quarters', 'quarters', 'period.create'),
           guarded('team', 'team', 'results.read.department'),
           guarded('team/compose', 'teamCompose', 'team.member.add'),
           guarded('team/:employeeId', 'employeeReview', 'review.score'),

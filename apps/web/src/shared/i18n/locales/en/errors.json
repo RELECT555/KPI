@@ -38,6 +38,8 @@
     "active_exists": "There is an active quarter already. Publish it to create the next one.",
     "exists": "This quarter already exists.",
     "invalid": "Enter a year and a quarter from the allowed range.",
+    "plan_invalid": "A metric is no longer available. Refresh the page.",
+    "plan_reset_confirmation_required": "Changing the plan resets answers or review statuses. Confirm the reset.",
     "not_ready": "Cannot publish yet: check the readiness panel.",
     "already_published": "The quarter is already published.",
     "version_conflict": "Somebody else changed the quarter. The data was refreshed, repeat the action."

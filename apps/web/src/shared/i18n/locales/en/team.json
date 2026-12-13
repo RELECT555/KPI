@@ -52,7 +52,7 @@
   },
   "empty": {
     "title": "There are no employees in this quarter",
-    "description": "A quarter's roster is fixed when it is created. Add people to the team: they join the next quarter."
+    "description": "Add employees to the team and they will automatically appear in the active quarter."
   },
   "no_match": {
     "title": "Nobody found",
@@ -71,5 +71,9 @@
     "title": "Could not load the team",
     "description": "The server did not answer. Try again.",
     "retry": "Retry"
+  },
+  "sync": {
+    "error": "Could not update the quarter team.",
+    "create_after_publish": "You can choose a new quarter and year after publishing the current quarter."
   }
 }

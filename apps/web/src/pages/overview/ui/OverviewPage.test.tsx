@@ -178,3 +178,16 @@ test('a failed load is an alert with a retry', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось загрузить данные');
   expect(screen.getByRole('button', { name: 'Повторить' })).toBeInTheDocument();
 });
+
+test('a failure of both main requests shows the service screen and retry restores the overview', async () => {
+  let unavailable = true;
+  const failure = { status: 503, body: { code: 'unavailable', message: 'x' } };
+  await open(MANAGER, period, {
+    'GET /access/me': () => unavailable ? failure : { body: { actions: MANAGER } },
+    'GET /periods/current': () => unavailable ? failure : { body: period },
+  });
+  expect(await screen.findByRole('heading', { name: 'Сервис временно недоступен' })).toBeInTheDocument();
+  unavailable = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+  expect(await screen.findByRole('heading', { name: 'Обзор квартала' })).toBeInTheDocument();
+});

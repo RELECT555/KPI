@@ -1,8 +1,19 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
-import { cn, hoverMotion, sidebarLabelMotion, sidebarMotion } from '@/shared/lib';
+import {
+  cn,
+  hoverMotion,
+  sidebarLabelMotion,
+  sidebarMotion,
+} from '@/shared/lib';
 import {
   Button,
   Logo,
@@ -53,7 +64,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div
-      style={{ '--sidebar-w': collapsed ? '4.125rem' : `${width}px` } as CSSProperties}
+      data-app-shell
+      style={
+        {
+          '--sidebar-w': collapsed ? '4.125rem' : `${width}px`,
+        } as CSSProperties
+      }
       className={cn(
         'min-h-dvh bg-canvas text-foreground md:grid md:grid-cols-[var(--sidebar-w)_1fr]',
         !dragging && sidebarMotion,
@@ -78,26 +94,43 @@ export function AppShell({ children }: { children: ReactNode }) {
             className="flex h-9 items-center gap-2 rounded-md px-[9px] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <LogoMark />
-            <span className={cn('text-lg font-semibold tracking-tight', sidebarLabelMotion, collapsed && 'opacity-0')}>
+            <span
+              className={cn(
+                'text-lg font-semibold tracking-tight',
+                sidebarLabelMotion,
+                collapsed && 'opacity-0',
+              )}
+            >
               Pulse
             </span>
           </Link>
         </div>
-        <NavList collapsed={collapsed} />
-        <div className="mt-auto flex flex-col gap-2">
+        <div className="min-h-0 overflow-y-auto">
+          <NavList collapsed={collapsed} />
+        </div>
+        <div className="mt-auto flex shrink-0 flex-col gap-2">
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
                 variant="ghost"
                 aria-label={toggleLabel}
                 onClick={toggle}
-                className={cn('h-10 w-full justify-start gap-3 px-3 text-muted-foreground', hoverMotion)}
+                className={cn(
+                  'h-10 w-full justify-start gap-3 px-3 text-muted-foreground',
+                  hoverMotion,
+                )}
               >
                 <ToggleIcon aria-hidden strokeWidth={1.75} />
-                <span className={cn(sidebarLabelMotion, collapsed && 'opacity-0')}>{t('collapse_menu')}</span>
+                <span
+                  className={cn(sidebarLabelMotion, collapsed && 'opacity-0')}
+                >
+                  {t('collapse_menu')}
+                </span>
               </Button>
             </TooltipTrigger>
-            {collapsed ? <TooltipContent side="right">{toggleLabel}</TooltipContent> : null}
+            {collapsed ? (
+              <TooltipContent side="right">{toggleLabel}</TooltipContent>
+            ) : null}
           </Tooltip>
           <div className="border-t pt-2">
             <UserMenu collapsed={collapsed} />
@@ -126,8 +159,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               <div className="border-b pb-3">
                 <Logo className="px-3" />
               </div>
-              <NavList onNavigate={() => setMenuOpen(false)} />
-              <div className="mt-auto border-t pt-2">
+              <div className="min-h-0 overflow-y-auto">
+                <NavList onNavigate={() => setMenuOpen(false)} />
+              </div>
+              <div className="mt-auto shrink-0 border-t pt-2">
                 <UserMenu side="top" />
               </div>
             </SheetContent>

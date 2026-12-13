@@ -1,3 +1,4 @@
+import { ArrowRight, CalendarDays } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -33,20 +34,33 @@ export function QuarterCard({ period }: { period: UserPeriod | null }) {
           : null;
 
   return (
-    <section aria-labelledby={headingId} className="flex h-full flex-col gap-4 rounded-xl border bg-background p-5">
-      <h2 id={headingId} className="text-base leading-6 font-semibold">
-        {t('quarter.title')}
-      </h2>
+    <section
+      aria-labelledby={headingId}
+      className="flex h-full flex-col gap-5 rounded-2xl border bg-background p-6 shadow-sm"
+    >
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+          <CalendarDays className="size-5" aria-hidden />
+        </span>
+        <h2 id={headingId} className="text-base leading-6 font-semibold">
+          {t('quarter.title')}
+        </h2>
+      </div>
       {period ? (
         <>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="text-sm font-medium">{period.title}</span>
+            <span className="text-xl font-semibold tracking-tight">
+              {period.title}
+            </span>
             <PeriodStatusBadge status={period.status} />
           </div>
           {period.status === 'active' ? <Deadline period={period} /> : null}
           {next ? (
             <Button asChild variant="outline" className="mt-auto w-full">
-              <Link to={next.to}>{next.label}</Link>
+              <Link to={next.to}>
+                {next.label}
+                <ArrowRight className="size-4" aria-hidden />
+              </Link>
             </Button>
           ) : null}
         </>
@@ -54,7 +68,11 @@ export function QuarterCard({ period }: { period: UserPeriod | null }) {
         <>
           <div className="flex flex-col gap-1">
             <p className="text-sm font-medium">{t('quarter.empty_title')}</p>
-            <p className="text-sm text-muted-foreground">{t(canCreate ? 'quarter.empty_text_create' : 'quarter.empty_text')}</p>
+            <p className="text-sm text-muted-foreground">
+              {t(
+                canCreate ? 'quarter.empty_text_create' : 'quarter.empty_text',
+              )}
+            </p>
           </div>
           {canCreate ? (
             <Button asChild variant="outline" className="mt-auto w-full">
@@ -73,7 +91,12 @@ function Deadline({ period }: { period: UserPeriod }) {
   const language = i18n.language;
   const today = new Date();
   const left = daysUntil(period.deadline, today);
-  const elapsed = quarterElapsed(period.year, period.quarter, period.deadline, today);
+  const elapsed = quarterElapsed(
+    period.year,
+    period.quarter,
+    period.deadline,
+    today,
+  );
 
   return (
     <div className="flex flex-col gap-2">
@@ -85,10 +108,15 @@ function Deadline({ period }: { period: UserPeriod }) {
               ? t('quarter.today')
               : t('quarter.overdue', { days: formatDays(-left, language) })}
         </span>
-        <span className="text-muted-foreground tabular-nums">{formatDate(period.deadline, language)}</span>
+        <span className="text-muted-foreground tabular-nums">
+          {formatDate(period.deadline, language)}
+        </span>
       </p>
-      <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-border">
-        <div className="h-full origin-left rounded-full bg-indicator" style={{ transform: `scaleX(${elapsed})` }} />
+      <div aria-hidden className="h-2 overflow-hidden rounded-full bg-muted">
+        <div
+          className="h-full origin-left rounded-full bg-indicator"
+          style={{ transform: `scaleX(${elapsed})` }}
+        />
       </div>
     </div>
   );

@@ -212,10 +212,12 @@ function CriterionForm({
 
       {adding ? (
         // The add row: a title, a size, Enter. No labels above it, so it sits in the list like one more row.
-        <div className="flex flex-col gap-1.5">
-          <div className="flex flex-wrap items-start gap-2">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`${uid}-new-title`}>{t('criterion.title')}</Label>
             <Input
-              className="min-w-0 flex-1 basis-56"
+              id={`${uid}-new-title`}
+              className="min-w-0"
               autoComplete="off"
               placeholder={t('criterion.quick_placeholder')}
               aria-label={t('criterion.quick_placeholder')}
@@ -223,33 +225,48 @@ function CriterionForm({
               // fresh row that follows, so it is not taken.
               readOnly={busy}
               aria-invalid={errors.title ? true : undefined}
-              aria-describedby={
-                errors.title ? `${uid}-title-error` : undefined
-              }
+              aria-describedby={errors.title ? `${uid}-title-error` : undefined}
               {...form.register('title')}
             />
-            <Controller
-              control={form.control}
-              name="weight"
-              render={({ field }) => (
-                <WeightSizePicker
-                  value={field.value}
-                  onChange={field.onChange}
-                  disabled={busy}
-                />
+          </div>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-medium">
+                {t('criterion.size_label')}
+              </span>
+              <Controller
+                control={form.control}
+                name="weight"
+                render={({ field }) => (
+                  <WeightSizePicker
+                    value={field.value}
+                    onChange={field.onChange}
+                    disabled={busy}
+                  />
+                )}
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {onDone ? (
+                <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onDone}>
+                  {t('criterion.cancel')}
+                </Button>
+              ) : null}
+              {showDescription ? null : (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-9 px-1"
+                  onClick={() => setShowDescription(true)}
+                >
+                  {t('criterion.more')}
+                </Button>
               )}
-            />
-            {showDescription ? null : (
-              <Button
-                type="button"
-                variant="link"
-                size="sm"
-                className="h-9 px-1"
-                onClick={() => setShowDescription(true)}
-              >
-                {t('criterion.more')}
+              <Button type="submit" size="sm" disabled={busy}>
+                {t('criterion.add')}
               </Button>
-            )}
+            </div>
           </div>
           <FieldError
             id={`${uid}-title-error`}
@@ -272,9 +289,7 @@ function CriterionForm({
               autoComplete="off"
               disabled={locked}
               aria-invalid={errors.title ? true : undefined}
-              aria-describedby={
-                errors.title ? `${uid}-title-error` : undefined
-              }
+              aria-describedby={errors.title ? `${uid}-title-error` : undefined}
               {...form.register('title')}
             />
             <FieldError
@@ -351,7 +366,7 @@ function CriterionForm({
       ) : null}
 
       {adding ? null : (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <div className="flex flex-wrap items-center gap-2 border-t pt-4">
           {locked ? null : (
             <Can action="metric.manage">
               <Button type="submit" disabled={busy}>
@@ -362,14 +377,13 @@ function CriterionForm({
           <Button type="button" variant="ghost" onClick={onDone}>
             {t('criterion.cancel')}
           </Button>
-          {/* Optional, so it waits behind a link at the far end of the buttons' line instead of taking a line of its own. */}
           {showDescription ? null : (
             <Button
               type="button"
               variant="link"
               size="sm"
               disabled={locked}
-              className="ml-auto h-auto px-0"
+              className="h-9 px-2"
               onClick={() => setShowDescription(true)}
             >
               + {t('criterion.add_description')}

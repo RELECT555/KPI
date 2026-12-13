@@ -53,8 +53,8 @@ test('the live bonus follows the typed scores and is marked as preliminary', asy
   fireEvent.change(await screen.findByRole('textbox', { name: 'Балл руководителя: Качество кода' }), { target: { value: '80' } });
   fireEvent.change(scoreField('Надёжность'), { target: { value: '100' } });
 
-  // (15·80 + 20·100) / 35 = 91,4
-  expect(screen.getByTestId('bonus-percent')).toHaveTextContent('91,4%');
+  // (15·80 + 20·100) / 100 = 32
+  expect(screen.getByTestId('bonus-percent')).toHaveTextContent('32,0%');
   expect(screen.getByText('предварительно')).toBeInTheDocument();
   expect(screen.getByText('Оценено 2 из 2')).toBeInTheDocument();
 });
@@ -70,8 +70,8 @@ test('zero is a filled score: it counts and it is saved as 0, not skipped', asyn
   fireEvent.change(await screen.findByRole('textbox', { name: 'Балл руководителя: Качество кода' }), { target: { value: '80' } });
   fireEvent.change(scoreField('Надёжность'), { target: { value: '0' } });
 
-  // (15·80 + 20·0) / 35 = 34,3: the zero pulls the result down instead of being ignored.
-  expect(screen.getByTestId('bonus-percent')).toHaveTextContent('34,3%');
+  // (15·80 + 20·0) / 100 = 12: zero is a filled score.
+  expect(screen.getByTestId('bonus-percent')).toHaveTextContent('12,0%');
   expect(screen.getByText('Оценено 2 из 2')).toBeInTheDocument();
   expect(screen.queryByText(/осталось/)).toBeNull();
 

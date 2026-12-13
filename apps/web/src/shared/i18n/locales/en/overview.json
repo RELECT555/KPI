@@ -3,9 +3,9 @@
   "published_on": "Published {{date}}",
   "create_period": "Create quarter",
   "schedule": {
-    "left": "{{days}} until the deadline",
-    "today": "Due today",
-    "overdue": "The deadline passed {{days}} ago"
+    "left": "{{days}} until the quarter ends",
+    "today": "Last day of the quarter",
+    "overdue": "The quarter ended {{days}} ago"
   },
   "next": {
     "label": "Next step",

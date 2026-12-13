@@ -14,6 +14,7 @@ import { baseQueryWithReauth } from './baseQuery';
 export const baseApi = createApi({
   reducerPath: 'api',
   baseQuery: baseQueryWithReauth,
+  refetchOnReconnect: true,
   tagTypes: [
     'Me',
     'Access',

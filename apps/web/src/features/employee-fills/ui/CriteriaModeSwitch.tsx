@@ -23,13 +23,34 @@ export function CriteriaModeSwitch({ metricId }: { metricId: string }) {
 
   return (
     <Can action="metric.manage">
-      <div role="group" aria-label={t('criteria.mode_label')} className="flex gap-1.5">
-        <Toggle size="sm" variant="outline" className="px-2.5" disabled={busy} pressed={!employee} onPressedChange={() => choose(false)}>
-          {t('criteria.mode_manager')}
-        </Toggle>
-        <Toggle size="sm" variant="outline" className="px-2.5" disabled={busy} pressed={employee} onPressedChange={() => choose(true)}>
-          {t('criteria.mode_employee')}
-        </Toggle>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg bg-muted/40 px-4 py-3">
+        <span className="text-sm font-medium text-muted-foreground">{t('criteria.mode_label')}</span>
+        <div
+          role="group"
+          aria-label={t('criteria.mode_label')}
+          className="flex flex-wrap gap-1.5"
+        >
+          <Toggle
+            size="sm"
+            variant="outline"
+            className="px-2.5"
+            disabled={busy}
+            pressed={!employee}
+            onPressedChange={() => choose(false)}
+          >
+            {t('criteria.mode_manager')}
+          </Toggle>
+          <Toggle
+            size="sm"
+            variant="outline"
+            className="px-2.5"
+            disabled={busy}
+            pressed={employee}
+            onPressedChange={() => choose(true)}
+          >
+            {t('criteria.mode_employee')}
+          </Toggle>
+        </div>
       </div>
       <ResetConfirmDialog guard={guard} />
     </Can>

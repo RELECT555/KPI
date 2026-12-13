@@ -26,6 +26,31 @@ const injectedRtkApi = api.injectEndpoints({
     periodsGet: build.query<PeriodsGetApiResponse, PeriodsGetApiArg>({
       query: (queryArg) => ({ url: `/periods/${queryArg.id}` }),
     }),
+    periodsSyncTeam: build.mutation<
+      PeriodsSyncTeamApiResponse,
+      PeriodsSyncTeamApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/periods/${queryArg.id}/team/sync`,
+        method: 'POST',
+      }),
+    }),
+    periodsGetMetricPlan: build.query<
+      PeriodsGetMetricPlanApiResponse,
+      PeriodsGetMetricPlanApiArg
+    >({
+      query: (queryArg) => ({ url: `/periods/${queryArg.id}/metrics` }),
+    }),
+    periodsUpdateMetricPlan: build.mutation<
+      PeriodsUpdateMetricPlanApiResponse,
+      PeriodsUpdateMetricPlanApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/periods/${queryArg.id}/metrics`,
+        method: 'PUT',
+        body: queryArg.body,
+      }),
+    }),
     periodsReadiness: build.query<
       PeriodsReadinessApiResponse,
       PeriodsReadinessApiArg
@@ -64,6 +89,35 @@ export type PeriodsCurrentApiArg = void;
 export type PeriodsGetApiResponse = /** status 200 Default Response */ Period;
 export type PeriodsGetApiArg = {
   id: string;
+};
+export type PeriodsSyncTeamApiResponse = /** status 200 Default Response */ {
+  added: number;
+};
+export type PeriodsSyncTeamApiArg = {
+  id: string;
+};
+export type PeriodsGetMetricPlanApiResponse =
+  /** status 200 Default Response */ {
+    version: number;
+    metrics: {
+      id: string;
+      title: string;
+    }[];
+  };
+export type PeriodsGetMetricPlanApiArg = {
+  id: string;
+};
+export type PeriodsUpdateMetricPlanApiResponse =
+  /** status 200 Default Response */ {
+    version: number;
+  };
+export type PeriodsUpdateMetricPlanApiArg = {
+  id: string;
+  body: {
+    version: number;
+    metricIds: string[];
+    confirmReset?: boolean;
+  };
 };
 export type PeriodsReadinessApiResponse =
   /** status 200 Default Response */ Readiness;
@@ -129,6 +183,9 @@ export const {
   usePeriodsCreateMutation,
   usePeriodsCurrentQuery,
   usePeriodsGetQuery,
+  usePeriodsSyncTeamMutation,
+  usePeriodsGetMetricPlanQuery,
+  usePeriodsUpdateMetricPlanMutation,
   usePeriodsReadinessQuery,
   usePeriodsPublishMutation,
 } = injectedRtkApi;

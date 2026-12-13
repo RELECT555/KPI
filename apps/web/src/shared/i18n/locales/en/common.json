@@ -8,6 +8,16 @@
     "reload": "Reload the page",
     "retry": "Try again"
   },
+  "offline": {
+    "title": "You're offline",
+    "description": "Check your network connection. You can continue working when you're back online.",
+    "retry": "Check connection",
+    "still_offline": "Still offline. Check your network and try again."
+  },
+  "server_unavailable": {
+    "title": "Service temporarily unavailable",
+    "description": "We couldn't load the data. Please try again in a little while."
+  },
   "route_error": {
     "title": "Something went wrong",
     "app_description": "The app could not load. Reload the page.",

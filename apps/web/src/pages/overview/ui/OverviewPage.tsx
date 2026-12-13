@@ -1,4 +1,4 @@
-import { CalendarPlus, CalendarX } from 'lucide-react';
+import { CalendarPlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Can, useAccessMe, useCan } from '@/entities/permission';
@@ -7,7 +7,13 @@ import { ExportResultsButton } from '@/features/export-results';
 import { OwnProgress, OwnResult, QuarterHeader, TeamProgress, TeamResults } from '@/widgets/quarter-overview';
 import { ReadinessPanel } from '@/widgets/team-table';
 import { isNotFoundError } from '@/shared/lib/not-found';
-import { Button, Skeleton, StateMessage } from '@/shared/ui';
+import { Button, FullScreenState, Skeleton, StateMessage } from '@/shared/ui';
+
+function isUnavailable(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null || !('status' in error)) return false;
+  const status = error.status;
+  return status === 'FETCH_ERROR' || status === 'TIMEOUT_ERROR' || (typeof status === 'number' && status >= 500);
+}
 
 /**
  * `/`: the current quarter, for what the viewer does in it. The granted actions pick the blocks, never the role:
@@ -34,11 +40,23 @@ export function OverviewPage() {
   // 404 of «current» means «no quarters yet».
   if (isNotFoundError(period.error)) return <NoQuarter />;
 
+  if (!period.data && !access.data && isUnavailable(period.error) && isUnavailable(access.error)) {
+    return (
+      <FullScreenState
+        role="alert"
+        kind="server-unavailable"
+        title={t('common:server_unavailable.title')}
+        description={t('common:server_unavailable.description')}
+        action={<Button size="lg" onClick={() => { void period.refetch(); void access.refetch(); }}>{t('common:actions.retry')}</Button>}
+      />
+    );
+  }
+
   if (!period.data || !access.data) {
     return (
       <StateMessage
         role="alert"
-        icon={<CalendarX aria-hidden />}
+        artwork="connection-error"
         title={t('common:state.load_failed')}
         description={t('common:state.load_failed_hint')}
         action={
@@ -108,7 +126,7 @@ function NoQuarter() {
     <div className="flex flex-col gap-8">
       <h1 className="text-[28px] leading-[34px] font-semibold">{t('title')}</h1>
       <StateMessage
-        icon={<CalendarX aria-hidden />}
+        artwork="empty-data"
         title={t('empty.title')}
         description={t(canCreate ? 'empty.description_create' : 'empty.description')}
         action={<CreateQuarterLink />}

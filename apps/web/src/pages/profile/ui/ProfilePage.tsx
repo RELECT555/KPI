@@ -14,12 +14,18 @@ export function ProfilePage() {
   const { data: me, isLoading, isError, refetch } = useMe();
 
   return (
-    <div className="flex max-w-5xl flex-col gap-6">
-      <h1 className="text-[28px] leading-[34px] font-semibold">{t('title')}</h1>
+    <div className="flex max-w-5xl flex-col gap-6 pb-10">
+      <h1 className="text-[28px] leading-[34px] font-semibold tracking-tight">
+        {t('title')}
+      </h1>
 
       {isLoading ? (
         // The same two rows as the page, so nothing jumps when the data arrives.
-        <div role="status" aria-label={t('common:state.loading')} className="flex flex-col gap-8">
+        <div
+          role="status"
+          aria-label={t('common:state.loading')}
+          className="flex flex-col gap-8"
+        >
           <div className="flex items-center justify-between gap-6">
             <div className="flex items-center gap-5">
               <Skeleton className="size-20 shrink-0 rounded-full" />
@@ -62,12 +68,17 @@ function Profile({ me }: { me: UserMe }) {
   // An administrator outside a department has no quarter: only the directories and this page are theirs.
   const hasQuarter = me.department !== null;
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-6 rounded-2xl border bg-background p-6 shadow-sm sm:p-8">
         <IdentityHeader me={me} />
         <LanguageSwitch />
       </div>
-      <div className={cn('grid gap-6', hasQuarter ? 'lg:grid-cols-2' : 'max-w-2xl')}>
+      <div
+        className={cn(
+          'grid gap-5',
+          hasQuarter ? 'lg:grid-cols-2' : 'max-w-2xl',
+        )}
+      >
         <PersonalData me={me} />
         {hasQuarter ? <QuarterCard period={me.currentPeriod} /> : null}
       </div>

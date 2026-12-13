@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CalendarPlus, SearchX, UserRoundPlus } from 'lucide-react';
 import { Can, useAccessMe, useCan } from '@/entities/permission';
-import { usePeriodsCurrentQuery, useSelectedPeriod } from '@/entities/period';
+import { usePeriodsCurrentQuery, useSelectedPeriod, useSyncPeriodTeamMutation } from '@/entities/period';
 import { CreatePeriodDialog } from '@/features/create-period';
 import { ExportResultsButton } from '@/features/export-results';
 import { ReadinessPanel, TeamHeader, TeamTable } from '@/widgets/team-table';
@@ -22,6 +22,8 @@ export function TeamPage() {
   const current = usePeriodsCurrentQuery();
   const access = useAccessMe();
   const canCreate = useCan('period.create');
+  const [syncTeam, syncState] = useSyncPeriodTeamMutation();
+  const syncedPeriod = useRef<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
 
   // The intent is consumed once, after the answer about access is known: asking early would drop it.
@@ -40,6 +42,11 @@ export function TeamPage() {
   }, [wantsCreate, access.data, canCreate, setParams]);
 
   const period = selected.data;
+  useEffect(() => {
+    if (!canCreate || !period || period.status !== 'active' || syncedPeriod.current === period.id) return;
+    syncedPeriod.current = period.id;
+    void syncTeam({ id: period.id });
+  }, [canCreate, period, syncTeam]);
   // A new quarter can be created only when none is active: the current one is then the last published (or there is none).
   const noActive = current.isSuccess ? current.data.status === 'published' : current.isError && isNotFoundError(current.error);
 
@@ -112,6 +119,7 @@ export function TeamPage() {
             </>
           }
         />
+        {!published && syncState.isError ? <p role="alert" className="text-sm text-destructive">{t('sync.error')} <Button variant="link" onClick={() => void syncTeam({ id: period.id })}>{t('error.retry')}</Button></p> : null}
         {published ? (
           <p role="status" className="rounded-lg bg-surface-hover p-3 text-sm">
             {t('banner.published')}

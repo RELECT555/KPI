@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { SearchX, Users } from 'lucide-react';
+import { SearchX } from 'lucide-react';
 import {
   filterMembers,
   initialsOf,
@@ -9,14 +9,16 @@ import {
   MemberStatusBadge,
   parseStatus,
   useReviewsListQuery,
+  useUsersListQuery,
   type TeamFilters as Filters,
   type TeamMember,
 } from '@/entities/team-member';
 import { useResultsTeamQuery } from '@/entities/result';
 import { formatPercent } from '@/shared/lib/format';
 import { isNotFoundError } from '@/shared/lib/not-found';
-import { Avatar, AvatarFallback, Button, Skeleton, StateMessage } from '@/shared/ui';
+import { Avatar, AvatarFallback, AvatarImage, Button, Skeleton, StateMessage } from '@/shared/ui';
 import { TeamFilters } from './TeamFilters';
+import './team-table-glass.css';
 
 interface Props {
   periodId: string;
@@ -34,6 +36,8 @@ export function TeamTable({ periodId, published = false }: Props) {
   const { t, i18n } = useTranslation('team');
   const [params, setParams] = useSearchParams();
   const query = useReviewsListQuery({ periodId });
+  const users = useUsersListQuery({});
+  const avatars = useMemo(() => new Map((users.data ?? []).map((user) => [user.id, user.avatar])), [users.data]);
   // The whole team of a quarter is one list, no paging (docs/backend/04-contracts.md §1).
   const members = query.data;
   const snapshot = useResultsTeamQuery({ periodId }, { skip: !published });
@@ -106,19 +110,19 @@ export function TeamTable({ periodId, published = false }: Props) {
   }
 
   if (members.length === 0) {
-    return <StateMessage icon={<Users />} title={t('empty.title')} description={t('empty.description')} />;
+    return <StateMessage artwork="empty-team" title={t('empty.title')} description={t('empty.description')} />;
   }
 
   const historical = params.get('period');
   const suffix = historical ? `?period=${encodeURIComponent(historical)}` : '';
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="team-table-glass flex flex-col gap-4">
       <TeamFilters members={members} filters={filters} jobTitles={jobTitles} onChange={change} />
 
       {rows.length === 0 ? (
         <StateMessage
-          icon={<SearchX />}
+          artwork="no-results"
           title={t('no_match.title')}
           description={t('no_match.description')}
           action={
@@ -139,11 +143,12 @@ export function TeamTable({ periodId, published = false }: Props) {
             <span>{t('columns.progress')}</span>
             <span className="text-right">{t('columns.bonus')}</span>
           </div>
-          <ul className="divide-y rounded-xl border bg-background" aria-label={t('list_label')}>
+          <ul className="team-table-glass__rows divide-y rounded-xl border" aria-label={t('list_label')}>
             {rows.map((member) => (
               <li key={member.employeeId}>
                 <MemberRow
                   member={member}
+                  avatar={avatars.get(member.employeeId)}
                   percent={member.employeeId in snapshotPercent ? (snapshotPercent[member.employeeId] ?? null) : member.percent}
                   to={`/team/${member.employeeId}${suffix}`}
                   language={i18n.language}
@@ -161,6 +166,7 @@ export function TeamTable({ periodId, published = false }: Props) {
 
 interface MemberRowProps {
   member: TeamMember;
+  avatar?: string | null;
   percent: number | null;
   to: string;
   language: string;
@@ -168,7 +174,7 @@ interface MemberRowProps {
   preliminary: boolean;
 }
 
-function MemberRow({ member, percent, to, language, preliminary }: MemberRowProps) {
+function MemberRow({ member, avatar, percent, to, language, preliminary }: MemberRowProps) {
   const { t } = useTranslation('team');
   const share = member.total === 0 ? 0 : Math.round((member.scored / member.total) * 100);
   return (
@@ -180,6 +186,7 @@ function MemberRow({ member, percent, to, language, preliminary }: MemberRowProp
     >
       <span className="flex min-w-0 items-center gap-3">
         <Avatar>
+          {avatar ? <AvatarImage src={avatar} alt="" /> : null}
           <AvatarFallback>{initialsOf(member.displayName)}</AvatarFallback>
         </Avatar>
         <span className="truncate text-sm font-medium">{member.displayName}</span>

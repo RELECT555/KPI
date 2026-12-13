@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Users } from 'lucide-react';
 import { countByStatus, initialsOf, type StatusFilter, type TeamMember } from '@/entities/team-member';
 import { cn, hoverMotion } from '@/shared/lib';
 import { formatPercent } from '@/shared/lib/format';
 import { Avatar, AvatarFallback, StateMessage, Toggle } from '@/shared/ui';
-import { byAttention, stageStep } from '../lib/roster';
+import { byAttention } from '../lib/roster';
 import { Bar, SectionLink } from './parts';
 
 /** In the order they are sorted: the filters read like the table. */
@@ -19,9 +18,9 @@ const VISIBLE = 8;
 const COLUMNS = '@3xl:grid-cols-[minmax(12rem,2fr)_minmax(9rem,1fr)_7rem_5rem]';
 
 const TONE = {
-  draft: { text: 'text-muted-foreground', fill: 'bg-indicator-idle' },
-  submitted: { text: 'text-warning', fill: 'bg-indicator-warning' },
-  reviewed: { text: 'text-success', fill: 'bg-indicator-success' },
+  draft: 'text-muted-foreground',
+  submitted: 'text-warning',
+  reviewed: 'text-success',
 } as const;
 
 /**
@@ -45,7 +44,7 @@ export function TeamRoster({ members }: { members: readonly TeamMember[] }) {
       </div>
 
       {members.length === 0 ? (
-        <StateMessage icon={<Users />} title={t('team.empty_title')} description={t('team.empty_text')} />
+        <StateMessage artwork="empty-team" title={t('team.empty_title')} description={t('team.empty_text')} />
       ) : (
         <>
           <div role="group" aria-label={t('roster.filter')} className="flex flex-wrap gap-1">
@@ -94,7 +93,6 @@ export function TeamRoster({ members }: { members: readonly TeamMember[] }) {
 function Row({ member }: { member: TeamMember }) {
   const { t, i18n } = useTranslation('overview');
   const tone = TONE[member.status];
-  const step = stageStep(member.status);
   const stage = member.status === 'draft' && member.returned ? 'returned' : member.status;
   const done = member.total > 0 && member.scored === member.total;
   // Until the review is finished the percent is computed from the scores entered so far.
@@ -123,15 +121,7 @@ function Row({ member }: { member: TeamMember }) {
 
       {/* Phone: its own line under the name. Wide: the two cells join the row's grid. */}
       <span className="col-span-2 row-start-2 flex items-center justify-between gap-6 @3xl:contents">
-        <span className="flex flex-col gap-1.5">
-          <span className={cn('text-sm font-medium', tone.text)}>{stage === 'returned' ? t('stage.returned') : t(`stage.${stage}.title`)}</span>
-          {/* Where the review is on its way; the word above says the same. */}
-          <span aria-hidden className="flex gap-1">
-            {[1, 2, 3].map((n) => (
-              <span key={n} className={cn('h-1 w-5 rounded-full', n <= step ? tone.fill : 'bg-border')} />
-            ))}
-          </span>
-        </span>
+        <span className={cn('text-sm font-medium', tone)}>{stage === 'returned' ? t('stage.returned') : t(`stage.${stage}.title`)}</span>
         <span className="flex w-28 flex-col gap-1.5 @3xl:w-auto">
           <span className={cn('text-sm tabular-nums', member.scored === 0 && 'text-muted-foreground')}>
             {t('roster.scored', { done: member.scored, total: member.total })}
