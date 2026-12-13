@@ -36,10 +36,10 @@ try {
       insert into departments (name) values (${DEPARTMENT})
       on conflict (lower(name)) do update set name = departments.name
       returning id`;
-    // A department made through the app gets its S/M/L scale from `department-defaults`; a direct insert must too.
+    // A department made through the app gets its S/M/L weights from `department-defaults`; a direct insert must too.
     await tx`
-      insert into weight_scales (department_id, s, m, l) values (${dept!.id}, 10, 15, 20)
-      on conflict (department_id) do nothing`;
+      insert into weights (department_id, name, percent) values (${dept!.id}, 'S', 10), (${dept!.id}, 'M', 15), (${dept!.id}, 'L', 20)
+      on conflict do nothing`;
     const [title] = await tx<{ id: string }[]>`
       insert into job_titles (department_id, name) values (${dept!.id}, ${JOB_TITLE})
       on conflict (department_id, lower(name)) do update set name = job_titles.name

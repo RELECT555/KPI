@@ -56,6 +56,29 @@ export const projects = pgTable(
   ],
 );
 
+// The dictionary of criterion weights (business logic §4.3): any number of named percents per department.
+export const weights = pgTable(
+  'weights',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    departmentId: uuid('department_id')
+      .notNull()
+      .references(() => departments.id, { onDelete: 'restrict' }),
+    name: text('name').notNull(),
+    percent: numeric('percent', { precision: 5, scale: 2 }).notNull(),
+    version: integer('version').notNull().default(1),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('weights_department_name_lower_uq').on(t.departmentId, sql`lower(${t.name})`),
+    check('weights_name_check', sql`char_length(${t.name}) between 1 and 50`),
+    check('weights_percent_check', sql`${t.percent} between 1 and 100`),
+  ],
+);
+
+// Legacy: the three-value S/M/L scale the dictionary above replaces. Nothing reads it any more; the table is
+// dropped by a later migration (a migration works with the code of the previous release, 02-data-model §10).
 export const weightScales = pgTable(
   'weight_scales',
   {

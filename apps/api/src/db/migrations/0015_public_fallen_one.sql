@@ -1,0 +1,3 @@
+ALTER TABLE "criteria" DROP CONSTRAINT "criteria_manual_check";--> statement-breakpoint
+ALTER TABLE "criteria" ADD CONSTRAINT "criteria_manual_check" CHECK ("criteria"."kind" <> 'manual' or ("criteria"."source" is not null and "criteria"."weight" is null and "criteria"."project_id" is null
+        and ("criteria"."weight_s" is null or (1 <= "criteria"."weight_s" and "criteria"."weight_s" < "criteria"."weight_m" and "criteria"."weight_m" < "criteria"."weight_l" and "criteria"."weight_l" <= 100))));

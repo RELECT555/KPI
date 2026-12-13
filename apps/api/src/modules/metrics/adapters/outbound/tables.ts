@@ -52,7 +52,8 @@ export const criteria = pgTable(
     weight: numeric('weight', { precision: 6, scale: 3 }),
     // manual: free text or a project of the directory.
     source: text('source', { enum: ['free', 'projects'] }),
-    // manual: copy of the department scale at the moment of creation.
+    // Legacy: the copy of the S/M/L scale a manual criterion used to carry. New rows leave them NULL (a position
+    // takes its weight from the dictionary); the columns go in a later migration (02-data-model §10).
     weightS: numeric('weight_s', { precision: 5, scale: 2 }),
     weightM: numeric('weight_m', { precision: 5, scale: 2 }),
     weightL: numeric('weight_l', { precision: 5, scale: 2 }),
@@ -77,9 +78,8 @@ export const criteria = pgTable(
     ),
     check(
       'criteria_manual_check',
-      sql`${t.kind} <> 'manual' or (${t.source} is not null and ${t.weightS} is not null and ${t.weightM} is not null
-        and ${t.weightL} is not null and 1 <= ${t.weightS} and ${t.weightS} < ${t.weightM} and ${t.weightM} < ${t.weightL}
-        and ${t.weightL} <= 100 and ${t.weight} is null and ${t.projectId} is null)`,
+      sql`${t.kind} <> 'manual' or (${t.source} is not null and ${t.weight} is null and ${t.projectId} is null
+        and (${t.weightS} is null or (1 <= ${t.weightS} and ${t.weightS} < ${t.weightM} and ${t.weightM} < ${t.weightL} and ${t.weightL} <= 100)))`,
     ),
   ],
 );

@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { projects } from '../../../directories/adapters/outbound/tables.js';
-import { criteria } from '../../../metrics/adapters/outbound/tables.js';
+import { check, index, integer, numeric, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { projects, weights } from '../../../directories/adapters/outbound/tables.js';
+import { criteria, metrics } from '../../../metrics/adapters/outbound/tables.js';
 import { periods } from '../../../periods/adapters/outbound/tables.js';
 import { users } from '../../../users/adapters/outbound/tables.js';
 
@@ -42,6 +42,22 @@ export const reviews = pgTable(
   ],
 );
 
+// The metrics the manager chose for one employee in one quarter (business logic §7). Read only for a quarter
+// with a metric plan; a quarter created before plans (`periods.legacy_metric_plan`) still derives them from the
+// job title and ignores these rows. A deleted metric takes its rows with it.
+export const reviewMetrics = pgTable(
+  'review_metrics',
+  {
+    reviewId: uuid('review_id')
+      .notNull()
+      .references(() => reviews.id, { onDelete: 'cascade' }),
+    metricId: uuid('metric_id')
+      .notNull()
+      .references(() => metrics.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.reviewId, t.metricId] }), index('review_metrics_metric_idx').on(t.metricId)],
+);
+
 // Answers and scores in one table: a row per fixed criterion, a row per position of a manual one.
 export const reviewItems = pgTable(
   'review_items',
@@ -61,7 +77,15 @@ export const reviewItems = pgTable(
     title: text('title'),
     // manual / projects: the project of the directory. `restrict`: a project in use cannot be detached.
     projectId: uuid('project_id').references(() => projects.id, { onDelete: 'restrict' }),
+    // Legacy: the S/M/L size of a position before the weight dictionary. Nothing reads or writes it any more;
+    // the column goes in a later migration (02-data-model §10).
     size: text('size', { enum: ['S', 'M', 'L'] }),
+    // manual: the weight of the dictionary the position took, and the percent it had then. `restrict`: a weight
+    // in use cannot be deleted. The copy keeps the position unchanged when the dictionary is edited.
+    weightId: uuid('weight_id').references(() => weights.id, { onDelete: 'restrict' }),
+    weight: numeric('weight', { precision: 5, scale: 2 }),
+    // Who wrote the position: the employee (self-assessment) or the manager (while assessing).
+    addedBy: text('added_by', { enum: ['employee', 'manager'] }).notNull().default('employee'),
     // 0–100. Zero IS a filled score; NULL is "not filled" (INV-4).
     selfScore: numeric('self_score', { precision: 5, scale: 2 }),
     // Never reaches an employee before publication (INV-3).
@@ -72,6 +96,7 @@ export const reviewItems = pgTable(
   (t) => [
     index('review_items_review_idx').on(t.reviewId),
     index('review_items_criterion_idx').on(t.criterionId),
+    index('review_items_weight_idx').on(t.weightId),
     // A fixed criterion is answered once per review.
     uniqueIndex('review_items_fixed_uq')
       .on(t.reviewId, t.criterionId)
@@ -81,6 +106,10 @@ export const reviewItems = pgTable(
       .on(t.reviewId, t.criterionId, t.projectId)
       .where(sql`${t.projectId} is not null`),
     check('review_items_kind_check', sql`${t.criterionKind} in ('fixed', 'manual')`),
+    check('review_items_added_by_check', sql`${t.addedBy} in ('employee', 'manager')`),
+    check('review_items_weight_check', sql`${t.weight} is null or ${t.weight} between 1 and 100`),
+    // A weight belongs to a position: a fixed criterion has its own.
+    check('review_items_fixed_weight_check', sql`${t.criterionKind} <> 'fixed' or (${t.weightId} is null and ${t.weight} is null)`),
     check('review_items_size_check', sql`${t.size} is null or ${t.size} in ('S', 'M', 'L')`),
     check('review_items_self_score_check', sql`${t.selfScore} is null or ${t.selfScore} between 0 and 100`),
     check('review_items_manager_score_check', sql`${t.managerScore} is null or ${t.managerScore} between 0 and 100`),
