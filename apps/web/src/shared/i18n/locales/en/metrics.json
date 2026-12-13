@@ -8,11 +8,8 @@
     "list_label": "Department metrics",
     "assigned_all": "Whole team",
     "assigned_label": "Assigned to",
-    "no_criteria": "No criteria yet",
-    "no_criteria_hint": "Open the metric and add some.",
-    "fixed_total": "Fixed weights",
     "empty_title": "No metrics yet",
-    "empty_description": "Create the first metric and add criteria to it.",
+    "empty_description": "Create the first metric and choose how its criteria are added.",
     "empty_locked": "The quarter is published, so metrics cannot change. You can create new ones in the next quarter.",
     "locked_title": "The quarter is published",
     "locked_description": "Metrics and criteria are read-only.",
@@ -20,7 +17,12 @@
     "error_description": "The server did not answer. Try again.",
     "retry": "Retry",
     "no_access_title": "This section is unavailable",
-    "no_access_description": "Metrics are set up by the department manager."
+    "no_access_description": "Metrics are set up by the department manager.",
+    "no_type": "Criteria type not set",
+    "no_type_hint": "Open the metric and choose one",
+    "type_free": "entered by hand",
+    "type_projects": "picked from a directory",
+    "legacy": "Earlier criteria with a set weight: {{count}}"
   },
   "editor": {
     "title": "Metric",
@@ -41,11 +43,7 @@
     "error": {
       "title_required": "Enter a title.",
       "title_too_long": "At most 100 characters.",
-      "description_too_long": "At most 1000 characters.",
-      "weight_required": "Pick a size: S, M or L.",
-      "weight_range": "Weight from 1 to 100%.",
-      "weight_precision": "At most three decimal places.",
-      "criteria_required": "Add at least one criterion."
+      "description_too_long": "At most 1000 characters."
     }
   },
   "save": {
@@ -81,54 +79,31 @@
   },
   "criteria": {
     "title": "Criteria",
-    "list_title": "Criteria list",
-    "mode_label": "Who sets the criteria",
-    "mode_manager": "I set them",
-    "mode_employee": "The employee adds them"
+    "type_description": "The type decides how criteria are added on the assessment screen. The manager adds them, and the employee does in the self-assessment.",
+    "legacy_title": "Earlier criteria with a set weight",
+    "legacy_hint": "They can only be deleted: new criteria with a fixed weight are no longer created."
   },
   "criterion": {
-    "kind": {
-      "manual": "Manual entry"
-    },
-    "title": "Criterion title",
-    "description": "Description",
-    "add_description": "Add a description",
-    "weight": "Weight",
-    "project": "Project",
-    "project_none": "No project",
-    "project_hint": "Optional. The project only explains the criterion and does not affect the weight.",
-    "sizes_inline": "S {{s}} · M {{m}} · L {{l}}",
-    "save": "Save criterion",
-    "cancel": "Cancel",
-    "quick_placeholder": "New criterion",
-    "more": "Description and project",
-    "add": "Add criterion",
-    "saved": "Criterion saved",
-    "deleted": "Criterion deleted",
-    "not_found": "Criterion not found. It may have been deleted.",
-    "edit_label": "Edit the criterion \"{{title}}\"",
     "delete_label": "Delete the criterion \"{{title}}\"",
     "delete_title": "Delete the criterion \"{{title}}\"?",
     "delete_description": "The criterion will disappear from the metric. This cannot be undone.",
-    "move_up": "Move the criterion \"{{title}}\" up",
-    "move_down": "Move the criterion \"{{title}}\" down",
-    "size_label": "Size"
+    "deleted": "Criterion deleted",
+    "kind": {
+      "manual": "Manual entry"
+    }
   },
   "source": {
-    "label": "Where the employee takes the criteria from",
-    "free": "Free text",
-    "projects": "Projects directory",
-    "free_hint": "They enter the criteria in the self-assessment, pick S, M or L for each and score themselves.",
-    "projects_hint": "They pick projects from the directory in the self-assessment, set S, M or L for each and score themselves."
+    "label": "Criteria type",
+    "free": "Text",
+    "projects": "List",
+    "free_hint": "Criteria are entered by hand on the assessment screen: a name, and a weight from the directory.",
+    "projects_hint": "A criterion is picked from the Projects directory (Azure DevOps projects) and given a weight.",
+    "none_hint": "No type is set: this is an older metric. Choose how criteria are added."
   },
   "create": {
-    "criteria_label": "Criteria",
-    "criterion_title": "Criterion title",
-    "remove": "Remove criterion “{{title}}”",
     "submit": "Create metric",
     "cancel": "Cancel",
-    "partial": "The metric was created, but the criterion “{{title}}” was not saved. You can add the rest here.",
-    "criterion_size": "Size of the criterion “{{title}}”",
-    "employee_fills": "The employee adds the criteria himself"
+    "partial": "The metric was created but its criteria type was not saved. Choose it here.",
+    "type_label": "Criteria type"
   }
 }

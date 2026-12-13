@@ -34,16 +34,16 @@ const base = {
   'GET /metrics/summary': { body: summary() },
 };
 
-test('lists metrics with their criteria and no distribution bar', async () => {
+test('lists metrics with the type of their criteria and no distribution bar', async () => {
   const calls = stubApi({
     ...base,
     'GET /metrics': {
       body: [
-        metric({ jobTitleIds: ['j1'], criteria: [criterion({ title: 'Нет дефектов', weight: 40 })] }),
+        metric({ jobTitleIds: ['j1'], criteria: [criterion({ id: 'c1', kind: 'manual', title: 'Качество работы', weight: null, source: 'free' })] }),
         metric({
           id: 'm2',
           title: 'Результативность',
-          criteria: [criterion({ id: 'c2', metricId: 'm2', kind: 'manual', title: 'Проекты', weight: null, weights: { s: 10, m: 15, l: 20 }, source: 'projects' })],
+          criteria: [criterion({ id: 'c2', metricId: 'm2', kind: 'manual', title: 'Проекты', weight: null, source: 'projects' })],
         }),
       ],
     },
@@ -55,22 +55,21 @@ test('lists metrics with their criteria and no distribution bar', async () => {
   const [byRole, wholeTeam] = screen.getAllByRole('list', { name: 'Назначена' }) as [HTMLElement, HTMLElement];
   expect(within(byRole).getByText('Разработчик')).toBeInTheDocument();
   expect(within(wholeTeam).getByText('Вся команда')).toBeInTheDocument();
-  expect(screen.getByText('Нет дефектов')).toBeInTheDocument();
-  expect(screen.getByText('S 10 · M 15 · L 20')).toBeInTheDocument();
+  expect(screen.getByText(/вносят вручную/)).toBeInTheDocument();
+  expect(screen.getByText(/выбирают из справочника/)).toBeInTheDocument();
   // The weights are normalised, so there is no "100%" to fill and no bar that nags about it.
   expect(screen.queryByRole('meter')).toBeNull();
   expect(screen.queryByText(/100%/)).toBeNull();
   expect(calls.some((c) => c.path === '/metrics/summary')).toBe(false);
 });
 
-test('create flow: the button opens the panel via ?metric=new, one button creates the metric with its criteria and closes the panel', async () => {
+test('create flow: the button opens the panel via ?metric=new, one button creates the metric with its type and closes the panel', async () => {
   const created = metric({ id: 'm9', title: 'Командная работа', criteria: [] });
   const calls = stubApi({
     ...base,
     'GET /metrics': { body: [] },
     'POST /metrics': { status: 201, body: created },
-    'POST /metrics/m9/criteria': { status: 201, body: criterion({ id: 'c9', metricId: 'm9', weight: 30 }) },
-    'GET /weight-scale': { body: { s: 10, m: 15, l: 20, version: 1 } },
+    'POST /metrics/m9/criteria': { status: 201, body: criterion({ id: 'c9', metricId: 'm9', kind: 'manual', weight: null, source: 'free' }) },
   });
   page();
 
@@ -78,15 +77,13 @@ test('create flow: the button opens the panel via ?metric=new, one button create
   expect(screen.getByTestId('search')).toHaveTextContent('metric=new');
 
   fireEvent.change(await screen.findByLabelText('Название'), { target: { value: 'Командная работа' } });
-  fireEvent.change(await screen.findByLabelText('Название критерия'), { target: { value: 'Помощь коллегам' } });
-  fireEvent.click((await screen.findAllByRole('button', { name: (accessibleName) => accessibleName.startsWith('M ') }))[0] as HTMLElement);
   fireEvent.click(await screen.findByRole('button', { name: 'Создать метрику' }));
 
   await waitFor(() => expect(screen.getByTestId('search')).toHaveTextContent(/^$/));
   expect(calls.filter((c) => c.method === 'POST').map((c) => c.path)).toEqual(['/metrics', '/metrics/m9/criteria']);
 });
 
-test('create flow: a criterion that did not save leaves the metric open in its editor', async () => {
+test('create flow: a type that did not save leaves the metric open in its editor', async () => {
   const created = metric({ id: 'm9', title: 'Командная работа', criteria: [] });
   stubApi({
     ...base,
@@ -94,17 +91,14 @@ test('create flow: a criterion that did not save leaves the metric open in its e
     'POST /metrics': { status: 201, body: created },
     'POST /metrics/m9/criteria': { status: 500, body: envelope('internal') },
     'GET /metrics/m9': { body: created },
-    'GET /weight-scale': { body: { s: 10, m: 15, l: 20, version: 1 } },
   });
   page('/metrics?metric=new');
 
   fireEvent.change(await screen.findByLabelText('Название'), { target: { value: 'Командная работа' } });
-  fireEvent.change(await screen.findByLabelText('Название критерия'), { target: { value: 'Помощь коллегам' } });
-  fireEvent.click((await screen.findAllByRole('button', { name: (accessibleName) => accessibleName.startsWith('M ') }))[0] as HTMLElement);
   fireEvent.click(await screen.findByRole('button', { name: 'Создать метрику' }));
 
   await waitFor(() => expect(screen.getByTestId('search')).toHaveTextContent('metric=m9'));
-  expect(await screen.findByRole('button', { name: 'Добавить критерий' })).toBeInTheDocument();
+  expect(await screen.findByRole('region', { name: 'Критерии' })).toBeInTheDocument();
 });
 
 test('?metric=<id> opens that metric directly; closing drops the param', async () => {

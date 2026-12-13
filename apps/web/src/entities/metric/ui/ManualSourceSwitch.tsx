@@ -3,14 +3,15 @@ import { Toggle } from '@/shared/ui';
 import type { ManualSource } from '../model/types';
 
 interface Props {
-  source: ManualSource;
+  /** `undefined`: no type chosen yet (a metric made before types existed, or a form not touched). */
+  source: ManualSource | undefined;
   onSourceChange: (source: ManualSource) => void;
   disabled?: boolean;
 }
 
 /**
- * Where the employee takes the criteria from: types them, or picks them from a directory. Projects are the
- * only directory today, so the position names it; S/M/L is chosen either way. One position is always on.
+ * The type of a metric's criteria: «Текст» (written by hand on the assessment screen) or «Список» (picked from a
+ * directory — today the projects of Azure DevOps). At most one position is on; a pressed one does nothing.
  */
 export function ManualSourceSwitch({ source, onSourceChange, disabled }: Props) {
   const { t } = useTranslation('metrics');
@@ -18,8 +19,6 @@ export function ManualSourceSwitch({ source, onSourceChange, disabled }: Props) 
     <Toggle
       size="sm"
       variant="outline"
-      // In the create form the switch sits on a card of the same tint as a pressed toggle: an own ground and
-      // a primary border keep the chosen position the visible one.
       className="bg-background px-2.5 aria-pressed:border-primary"
       disabled={disabled}
       pressed={source === value}

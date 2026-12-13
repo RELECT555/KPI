@@ -7,7 +7,7 @@ import { useMetricsGetQuery, useSettingsLocked } from '@/entities/metric';
 import { DeleteMetricButton } from '@/features/delete-metric';
 import { CreateMetricForm } from '@/features/create-metric';
 import { NEW_METRIC, SaveMetricForm } from '@/features/save-metric';
-import { CriteriaList } from './CriteriaList';
+import { CriteriaSection } from './CriteriaSection';
 
 interface Props {
   /** `'new'` or a metric id opens the panel; `undefined` closes it. The URL owns this (`?metric=`). */
@@ -119,7 +119,7 @@ export function MetricEditor({ metricId, onCreated, onClose }: Props) {
                         actionsTarget={actions}
                       />
                     </section>
-                    <CriteriaList metricId={id} />
+                    <CriteriaSection metricId={id} />
                   </div>
                 )}
               </div>

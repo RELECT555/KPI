@@ -4,7 +4,6 @@ import { Banner, Button, Skeleton, StateMessage } from '@/shared/ui';
 import { Can, useCan } from '@/entities/permission';
 import {
   useJobTitlesListQuery,
-  useProjectsListQuery,
 } from '@/entities/directory';
 import { useMetricsListQuery, useSettingsLocked } from '@/entities/metric';
 import { MetricCard } from './MetricCard';
@@ -21,7 +20,6 @@ export function MetricsBoard({ selectedId, onOpen }: Props) {
   const { t } = useTranslation('metrics');
   const list = useMetricsListQuery();
   const jobTitles = useJobTitlesListQuery({});
-  const projects = useProjectsListQuery({});
   const locked = useSettingsLocked();
   const canManage = useCan('metric.manage');
 
@@ -102,7 +100,7 @@ export function MetricsBoard({ selectedId, onOpen }: Props) {
         >
           <span>{t('editor.title')}</span>
           <span>{t('criteria.title')}</span>
-          <span className="pl-5">{t('board.fixed_total')}</span>
+          <span className="pl-5">{t('board.assigned_label')}</span>
         </div>
         <ul className="flex flex-col" aria-label={t('board.list_label')}>
           {list.data.map((metric) => (
@@ -110,7 +108,6 @@ export function MetricsBoard({ selectedId, onOpen }: Props) {
               key={metric.id}
               metric={metric}
               jobTitles={jobTitles.data ?? []}
-              projects={projects.data ?? []}
               selected={metric.id === selectedId}
               locked={locked}
               onOpen={canManage ? () => onOpen(metric.id) : undefined}

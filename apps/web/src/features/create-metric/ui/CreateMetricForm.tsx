@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Controller, useFieldArray, useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { XIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -10,116 +9,24 @@ import { Button, Input, Label, Textarea } from '@/shared/ui';
 import { newIdempotencyKey } from '@/shared/api/idempotency';
 import { useErrorToast } from '@/shared/lib';
 import { Can } from '@/entities/permission';
-import { JobTitleToggles, WeightSizePicker } from '@/entities/directory';
+import { JobTitleToggles } from '@/entities/directory';
 import {
-  EmployeeFillsOption,
+  ManualSourceSwitch,
   ResetConfirmDialog,
-  parseWeight,
   useCriteriaCreateMutation,
   useMetricsCreateMutation,
   useResetGuard,
   useSettingsLocked,
-  weightErrorOf,
-  type CriterionInput,
 } from '@/entities/metric';
 
-const rowSchema = z.object({
-  title: z.string(),
-  /** The text of the chosen size's percent (from the scale), or `''` while no size is chosen. */
-  weight: z.string(),
+const schema = z.object({
+  title: z.string().trim().min(1, 'title_required').max(100, 'title_too_long'),
+  description: z.string().max(1000, 'description_too_long'),
+  jobTitleIds: z.array(z.string()),
+  /** The type of the metric's criteria: «Текст» (written by hand) or «Список» (picked from a directory). */
+  source: z.enum(['free', 'projects']),
 });
-type Row = z.infer<typeof rowSchema>;
-
-/** A row nobody wrote in: dropped on save. The spare row at the end of the list is one. */
-const isBlank = (row: Row): boolean =>
-  row.title.trim() === '' && row.weight.trim() === '';
-
-const spareRow = (): Row => ({ title: '', weight: '' });
-
-const schema = z
-  .object({
-    title: z
-      .string()
-      .trim()
-      .min(1, 'title_required')
-      .max(100, 'title_too_long'),
-    description: z.string().max(1000, 'description_too_long'),
-    jobTitleIds: z.array(z.string()),
-    /** The employee adds the criteria himself and picks their sizes: the manager writes none. */
-    employeeFills: z.boolean(),
-    /** Only for `employeeFills`: what an employee enters in a position. */
-    source: z.enum(['free', 'projects']),
-    criteria: z.array(rowSchema),
-  })
-  .superRefine((value, ctx) => {
-    if (value.employeeFills) return;
-    const filled = value.criteria.flatMap((row, index) =>
-      isBlank(row) ? [] : [{ row, index }],
-    );
-    if (filled.length === 0)
-      ctx.addIssue({
-        code: 'custom',
-        path: ['criteria'],
-        message: 'criteria_required',
-      });
-    for (const { row, index } of filled) {
-      const title = row.title.trim();
-      if (title === '')
-        ctx.addIssue({
-          code: 'custom',
-          path: ['criteria', index, 'title'],
-          message: 'title_required',
-        });
-      else if (title.length > 100)
-        ctx.addIssue({
-          code: 'custom',
-          path: ['criteria', index, 'title'],
-          message: 'title_too_long',
-        });
-      const message = weightErrorOf(row.weight);
-      if (message)
-        ctx.addIssue({
-          code: 'custom',
-          path: ['criteria', index, 'weight'],
-          message,
-        });
-    }
-  });
 type Values = z.infer<typeof schema>;
-
-/** What is sent, in order: the manager's rows, or one manual criterion that the employee fills. */
-function criteriaOf(
-  values: Values,
-): Array<{ title: string; input: CriterionInput }> {
-  if (values.employeeFills) {
-    const title = values.title.trim();
-    return [
-      {
-        title,
-        input: {
-          kind: 'manual',
-          title,
-          description: '',
-          source: values.source,
-        },
-      },
-    ];
-  }
-  return values.criteria
-    .filter((row) => !isBlank(row))
-    .map((row) => {
-      const title = row.title.trim();
-      return {
-        title,
-        input: {
-          kind: 'fixed',
-          title,
-          description: '',
-          weight: parseWeight(row.weight),
-        },
-      };
-    });
-}
 
 function FieldError({
   id,
@@ -140,7 +47,7 @@ function FieldError({
 interface Props {
   /** Everything was saved. */
   onDone: () => void;
-  /** The metric exists but a criterion did not save: the caller opens the metric's editor. */
+  /** The metric exists but its criteria container did not save: the caller opens the metric's editor. */
   onPartial: (metricId: string) => void;
   onCancel: () => void;
   /** True from the click on the button until everything is saved or given up: the panel must not close meanwhile. */
@@ -158,9 +65,10 @@ interface Props {
 const FORM_ID = 'create-metric-form';
 
 /**
- * Create a metric in one column: title, who it is for, criteria as rows, one button.
- * Nothing is saved until the button: the metric, then its criteria in row order. Absent from the DOM
- * without `metric.manage` and in a published quarter.
+ * Create a metric in one column: title, who it is for, the type of its criteria, one button.
+ * Nothing is saved until the button: the metric, then the one manual criterion that carries the type — the
+ * container people add their criteria to on the assessment screen. Absent from the DOM without `metric.manage`
+ * and in a published quarter.
  */
 export function CreateMetricForm(props: Props) {
   const locked = useSettingsLocked();
@@ -186,70 +94,38 @@ function CreateMetricFields({
   const [createCriterion] = useCriteriaCreateMutation();
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      title: '',
-      description: '',
-      jobTitleIds: [],
-      employeeFills: false,
-      source: 'free',
-      criteria: [spareRow()],
-    },
+    defaultValues: { title: '', description: '', jobTitleIds: [], source: 'free' },
   });
   const { control, register, setFocus } = form;
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: 'criteria',
-  });
   const { errors, isSubmitting } = form.formState;
-  const rows = form.watch('criteria');
   const inFlight = useRef(false);
   const guard = useResetGuard();
-  const progress = useRef<
-    | {
-        metricId: string;
-        rows: Array<{ title: string; input: CriterionInput }>;
-        next: number;
-      }
-    | undefined
-  >(undefined);
-  const employeeFills = form.watch('employeeFills');
+  const progress = useRef<{ metricId: string; title: string; source: Values['source'] } | undefined>(undefined);
   useEffect(() => setFocus('title'), [setFocus]);
-
-  // A spare row is always last: when the last one gets written in, another one appears.
-  const last = rows[rows.length - 1];
-  const needsSpare = last === undefined || !isBlank(last);
-  useEffect(() => {
-    if (needsSpare) append(spareRow(), { shouldFocus: false });
-  }, [needsSpare, append]);
 
   const giveUp = (error?: unknown) => {
     const state = progress.current;
     if (!state) return;
     if (error !== undefined) notifyError(error);
-    toast.error(
-      t('create.partial', { title: state.rows[state.next]?.title ?? '' }),
-    );
+    toast.error(t('create.partial', { title: state.title }));
     onPartial(state.metricId);
   };
 
-  /** Creates the rows from `next` on. A reset question (INV-8) pauses it and `confirm` resumes from the same row. */
-  const createRows = async (confirmReset: boolean) => {
+  /** Creates the container. A reset question (INV-8) pauses it and `confirm` resumes it. */
+  const createContainer = async (confirmReset: boolean) => {
     const state = progress.current;
     if (!state) return;
-    for (; state.next < state.rows.length; state.next += 1) {
-      const row = state.rows[state.next] as {
-        title: string;
-        input: CriterionInput;
-      };
-      await createCriterion({
-        id: state.metricId,
-        'idempotency-key': newIdempotencyKey(),
-        criterionCreateBodyInput: {
-          ...row.input,
-          ...(confirmReset ? { confirmReset: true } : {}),
-        },
-      }).unwrap();
-    }
+    await createCriterion({
+      id: state.metricId,
+      'idempotency-key': newIdempotencyKey(),
+      criterionCreateBodyInput: {
+        kind: 'manual',
+        title: state.title,
+        description: '',
+        source: state.source,
+        ...(confirmReset ? { confirmReset: true } : {}),
+      },
+    }).unwrap();
     toast.success(t('save.created'));
     onDone();
   };
@@ -259,22 +135,19 @@ function CreateMetricFields({
     inFlight.current = true;
     try {
       let metricId: string;
+      const title = values.title.trim();
       try {
         const metric = await createMetric({
           'idempotency-key': newIdempotencyKey(),
-          metricCreateBodyInput: {
-            title: values.title.trim(),
-            description: values.description,
-            jobTitleIds: values.jobTitleIds,
-          },
+          metricCreateBodyInput: { title, description: values.description, jobTitleIds: values.jobTitleIds },
         }).unwrap();
         metricId = metric.id;
       } catch (error) {
         notifyError(error);
         return;
       }
-      progress.current = { metricId, rows: criteriaOf(values), next: 0 };
-      await guard.run(createRows, giveUp);
+      progress.current = { metricId, title, source: values.source };
+      await guard.run(createContainer, giveUp);
     } finally {
       inFlight.current = false;
     }
@@ -307,12 +180,6 @@ function CreateMetricFields({
       </Button>
     </>
   );
-
-  const focusNext = (index: number) => {
-    if (index + 1 < fields.length) setFocus(`criteria.${index + 1}.title`);
-  };
-  const criteriaError =
-    errors.criteria?.message ?? errors.criteria?.root?.message;
 
   return (
     <form
@@ -369,103 +236,21 @@ function CreateMetricFields({
         />
       </div>
 
-      {employeeFills ? null : (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">
-            {t('create.criteria_label')}
-          </legend>
-          <ul className="flex flex-col gap-2">
-            {fields.map((field, index) => {
-              const row = rows[index];
-              if (!row) return null;
-              const rowErrors = errors.criteria?.[index];
-              const removable = !isBlank(row);
-              return (
-                <li key={field.id} className="flex flex-col gap-1">
-                  <div className="flex flex-wrap items-start gap-2">
-                    <Input
-                      className="min-w-0 flex-1 basis-56"
-                      autoComplete="off"
-                      placeholder={t('create.criterion_title')}
-                      aria-label={t('create.criterion_title')}
-                      aria-invalid={rowErrors?.title ? true : undefined}
-                      onKeyDown={(event) => {
-                        if (event.key !== 'Enter') return;
-                        event.preventDefault();
-                        focusNext(index);
-                      }}
-                      {...register(`criteria.${index}.title`)}
-                    />
-                    {
-                      // The spare row stays quiet until somebody writes in it: three buttons on an empty row are noise.
-                      <div className={isBlank(row) ? 'invisible max-sm:hidden' : undefined}>
-                        <Controller
-                          control={control}
-                          name={`criteria.${index}.weight`}
-                          render={({ field }) => (
-                            <WeightSizePicker
-                              value={field.value}
-                              onChange={field.onChange}
-                              label={t('create.criterion_size', {
-                                title: row.title.trim(),
-                              })}
-                            />
-                          )}
-                        />
-                      </div>
-                    }
-                    {removable ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="shrink-0 text-muted-foreground"
-                        aria-label={t('create.remove', {
-                          title: row.title.trim(),
-                        })}
-                        onClick={() => remove(index)}
-                      >
-                        <XIcon />
-                      </Button>
-                    ) : (
-                      <span aria-hidden="true" className="size-9 shrink-0" />
-                    )}
-                  </div>
-                  <FieldError
-                    id={`criterion-${index}-title-error`}
-                    message={rowErrors?.title?.message}
-                  />
-                  <FieldError
-                    id={`criterion-${index}-weight-error`}
-                    message={rowErrors?.weight?.message}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-          <FieldError id="criteria-error" message={criteriaError} />
-        </fieldset>
-      )}
-
-      {/* A mode, not a criterion: it sits after the rows so the criteria themselves come first. */}
-      <Controller
-        control={control}
-        name="employeeFills"
-        render={({ field: fills }) => (
-          <Controller
-            control={control}
-            name="source"
-            render={({ field: source }) => (
-              <EmployeeFillsOption
-                checked={fills.value}
-                onCheckedChange={fills.onChange}
-                source={source.value}
-                onSourceChange={source.onChange}
-              />
-            )}
-          />
-        )}
-      />
+      <div className="flex flex-col gap-2" role="group" aria-labelledby="metric-type-label">
+        <span id="metric-type-label" className="text-sm font-medium">
+          {t('create.type_label')}
+        </span>
+        <Controller
+          control={control}
+          name="source"
+          render={({ field }) => (
+            <>
+              <ManualSourceSwitch source={field.value} onSourceChange={field.onChange} />
+              <p className="text-sm text-muted-foreground">{t(field.value === 'projects' ? 'source.projects_hint' : 'source.free_hint')}</p>
+            </>
+          )}
+        />
+      </div>
 
       {actionsTarget === undefined ? (
         // Standalone: the primary action first, as it always was.

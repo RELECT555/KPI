@@ -30,32 +30,6 @@ export const metricApi = metricsApi.enhanceEndpoints({
     },
     // 204 without a body: the metric is unknown, so every cached metric is refetched.
     criteriaDelete: { invalidatesTags: [LIST, 'Metric', ...AFFECTS_REVIEWS] },
-
-    /**
-     * Order changes nothing about scoring, so no review tags. Optimistic and only inside the
-     * RTKQ cache (docs/frontend/01-overview.md §5): the row moves at once, rolls back on error.
-     */
-    criteriaReorder: {
-      async onQueryStarted({ id, criteriaReorderBodyInput }, { dispatch, queryFulfilled }) {
-        const order = new Map(criteriaReorderBodyInput.ids.map((criterionId, index) => [criterionId, index]));
-        const reorder = (metric: Metric) => {
-          if (metric.id !== id) return;
-          metric.criteria = [...metric.criteria]
-            .sort((a, b) => (order.get(a.id) ?? a.position) - (order.get(b.id) ?? b.position))
-            .map((c, position) => ({ ...c, position }));
-        };
-        const patches = [
-          dispatch(metricApi.util.updateQueryData('metricsGet', { id }, reorder)),
-          dispatch(metricApi.util.updateQueryData('metricsList', undefined, (list) => void list.forEach(reorder))),
-        ];
-        try {
-          await queryFulfilled;
-        } catch {
-          for (const patch of patches) patch.undo();
-        }
-      },
-      invalidatesTags: (_result, _error, { id }) => [LIST, { type: 'Metric', id }],
-    },
   },
 });
 
@@ -70,5 +44,4 @@ export const {
   useCriteriaCreateMutation,
   useCriteriaUpdateMutation,
   useCriteriaDeleteMutation,
-  useCriteriaReorderMutation,
 } = metricApi;

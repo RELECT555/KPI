@@ -36,7 +36,7 @@ export function MetricsPage() {
     <div className="flex w-full flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">{t('page.title')}</h1>
+          <h1 className="text-2xl leading-8 font-semibold tracking-tight">{t('page.title')}</h1>
           <p className="max-w-xl text-sm text-muted-foreground">{t('page.description')}</p>
         </div>
         {locked ? null : (

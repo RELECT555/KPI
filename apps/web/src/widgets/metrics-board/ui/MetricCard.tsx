@@ -1,31 +1,8 @@
 import { ArrowUpRightIcon, UsersIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib';
-import { ProjectDot, type JobTitle, type Project } from '@/entities/directory';
-import {
-  fixedTotalOf,
-  formatWeight,
-  type Criterion,
-  type Metric,
-} from '@/entities/metric';
-
-function WeightText({ criterion }: { criterion: Criterion }) {
-  const { t } = useTranslation('metrics');
-  if (criterion.kind === 'fixed')
-    return <>{formatWeight(criterion.weight ?? 0)}%</>;
-  const w = criterion.weights;
-  return (
-    <>
-      {w
-        ? t('criterion.sizes_inline', {
-            s: formatWeight(w.s),
-            m: formatWeight(w.m),
-            l: formatWeight(w.l),
-          })
-        : '—'}
-    </>
-  );
-}
+import type { JobTitle } from '@/entities/directory';
+import type { Metric } from '@/entities/metric';
 
 /** One role (or the whole team) the metric is assigned to. On a selected card the chip lifts off the tint. */
 function Chip({
@@ -50,22 +27,20 @@ function Chip({
 interface Props {
   metric: Metric;
   jobTitles: JobTitle[];
-  projects: Project[];
   selected: boolean;
-  /** The published quarter is read-only: an empty card must not invite to add criteria. */
+  /** The published quarter is read-only: a metric with no type must not invite to set one. */
   locked: boolean;
   /** The viewer may open the editor: the title is a button covering the card; otherwise it is text. */
   onOpen: (() => void) | undefined;
 }
 
 /**
- * One metric as a card: the title with the fixed total as its key figure, the criteria with weights, and who it is
- * assigned to pinned to the bottom so the chips line up across a row of cards.
+ * One metric as a card: the title, the type of its criteria («Текст» or «Список»), and who it is assigned to pinned
+ * to the bottom so the chips line up across a row of cards.
  */
 export function MetricCard({
   metric,
   jobTitles,
-  projects,
   selected,
   locked,
   onOpen,
@@ -75,7 +50,9 @@ export function MetricCard({
     .map((id) => jobTitles.find((j) => j.id === id)?.name)
     .filter((name): name is string => name !== undefined);
   const wholeTeam = metric.jobTitleIds.length === 0;
-  const fixedTotal = fixedTotalOf(metric);
+  const manual = metric.criteria.find((c) => c.kind === 'manual');
+  const type = manual ? (manual.source ?? 'free') : undefined;
+  const legacy = metric.criteria.filter((c) => c.kind === 'fixed');
 
   return (
     <li
@@ -117,71 +94,23 @@ export function MetricCard({
       </div>
 
       <div className="min-w-0">
-        <p className="mb-1.5 text-xs font-medium text-muted-foreground md:sr-only">
-          {t('criteria.title')}
-        </p>
-        {metric.criteria.length === 0 ? (
+        <p className="mb-1.5 text-xs font-medium text-muted-foreground md:sr-only">{t('criteria.title')}</p>
+        {type === undefined ? (
           <p className="text-sm text-muted-foreground">
-            {t('board.no_criteria')}
-            {onOpen && !locked ? <>. {t('board.no_criteria_hint')}</> : null}
+            {t('board.no_type')}
+            {onOpen && !locked ? <>. {t('board.no_type_hint')}</> : null}
           </p>
         ) : (
-          <ul className="flex flex-col gap-1.5">
-            {metric.criteria.map((criterion) => {
-              const project = criterion.projectId
-                ? projects.find((p) => p.id === criterion.projectId)
-                : undefined;
-              return (
-                <li
-                  key={criterion.id}
-                  className="flex items-baseline justify-between gap-4 text-sm leading-5"
-                >
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="break-words">{criterion.title}</span>
-                    {criterion.kind === 'manual' ? (
-                      <span className="text-xs text-muted-foreground">
-                        {t('criterion.kind.manual')}
-                      </span>
-                    ) : null}
-                    {project ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <ProjectDot color={project.color} />
-                        {project.name}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span
-                    className={cn(
-                      'shrink-0 text-right whitespace-nowrap tabular-nums',
-                      criterion.kind === 'fixed'
-                        ? 'font-medium'
-                        : 'text-muted-foreground',
-                    )}
-                  >
-                    <WeightText criterion={criterion} />
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+          <p className="text-sm leading-5">
+            <span className="font-medium">{t(type === 'projects' ? 'source.projects' : 'source.free')}</span>
+            <span className="text-muted-foreground"> · {t(type === 'projects' ? 'board.type_projects' : 'board.type_free')}</span>
+          </p>
         )}
+        {legacy.length > 0 ? (
+          <p className="mt-1.5 text-xs text-muted-foreground">{t('board.legacy', { count: legacy.length })}</p>
+        ) : null}
       </div>
       <div className="flex flex-wrap items-start justify-between gap-3 border-t pt-3 md:block md:border-t-0 md:border-l md:pt-0 md:pl-5">
-        <div>
-          <p className="mb-1 text-xs font-medium text-muted-foreground md:sr-only">
-            {t('board.fixed_total')}
-          </p>
-          <p className="text-lg leading-5 font-semibold tracking-tight text-primary tabular-nums">
-            {fixedTotal > 0 ? (
-              <>
-                {formatWeight(fixedTotal)}
-                <span className="text-sm font-medium">%</span>
-              </>
-            ) : (
-              '—'
-            )}
-          </p>
-        </div>
         {wholeTeam || assigned.length > 0 ? (
           <ul
             aria-label={t('board.assigned_label')}

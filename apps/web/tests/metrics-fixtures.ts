@@ -13,7 +13,6 @@ export const criterion = (over: Partial<Criterion> = {}): Criterion => ({
   position: 0,
   weight: 40,
   source: null,
-  weights: null,
   projectId: null,
   version: 1,
   ...over,

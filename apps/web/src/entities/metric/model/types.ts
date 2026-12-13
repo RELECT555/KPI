@@ -4,14 +4,14 @@ import type { Criterion, Metric, MetricsSummary } from '@/shared/api/generated/m
 
 export type { Criterion, Metric, MetricsSummary };
 
-/** `fixed`: the manager sets the weight; `manual`: the employee adds positions, weight comes from the S/M/L scale. */
+/**
+ * `manual`: the container of the metric — people add positions to it on the assessment screen, each with a weight from
+ * the dictionary. `fixed`: an old criterion whose weight the manager set; it can still be read and deleted, no new one is made.
+ */
 export type CriterionKind = Criterion['kind'];
 
-/** Manual criterion: the employee types a title (`free`) or picks a project of the directory (`projects`). */
+/** The type of a metric's criteria: «Текст» (`free`, written by hand) or «Список» (`projects`, picked from the directory). */
 export type ManualSource = NonNullable<Criterion['source']>;
-
-/** `manual` only: the scale copied at creation; later scale edits do not touch it. */
-export type ScaleWeights = NonNullable<Criterion['weights']>;
 
 /** `not_required`: there are `manual` criteria, the weights are not normalised (the formula divides by 100); the sum is information only. */
 export type WeightStatus = MetricsSummary['status'];
@@ -23,9 +23,7 @@ export interface MetricInput {
   jobTitleIds: string[];
 }
 
-export type CriterionInput =
-  | { kind: 'fixed'; title: string; description: string; weight: number; projectId?: string | null }
-  | { kind: 'manual'; title: string; description: string; source: ManualSource };
+export type CriterionInput = { kind: 'manual'; title: string; description: string; source: ManualSource };
 
 /** `meta` of 409 `metric.reset_confirmation_required`. */
 export interface ResetAffected {
