@@ -10,7 +10,7 @@ import type { DomainError } from '../../../shared/errors/index.js';
 import type { CriterionId } from '../../../shared/ids/index.js';
 import { asResult, err, type Result } from '../../../shared/result/index.js';
 import type { ChangeRecorder } from '../../activity/ports/index.js';
-import type { ReadProjects, ReadWeightScale } from '../../directories/ports/index.js';
+import type { ReadProjects } from '../../directories/ports/index.js';
 import type { PeriodGate } from '../../periods/ports/index.js';
 import { diffCriterion, patchCriterion, type Criterion, type CriterionPatch } from '../domain/criterion.js';
 import { CriterionNotFoundError, CriterionVersionConflictError } from '../domain/errors.js';
@@ -18,13 +18,12 @@ import { selectionOf } from './assignment.js';
 import { METRIC_MANAGE } from './extensions/actions.js';
 import type { CriterionRepository, MetricRepository } from './ports.js';
 import { applyReset, planReset } from './reset.js';
-import { departmentOf, requireProject, requireScale } from './shared.js';
+import { departmentOf, requireProject } from './shared.js';
 
 export interface UpdateCriterionDeps {
   metrics: MetricRepository;
   criteria: CriterionRepository;
   projects: ReadProjects;
-  weightScales: ReadWeightScale;
   listeners: readonly MetricChangeListener[];
   periodGate: PeriodGate;
   checker: PermissionChecker;
@@ -61,8 +60,7 @@ export function makeUpdateCriterion(deps: UpdateCriterionDeps) {
         if (before.version !== input.version) throw new CriterionVersionConflictError(before.version); // INV-5
 
         if (input.projectId) await requireProject(deps.projects, departmentId, input.projectId);
-        const becomesManual = input.kind === 'manual' && before.kind !== 'manual';
-        const patched = patchCriterion(before, input, becomesManual ? await requireScale(deps.weightScales, departmentId) : null);
+        const patched = patchCriterion(before, input);
         if (!patched.ok) throw patched.error;
         if (!patched.value.changed) return before; // nothing really changes: nothing is reset, nothing written
 

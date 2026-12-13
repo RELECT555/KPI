@@ -33,7 +33,6 @@ test('the DTO carries criteria, weights and versions, and no domain object', asy
     position: 1,
     weight: 100,
     source: null,
-    weights: null,
     projectId: null,
     version: 1,
   });

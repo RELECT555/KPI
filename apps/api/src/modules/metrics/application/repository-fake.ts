@@ -49,7 +49,6 @@ export const manualCriterion = (id: string, metricId: string, overrides: Partial
     description: '',
     position: 2,
     source: 'free',
-    weights: { s: 10, m: 15, l: 20 },
     version: 1,
     ...overrides,
   }) as Criterion;

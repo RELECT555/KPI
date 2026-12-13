@@ -1,4 +1,3 @@
-import type { MetricWeights } from '@kpi/scoring';
 import type { CriterionId, MetricId, ProjectId } from '../../../shared/ids/index.js';
 import { err, ok, type Result } from '../../../shared/result/index.js';
 import { InvalidFieldError } from './errors.js';
@@ -6,7 +5,7 @@ import { validateDescription, validateTitle } from './metric.js';
 
 // Two kinds of criterion (business logic §4.2, Q-K1). Impossible states are not
 // expressible: a `fixed` one has a weight and no source, a `manual` one has a
-// source and the copy of the S/M/L scale and no weight.
+// source and no weight: the weight of a position comes from the dictionary when the position is made.
 
 export type CriterionKind = 'fixed' | 'manual';
 export type CriterionSource = 'free' | 'projects';
@@ -26,8 +25,6 @@ export interface ManualFields {
   readonly title: string;
   readonly description: string;
   readonly source: CriterionSource;
-  /** Copy of the department scale at the moment of creation: a later change of the scale does not touch it (§4.3). */
-  readonly weights: MetricWeights;
 }
 
 export type CriterionFields = FixedFields | ManualFields;
@@ -52,8 +49,7 @@ export function validateWeight(weight: number): Result<number, InvalidFieldError
 
 export type NewCriterionInput =
   | { kind: 'fixed'; title: string; description: string; weight: number; projectId: ProjectId | null }
-  // `weights`: the department scale as it is now, read by the use-case.
-  | { kind: 'manual'; title: string; description: string; source: CriterionSource; weights: MetricWeights };
+  | { kind: 'manual'; title: string; description: string; source: CriterionSource };
 
 /** What the manager typed → fields to store. */
 export function buildCriterion(input: NewCriterionInput): Result<CriterionFields, InvalidFieldError> {
@@ -62,7 +58,7 @@ export function buildCriterion(input: NewCriterionInput): Result<CriterionFields
   const description = validateDescription(input.description);
   if (!description.ok) return description;
   if (input.kind === 'manual') {
-    return ok({ kind: 'manual', title: title.value, description: description.value, source: input.source, weights: input.weights });
+    return ok({ kind: 'manual', title: title.value, description: description.value, source: input.source });
   }
   const weight = validateWeight(input.weight);
   if (!weight.ok) return weight;
@@ -94,13 +90,11 @@ const forbid = (field: string, kind: CriterionKind) => err(new InvalidFieldError
 
 /**
  * `before` + a patch → the criterion as it would be. A kind change is a new
- * criterion in the old row: it needs the fields of its kind and gets the scale
- * copy when it becomes manual (`scale`, which the use-case reads only then).
+ * criterion in the old row: it needs the fields of its kind.
  */
 export function patchCriterion(
   before: CriterionFields,
   patch: CriterionPatch,
-  scale: MetricWeights | null,
 ): Result<PatchedCriterion, InvalidFieldError> {
   const title = patch.title === undefined ? ok(before.title) : validateTitle(patch.title);
   if (!title.ok) return title;
@@ -116,8 +110,7 @@ export function patchCriterion(
       fields = { ...before, title: title.value, description: description.value, source: patch.source ?? before.source };
     } else {
       if (patch.source === undefined) return err(new InvalidFieldError('source', 'required'));
-      if (scale === null) return err(new InvalidFieldError('source', 'scale_unavailable'));
-      fields = { kind: 'manual', title: title.value, description: description.value, source: patch.source, weights: scale };
+      fields = { kind: 'manual', title: title.value, description: description.value, source: patch.source };
     }
   } else {
     if (patch.source !== undefined) return forbid('source', 'fixed');
@@ -145,7 +138,7 @@ export function diffCriterion(before: CriterionFields | null, after: CriterionFi
       ? {}
       : f.kind === 'fixed'
         ? { kind: f.kind, title: f.title, description: f.description, weight: f.weight, projectId: f.projectId }
-        : { kind: f.kind, title: f.title, description: f.description, source: f.source, weights: f.weights };
+        : { kind: f.kind, title: f.title, description: f.description, source: f.source };
   const a = flat(before);
   const b = flat(after);
   const delta: Record<string, [unknown, unknown]> = {};

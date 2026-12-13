@@ -16,8 +16,6 @@ export interface CriterionDto {
   weight: number | null;
   /** `manual`: free text or a project of the directory. `null` for `fixed`. */
   source: 'free' | 'projects' | null;
-  /** `manual`: the S/M/L weights copied from the scale when the criterion was made. `null` for `fixed`. */
-  weights: { s: number; m: number; l: number } | null;
   projectId: ProjectId | null;
   version: number;
 }

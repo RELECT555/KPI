@@ -1,9 +1,8 @@
-import type { MetricWeights } from '@kpi/scoring';
 import { ActionForbiddenError, type Viewer } from '../../../platform/extensions/index.js';
 import type { DomainError } from '../../../shared/errors/index.js';
 import { brand, type DepartmentId, type JobTitleId, type ProjectId } from '../../../shared/ids/index.js';
 import { err, ok, type Result } from '../../../shared/result/index.js';
-import type { ReadJobTitles, ReadProjects, ReadWeightScale } from '../../directories/ports/index.js';
+import type { ReadJobTitles, ReadProjects } from '../../directories/ports/index.js';
 import { CriterionProjectNotFoundError, MetricJobTitleUnknownError } from '../domain/errors.js';
 import { uniqueIds } from '../domain/metric.js';
 import { METRIC_MANAGE } from './extensions/actions.js';
@@ -37,11 +36,4 @@ export async function requireProject(
   projectId: ProjectId | null | undefined,
 ): Promise<void> {
   if (projectId && !(await reader.exists(departmentId, projectId))) throw new CriterionProjectNotFoundError();
-}
-
-/** The department scale. Every department gets one when it is created: a missing one is a broken database, not a user error. */
-export async function requireScale(reader: ReadWeightScale, departmentId: DepartmentId): Promise<MetricWeights> {
-  const scale = await reader.find(departmentId);
-  if (!scale) throw new Error(`department ${departmentId} has no weight scale`);
-  return scale;
 }

@@ -18,14 +18,13 @@ export function toCriterion(r: CriterionRow): Criterion {
       projectId: r.projectId === null ? null : brand<ProjectId>(r.projectId),
     };
   }
-  // `criteria_manual_check` guarantees the source and the scale copy.
+  // `criteria_manual_check` guarantees the source.
   return {
     ...identity,
     kind: 'manual',
     title: r.title,
     description: r.description,
     source: r.source ?? 'free',
-    weights: { s: Number(r.weightS), m: Number(r.weightM), l: Number(r.weightL) },
   };
 }
 
@@ -50,9 +49,9 @@ export function toColumns(f: CriterionFields) {
     description: f.description,
     weight: null,
     source: f.source,
-    weightS: String(f.weights.s),
-    weightM: String(f.weights.m),
-    weightL: String(f.weights.l),
+    weightS: null,
+    weightM: null,
+    weightL: null,
     projectId: null,
   };
 }

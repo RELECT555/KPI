@@ -41,7 +41,6 @@ const dev = jobTitleId(1);
 const open = { assertWritableInTx: async () => ok(undefined) };
 const locked = { assertWritableInTx: async () => err(new ConflictError('Period is published', {}, 'period.locked')) };
 const affected = { employees: 3, reviews: 3, items: 7 };
-const scale = { find: async () => ({ s: 10, m: 15, l: 20 }) };
 const projects = { exists: async (_d: typeof DEPARTMENT_A, id: ProjectId) => id === project, namesOf: async () => [] };
 
 const parent = () =>
@@ -61,7 +60,6 @@ function createDeps(overrides: Partial<CreateCriterionDeps> = {}) {
       findInDepartment: async () => fixedCriterion(c1, metricId),
     }),
     projects,
-    weightScales: scale,
     listeners: [],
     periodGate: open,
     checker: allow(METRIC_MANAGE),
@@ -85,11 +83,10 @@ test('create fixed: stored with the weight and the optional project; audited', a
   assert.equal(recorder.changes[0]?.kind, 'created');
 });
 
-test('create manual: the department scale is copied now, so a later change of the scale does not touch it', async () => {
-  const { run } = createDeps({ weightScales: { find: async () => ({ s: 5, m: 8, l: 13 }) } });
+test('create manual: a container with a source and no weight of its own', async () => {
+  const { run } = createDeps();
   const res = await run(manager, metricId, { kind: 'manual', title: 'Work', description: '', source: 'projects', confirmReset: false }, idem());
   assert.ok(res.ok);
-  assert.deepEqual(res.value.kind === 'manual' && res.value.weights, { s: 5, m: 8, l: 13 });
   assert.equal(res.value.kind === 'manual' && res.value.source, 'projects');
 });
 
@@ -146,7 +143,6 @@ function updateDeps(overrides: Partial<UpdateCriterionDeps> = {}) {
       ),
     }),
     projects,
-    weightScales: scale,
     listeners: [],
     periodGate: open,
     checker: allow(METRIC_MANAGE),

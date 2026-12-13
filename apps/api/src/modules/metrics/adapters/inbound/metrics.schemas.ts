@@ -20,8 +20,6 @@ export const criterionSchema = z
     weight: z.number().nullable(),
     /** `manual`: free text or a project of the directory. */
     source: sourceSchema.nullable(),
-    /** `manual`: the S/M/L weights copied from the scale when the criterion was made. */
-    weights: z.object({ s: z.number(), m: z.number(), l: z.number() }).strict().nullable(),
     /** `fixed`: optional binding to a project. */
     projectId: z.uuid().nullable(),
     version: z.number().int(),

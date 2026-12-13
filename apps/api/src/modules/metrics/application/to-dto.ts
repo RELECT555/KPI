@@ -11,7 +11,6 @@ export const toCriterionDto = (c: Criterion): CriterionDto => ({
   position: c.position,
   weight: c.kind === 'fixed' ? c.weight : null,
   source: c.kind === 'manual' ? c.source : null,
-  weights: c.kind === 'manual' ? { s: c.weights.s, m: c.weights.m, l: c.weights.l } : null,
   projectId: c.kind === 'fixed' ? c.projectId : null,
   version: c.version,
 });

@@ -12,7 +12,7 @@ import type { DomainError } from '../../../shared/errors/index.js';
 import { brand, type CriterionId, type MetricId, type ProjectId } from '../../../shared/ids/index.js';
 import { asResult, err, type Result } from '../../../shared/result/index.js';
 import type { ChangeRecorder } from '../../activity/ports/index.js';
-import type { ReadProjects, ReadWeightScale } from '../../directories/ports/index.js';
+import type { ReadProjects } from '../../directories/ports/index.js';
 import type { PeriodGate } from '../../periods/ports/index.js';
 import { buildCriterion, diffCriterion, type Criterion, type CriterionSource } from '../domain/criterion.js';
 import { CriterionNotFoundError, MetricNotFoundError } from '../domain/errors.js';
@@ -20,13 +20,12 @@ import { selectionOf } from './assignment.js';
 import { METRIC_MANAGE } from './extensions/actions.js';
 import type { CriterionRepository, MetricRepository } from './ports.js';
 import { applyReset, planReset } from './reset.js';
-import { departmentOf, requireProject, requireScale } from './shared.js';
+import { departmentOf, requireProject } from './shared.js';
 
 export interface CreateCriterionDeps {
   metrics: MetricRepository;
   criteria: CriterionRepository;
   projects: ReadProjects;
-  weightScales: ReadWeightScale;
   listeners: readonly MetricChangeListener[];
   periodGate: PeriodGate;
   checker: PermissionChecker;
@@ -44,7 +43,7 @@ export type CreateCriterionInput =
 const OPERATION = 'criteriaCreate';
 
 // `criteriaCreate` — `metric.manage`, idempotent, `confirmReset`. A `manual`
-// criterion copies the department scale now (§4.3). Adding a criterion makes the
+// criterion is a container the positions of an assessment go into. Adding a criterion makes the
 // finished reviews of the people assigned the metric incomplete, so it resets
 // that metric like any other change that touches answers (INV-8).
 export function makeCreateCriterion(deps: CreateCriterionDeps) {
@@ -77,10 +76,7 @@ export function makeCreateCriterion(deps: CreateCriterionDeps) {
               const metric = await deps.metrics.withTx(tx).lockInDepartment(departmentId, metricId); // INV-1
               if (!metric) throw new MetricNotFoundError();
 
-              const draft =
-                input.kind === 'manual'
-                  ? buildCriterion({ ...input, weights: await requireScale(deps.weightScales, departmentId) })
-                  : buildCriterion(input);
+              const draft = buildCriterion(input);
               if (!draft.ok) throw draft.error;
               if (draft.value.kind === 'fixed') await requireProject(deps.projects, departmentId, draft.value.projectId);
 

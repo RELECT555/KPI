@@ -3,7 +3,7 @@ import type { MetricChangeListener, PermissionChecker } from '../../platform/ext
 import type { IdempotencyStore } from '../../platform/idempotency/index.js';
 import type { TxRunner } from '../../platform/unit-of-work/index.js';
 import type { ChangeRecorder } from '../activity/ports/index.js';
-import type { ReadJobTitles, ReadProjects, ReadWeightScale } from '../directories/ports/index.js';
+import type { ReadJobTitles, ReadProjects } from '../directories/ports/index.js';
 import type { PeriodGate } from '../periods/ports/index.js';
 import type { DepartmentId, PeriodId } from '../../shared/ids/index.js';
 import type { Tx } from '../../platform/unit-of-work/index.js';
@@ -38,7 +38,6 @@ export function buildMetricsModule(deps: {
   criteria: CriterionRepository;
   jobTitles: ReadJobTitles;
   projects: ReadProjects;
-  weightScales: ReadWeightScale;
   periodGate: PeriodGate;
   /** The title of the viewer, for `metricsAssigned`: `users` satisfies it in the composition root. */
   viewerJobTitles: ViewerJobTitles;

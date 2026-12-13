@@ -70,8 +70,8 @@ test('a manager creates a metric for the whole team and a fixed criterion; the s
   const criterion = res.json();
   criterionA = criterion.id;
   assert.deepEqual(
-    { kind: criterion.kind, weight: criterion.weight, source: criterion.source, weights: criterion.weights, position: criterion.position },
-    { kind: 'fixed', weight: 40, source: null, weights: null, position: 1 },
+    { kind: criterion.kind, weight: criterion.weight, source: criterion.source, position: criterion.position },
+    { kind: 'fixed', weight: 40, source: null, position: 1 },
   );
 
   const summary = (await get('/metrics/summary', tokens.managerA)).json();
@@ -80,24 +80,13 @@ test('a manager creates a metric for the whole team and a fixed criterion; the s
   assert.equal(summary.status, 'remaining');
 });
 
-test('a manual criterion copies the department scale at creation; a later scale change does not touch it', async () => {
-  const scale = (await get('/weight-scale', tokens.managerA)).json() as { s: number; m: number; l: number; version: number };
+test('a manual criterion carries no weights of its own: a position takes its weight from the dictionary', async () => {
   const res = await post(`/metrics/${metricA}/criteria`, tokens.managerA, { kind: 'manual', title: 'Projects', source: 'projects' });
   assert.equal(res.statusCode, 201, res.body);
   const manual = res.json();
-  assert.deepEqual(manual.weights, { s: scale.s, m: scale.m, l: scale.l });
+  assert.equal('weights' in manual, false);
   assert.equal(manual.weight, null);
   assert.equal(manual.position, 2);
-
-  const changed = await t.app.inject({
-    method: 'PUT',
-    url: '/weight-scale',
-    headers: as(tokens.managerA),
-    payload: { s: scale.s, m: scale.m, l: scale.l + 1, version: scale.version },
-  });
-  assert.equal(changed.statusCode, 200, changed.body);
-  const after = ((await get(`/metrics/${metricA}`, tokens.managerA)).json() as { criteria: { id: string; weights: unknown }[] }).criteria;
-  assert.deepEqual(after.find((c) => c.id === manual.id)?.weights, { s: scale.s, m: scale.m, l: scale.l }, 'the copy stays');
 
   // With a manual criterion the 100% rule is not required.
   assert.equal((await get('/metrics/summary', tokens.managerA)).json().status, 'not_required');
@@ -322,7 +311,7 @@ interface Calls {
 async function resetModule(options: { impact: ResetImpact; failApply?: boolean }) {
   const { withUnitOfWork } = await import('../../src/platform/unit-of-work/index.js');
   const { buildMetricsModule, DrizzleCriterionRepository, DrizzleMetricRepository } = await import('../../src/modules/metrics/metrics-module.js');
-  const { DrizzleJobTitleRepository, DrizzleProjectRepository, DrizzleWeightScaleRepository } = await import(
+  const { DrizzleJobTitleRepository, DrizzleProjectRepository } = await import(
     '../../src/modules/directories/directories-module.js'
   );
   const { buildActivityModule } = await import('../../src/modules/activity/activity-module.js');
@@ -359,7 +348,6 @@ async function resetModule(options: { impact: ResetImpact; failApply?: boolean }
     criteria: new DrizzleCriterionRepository(),
     jobTitles: new DrizzleJobTitleRepository(),
     projects: new DrizzleProjectRepository(),
-    weightScales: new DrizzleWeightScaleRepository(),
     periodGate: periods.gate,
     viewerJobTitles: { find: async () => null },
     listeners: [listener],
