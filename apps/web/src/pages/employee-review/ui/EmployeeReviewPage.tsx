@@ -82,7 +82,7 @@ export function EmployeeReviewPage() {
       <>
         <header className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
           <div className="flex min-w-0 flex-col gap-2">
-            <h1 className="text-[28px] leading-[34px] font-semibold break-words">{member.displayName}</h1>
+            <h1 className="text-2xl leading-8 font-semibold tracking-tight break-words">{member.displayName}</h1>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-sm text-muted-foreground">{live?.employee.jobTitle.name ?? member.jobTitle.name}</span>
               <MemberStatusBadge status={status} returned={returned} />
@@ -124,9 +124,9 @@ export function EmployeeReviewPage() {
     );
   }
 
-  // The same column as the self-assessment page: a row of one criterion and its score must not stretch across a wide screen.
+  // Wider than the self-assessment column: the assessment, the self-assessment beside it and the metrics list share the row.
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6">
       {backLink}
       {body}
     </div>

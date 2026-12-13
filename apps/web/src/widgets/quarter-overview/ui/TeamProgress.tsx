@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Can, useCan } from '@/entities/permission';
 import { usePeriodsReadinessQuery } from '@/entities/readiness';
 import { useReviewsListQuery } from '@/entities/team-member';
-import { Button } from '@/shared/ui';
+import { BottomBar, Button } from '@/shared/ui';
 import { nextStep } from '../lib/next-step';
 import { SectionError, SectionSkeleton } from './parts';
 import { TeamRoster } from './TeamRoster';
@@ -30,9 +30,7 @@ export function TeamProgress({ periodId, readiness }: Props) {
 
   return (
     <div className="flex flex-col gap-8">
-      {step.kind === 'readiness' ? (
-        readiness
-      ) : step.kind === 'review' ? (
+      {step.kind === 'review' ? (
         <section aria-label={t('next.label')} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-background p-4 sm:px-6">
           <div className="flex min-w-0 flex-col gap-0.5">
             <p className="text-base font-semibold">
@@ -51,6 +49,9 @@ export function TeamProgress({ periodId, readiness }: Props) {
       ) : null}
 
       <TeamRoster members={members} />
+
+      {/* The publication bar rides at the bottom of the screen: the team is the content, publishing is the finish. */}
+      {step.kind === 'readiness' ? <BottomBar>{readiness}</BottomBar> : null}
     </div>
   );
 }

@@ -44,7 +44,7 @@ afterEach(() => {
   resetApp();
 });
 
-test('not ready: the first reason, how far the review has got, a link to fix it and a disabled «Опубликовать»', async () => {
+test('not ready: the first reason, a link to fix it and a disabled «Опубликовать»', async () => {
   stubApi({
     'GET /access/me': { body: { actions: ['period.publish'] } },
     'GET /periods/p1': { body: PERIOD },
@@ -56,9 +56,6 @@ test('not ready: the first reason, how far the review has got, a link to fix it 
   mount();
 
   expect(await screen.findByText('Завершите оценку сотрудника Мария Ковалёва.')).toBeInTheDocument();
-  // One of four reviewed: the number and the bar say the same thing.
-  expect(await screen.findByText('Проверено 1 из 4')).toBeInTheDocument();
-  expect(screen.getByRole('progressbar', { name: 'Доля проверенных оценок' })).toHaveAttribute('aria-valuenow', '25');
   expect(screen.getByRole('link', { name: 'Открыть оценку' })).toHaveAttribute('href', '/team/e2');
   await waitFor(() => expect(screen.getByRole('button', { name: 'Опубликовать' })).toBeDisabled());
   expect(screen.getByRole('button', { name: 'Опубликовать' })).toHaveAttribute('aria-describedby', 'publish-reason');

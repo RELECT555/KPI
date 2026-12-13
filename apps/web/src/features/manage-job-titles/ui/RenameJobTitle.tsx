@@ -55,7 +55,7 @@ export function RenameJobTitle({ jobTitleId }: { jobTitleId: string }) {
     // delete button that follows it sit together at the right edge (a 36 px target each).
     return (
       <>
-        <span className="min-w-0 flex-1 truncate">{current.name}</span>
+        <span className="min-w-0 flex-1 truncate font-medium">{current.name}</span>
         {canManage ? (
           <Button
             variant="ghost"
@@ -98,7 +98,7 @@ export function RenameJobTitle({ jobTitleId }: { jobTitleId: string }) {
         <Input
           autoFocus
           autoComplete="off"
-          className="max-w-xs"
+          className="flex-1"
           aria-label={t('job_titles.rename_field', { name: current.name })}
           aria-invalid={invalid ? true : undefined}
           value={draft}

@@ -4,6 +4,7 @@
 // built here from the same Radix primitives and tokens: no second kit.
 export { Avatar, AvatarFallback, AvatarImage } from './avatar';
 export { Banner } from './banner';
+export { BottomBar } from './bottom-bar';
 export { Button, buttonVariants } from './button';
 export { Checkbox } from './checkbox';
 export { ConfirmDialog } from './confirm-dialog';

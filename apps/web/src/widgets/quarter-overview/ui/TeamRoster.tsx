@@ -36,10 +36,23 @@ export function TeamRoster({ members }: { members: readonly TeamMember[] }) {
 
   return (
     <section aria-labelledby="overview-team" className="@container flex flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 id="overview-team" className="text-base font-semibold">
-          {t('team.title')}
-        </h2>
+      {/* The section is named for screen readers only: the table right below says what it is. */}
+      <h2 id="overview-team" className="sr-only">
+        {t('team.title')}
+      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        {members.length > 0 ? (
+          <div role="group" aria-label={t('roster.filter')} className="flex flex-wrap gap-1">
+            {FILTERS.filter((status) => status === 'all' || counts[status] > 0 || filter === status).map((status) => (
+              <Toggle key={status} size="sm" className="text-muted-foreground" pressed={filter === status} onPressedChange={() => setFilter(status)}>
+                {status === 'all' ? t('roster.all') : t(`stage.${status}.title`)}
+                <span className="text-muted-foreground tabular-nums">{counts[status]}</span>
+              </Toggle>
+            ))}
+          </div>
+        ) : (
+          <span />
+        )}
         <SectionLink to="/team">{t('team.open')}</SectionLink>
       </div>
 
@@ -47,15 +60,6 @@ export function TeamRoster({ members }: { members: readonly TeamMember[] }) {
         <StateMessage artwork="empty-team" title={t('team.empty_title')} description={t('team.empty_text')} />
       ) : (
         <>
-          <div role="group" aria-label={t('roster.filter')} className="flex flex-wrap gap-1">
-            {FILTERS.map((status) => (
-              <Toggle key={status} size="sm" className="text-muted-foreground" pressed={filter === status} onPressedChange={() => setFilter(status)}>
-                {status === 'all' ? t('roster.all') : t(`stage.${status}.title`)}
-                <span className="text-muted-foreground tabular-nums">{counts[status]}</span>
-              </Toggle>
-            ))}
-          </div>
-
           <div className="overflow-hidden rounded-xl border bg-background">
             <div aria-hidden className={cn('hidden gap-x-6 border-b px-6 py-2 text-xs font-medium text-muted-foreground @3xl:grid', COLUMNS)}>
               <span>{t('roster.columns.employee')}</span>
@@ -124,7 +128,7 @@ function Row({ member }: { member: TeamMember }) {
         <span className={cn('text-sm font-medium', tone)}>{stage === 'returned' ? t('stage.returned') : t(`stage.${stage}.title`)}</span>
         <span className="flex w-28 flex-col gap-1.5 @3xl:w-auto">
           <span className={cn('text-sm tabular-nums', member.scored === 0 && 'text-muted-foreground')}>
-            {t('roster.scored', { done: member.scored, total: member.total })}
+            {member.total === 0 ? '—' : t('roster.scored', { done: member.scored, total: member.total })}
           </span>
           {/* A bar of nothing says nothing: it appears once the scoring has started. */}
           {member.scored > 0 ? <Bar value={(member.scored / member.total) * 100} className={done ? 'bg-indicator-success' : undefined} /> : null}

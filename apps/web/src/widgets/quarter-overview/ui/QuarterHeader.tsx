@@ -14,7 +14,7 @@ export function QuarterHeader({ period }: { period: Period }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-[28px] leading-[34px] font-semibold">{t('title')}</h1>
+        <h1 className="text-2xl leading-8 font-semibold tracking-tight">{t('title')}</h1>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
           <span className="font-medium">{period.title}</span>
           <PeriodStatusBadge status={period.status} />

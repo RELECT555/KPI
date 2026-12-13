@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Can } from '@/entities/permission';
 import { isReadinessReason, reasonValues, usePeriodsReadinessQuery } from '@/entities/readiness';
-import { useReviewsListQuery } from '@/entities/team-member';
 import { PublishPeriodButton } from '@/features/publish-period';
 import { Button, Skeleton } from '@/shared/ui';
 
@@ -24,9 +23,7 @@ export function ReadinessPanel({ periodId }: { periodId: string }) {
 
 function Panel({ periodId }: { periodId: string }) {
   const { t } = useTranslation('periods');
-  const { t: tTeam } = useTranslation('team');
   const query = usePeriodsReadinessQuery({ id: periodId });
-  const team = useReviewsListQuery({ periodId });
   const readiness = query.data;
 
   if (query.isLoading) return <Skeleton className="h-[74px]" />;
@@ -52,17 +49,14 @@ function Panel({ periodId }: { periodId: string }) {
         ? { to: '/admin/metrics', label: t('readiness.open_metrics') }
         : null;
 
-  const total = team.data?.length ?? 0;
-  const reviewed = team.data?.filter((m) => m.status === 'reviewed').length ?? 0;
-  const share = total === 0 ? 0 : Math.round((reviewed / total) * 100);
-
   return (
-    <section aria-label={t('readiness.title')} className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-lg border bg-background px-5 py-4">
+    <section aria-label={t('readiness.title')} className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-xl border bg-background px-5 py-4">
       <div className="min-w-0 flex-1 basis-72">
-        <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-xs font-medium text-muted-foreground">{readiness.ready ? t('readiness.ready_title') : t('readiness.not_ready_title')}</p>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          {/* Only the good news needs a headline; a blocker is just its reason and the way to fix it. */}
+          {readiness.ready ? <p className="text-sm font-medium">{t('readiness.ready_title')}</p> : null}
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <p id={REASON_ID} className="text-sm">
+            <p id={REASON_ID} className={readiness.ready ? 'text-sm text-muted-foreground' : 'text-sm'}>
               {readiness.ready
                 ? t('readiness.ready_hint')
                 : isReadinessReason(reason)
@@ -77,22 +71,6 @@ function Panel({ periodId }: { periodId: string }) {
           </div>
         </div>
       </div>
-
-      {total > 0 ? (
-        <div className="flex w-full flex-col gap-2 sm:w-36">
-          <p className="text-xs text-muted-foreground tabular-nums">{tTeam('progress.reviewed', { done: reviewed, total })}</p>
-          <div
-            role="progressbar"
-            aria-label={tTeam('progress.label')}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={share}
-            className="h-1 overflow-hidden rounded-full bg-border"
-          >
-            <div className="h-full origin-left bg-indicator-success transition-transform duration-(--motion-slow) ease-panel" style={{ transform: `scaleX(${share / 100})` }} />
-          </div>
-        </div>
-      ) : null}
 
       <PublishPeriodButton periodId={periodId} reasonId={REASON_ID} />
     </section>

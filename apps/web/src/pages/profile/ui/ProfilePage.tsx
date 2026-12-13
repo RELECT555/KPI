@@ -15,7 +15,7 @@ export function ProfilePage() {
 
   return (
     <div className="flex max-w-5xl flex-col gap-6 pb-10">
-      <h1 className="text-[28px] leading-[34px] font-semibold tracking-tight">
+      <h1 className="text-2xl leading-8 font-semibold tracking-tight">
         {t('title')}
       </h1>
 

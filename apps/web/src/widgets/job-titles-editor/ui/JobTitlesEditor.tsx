@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Button, Skeleton, StateMessage } from '@/shared/ui';
-import { useJobTitlesListQuery } from '@/entities/directory';
+import { Button, StateMessage } from '@/shared/ui';
+import { DirectoryPanel, DirectoryRow, DirectoryRowsSkeleton, useJobTitlesListQuery } from '@/entities/directory';
 import { AddJobTitleForm, DeleteJobTitleButton, RenameJobTitle } from '@/features/manage-job-titles';
 
 /** The job titles of the department: list, add, rename in place, delete with confirmation. */
@@ -9,17 +9,14 @@ export function JobTitlesEditor() {
   const query = useJobTitlesListQuery({});
 
   return (
-    <div className="flex flex-col gap-4">
+    <DirectoryPanel>
       {query.isLoading ? (
-        <div className="flex flex-col gap-2" aria-busy="true">
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-full" />
-        </div>
+        <DirectoryRowsSkeleton />
       ) : !query.data ? (
         <StateMessage
           layout="row"
           role="alert"
+          className="px-4 py-3"
           title={t('job_titles.load_failed')}
           action={
             <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
@@ -28,18 +25,18 @@ export function JobTitlesEditor() {
           }
         />
       ) : query.data.length === 0 ? (
-        <StateMessage layout="row" title={t('job_titles.empty_title')} description={t('job_titles.empty_description')} />
+        <StateMessage className="py-10" title={t('job_titles.empty_title')} description={t('job_titles.empty_description')} />
       ) : (
-        <ul className="flex flex-col divide-y border-y" aria-label={t('job_titles.list_label')}>
+        <ul className="flex flex-col divide-y" aria-label={t('job_titles.list_label')}>
           {query.data.map((jobTitle) => (
-            <li key={jobTitle.id} className="flex items-center gap-1 py-1 pr-1 pl-3 text-sm">
+            <DirectoryRow key={jobTitle.id}>
               <RenameJobTitle jobTitleId={jobTitle.id} />
               <DeleteJobTitleButton jobTitleId={jobTitle.id} />
-            </li>
+            </DirectoryRow>
           ))}
         </ul>
       )}
       <AddJobTitleForm />
-    </div>
+    </DirectoryPanel>
   );
 }

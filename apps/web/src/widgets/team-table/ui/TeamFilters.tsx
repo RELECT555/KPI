@@ -38,7 +38,7 @@ export function TeamFilters({ members, filters, jobTitles, onChange }: Props) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b py-3">
       <div role="group" aria-label={t('filters.status')} className="flex max-w-full min-w-0 gap-1 overflow-x-auto">
-        {STATUSES.map((status) => (
+        {STATUSES.filter((status) => status === 'all' || counts[status] > 0 || filters.status === status).map((status) => (
           <button
             key={status}
             type="button"

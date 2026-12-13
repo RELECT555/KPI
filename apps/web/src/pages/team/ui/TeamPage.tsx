@@ -8,7 +8,7 @@ import { CreatePeriodDialog } from '@/features/create-period';
 import { ExportResultsButton } from '@/features/export-results';
 import { ReadinessPanel, TeamHeader, TeamTable } from '@/widgets/team-table';
 import { isNotFoundError } from '@/shared/lib/not-found';
-import { Button, Skeleton, StateMessage } from '@/shared/ui';
+import { BottomBar, Button, Skeleton, StateMessage } from '@/shared/ui';
 
 /**
  * `/team`: the team of a quarter with statuses, progress and the publication panel. A thin composition:
@@ -124,10 +124,13 @@ export function TeamPage() {
           <p role="status" className="rounded-lg bg-surface-hover p-3 text-sm">
             {t('banner.published')}
           </p>
-        ) : (
-          <ReadinessPanel periodId={period.id} />
-        )}
+        ) : null}
         <TeamTable periodId={period.id} published={published} />
+        {published ? null : (
+          <BottomBar>
+            <ReadinessPanel periodId={period.id} />
+          </BottomBar>
+        )}
       </div>
     );
   }

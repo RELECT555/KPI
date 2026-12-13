@@ -124,7 +124,7 @@ function NoQuarter() {
   const canCreate = useCan('period.create');
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="text-[28px] leading-[34px] font-semibold">{t('title')}</h1>
+      <h1 className="text-2xl leading-8 font-semibold tracking-tight">{t('title')}</h1>
       <StateMessage
         artwork="empty-data"
         title={t('empty.title')}

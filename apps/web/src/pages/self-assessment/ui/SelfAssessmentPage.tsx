@@ -19,7 +19,7 @@ export function SelfAssessmentPage() {
   return (
     <div className="flex w-full max-w-4xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold">{t('title')}</h1>
+        <h1 className="text-2xl leading-8 font-semibold tracking-tight">{t('title')}</h1>
         {period.data ? (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
             <span>{period.data.title}</span>

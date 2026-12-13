@@ -54,7 +54,7 @@ export function TeamHeader({ period, actions }: Props) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div className="flex flex-col gap-2">
-        <h1 className="text-[28px] leading-[34px] font-semibold">{t('title')}</h1>
+        <h1 className="text-2xl leading-8 font-semibold tracking-tight">{t('title')}</h1>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {choices.length > 1 ? (
             <DropdownMenu>

@@ -98,8 +98,8 @@ test('a stage filter narrows the table and carries the stage to the full list', 
   expect(rowsOf()).toHaveLength(8);
   expect(screen.getByRole('link', { name: 'Показать всех: 9' })).toHaveAttribute('href', '/team?status=draft');
 
-  fireEvent.click(screen.getByRole('button', { name: /^Проверено/ }));
-  expect(screen.getByText('Завершённых оценок пока нет.')).toBeInTheDocument();
+  // A stage nobody is at has no filter: a button with a zero says nothing.
+  expect(screen.queryByRole('button', { name: /^Проверено/ })).toBeNull();
 });
 
 test('everything reviewed: the next step is publication', async () => {

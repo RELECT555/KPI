@@ -18,7 +18,6 @@ import { formatPercent } from '@/shared/lib/format';
 import { isNotFoundError } from '@/shared/lib/not-found';
 import { Avatar, AvatarFallback, AvatarImage, Button, Skeleton, StateMessage } from '@/shared/ui';
 import { TeamFilters } from './TeamFilters';
-import './team-table-glass.css';
 
 interface Props {
   periodId: string;
@@ -117,7 +116,7 @@ export function TeamTable({ periodId, published = false }: Props) {
   const suffix = historical ? `?period=${encodeURIComponent(historical)}` : '';
 
   return (
-    <div className="team-table-glass flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <TeamFilters members={members} filters={filters} jobTitles={jobTitles} onChange={change} />
 
       {rows.length === 0 ? (
@@ -143,7 +142,7 @@ export function TeamTable({ periodId, published = false }: Props) {
             <span>{t('columns.progress')}</span>
             <span className="text-right">{t('columns.bonus')}</span>
           </div>
-          <ul className="team-table-glass__rows divide-y rounded-xl border" aria-label={t('list_label')}>
+          <ul className="divide-y rounded-xl border bg-background" aria-label={t('list_label')}>
             {rows.map((member) => (
               <li key={member.employeeId}>
                 <MemberRow
@@ -197,9 +196,9 @@ function MemberRow({ member, avatar, percent, to, language, preliminary }: Membe
       </span>
       <span className="col-span-2 flex flex-col gap-1.5 @3xl:col-span-1">
         <span className="text-xs text-muted-foreground tabular-nums">
-          {t('row.scored', { done: member.scored, total: member.total })}
+          {member.total === 0 ? '—' : t('row.scored', { done: member.scored, total: member.total })}
         </span>
-        <span
+        {member.total === 0 ? null : <span
           role="progressbar"
           aria-label={t('row.progress_label', { name: member.displayName })}
           aria-valuemin={0}
@@ -208,7 +207,7 @@ function MemberRow({ member, avatar, percent, to, language, preliminary }: Membe
           className="h-1.5 overflow-hidden rounded-full bg-border"
         >
           <span className="block h-full origin-left bg-indicator" style={{ transform: `scaleX(${share / 100})` }} />
-        </span>
+        </span>}
       </span>
       <span className="col-start-2 row-start-1 flex flex-col items-end text-sm font-medium tabular-nums @3xl:col-start-auto @3xl:row-start-auto">
         <span className="sr-only">{t('columns.bonus')}: </span>
