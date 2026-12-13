@@ -39,7 +39,7 @@ export function makeSubmitSelf(deps: SubmitSelfDeps) {
         assertVersion(record, input.version); // INV-5
         if (record.header.status !== 'draft') throw new ReviewSelfLockedError(record.header.status);
 
-        const { metrics } = await loadAssignment(deps, departmentId, record.header.periodId, record.header.employeeId);
+        const { metrics } = await loadAssignment(deps, departmentId, record.header.periodId, record.header.employeeId, record.metricIds);
         const missing = missingForSubmit(buildSheet(id, metrics, record.items));
         if (missing.length > 0) throw new ReviewSelfIncompleteError(missing);
 

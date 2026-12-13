@@ -66,6 +66,7 @@ function world(s: Setup = {}) {
     },
     employees: { findMany: async () => [{ id: ids.employee, displayName: 'Ada Lovelace', version: 3 }] },
     jobTitles: { find: async () => ({ id: ids.jobTitle, departmentId: ids.department, name: 'Developer' }) },
+    weights: { listForDepartment: async () => [{ id: ids.weight as never, departmentId: ids.department, name: 'M', percent: 15 }] },
     checker: allow(...(s.can ?? [REVIEW_SELF_WRITE, REVIEW_SCORE, REVIEW_RETURN, RESULTS_READ_DEPARTMENT])),
     recorder,
     runInTx: passthroughTx,
@@ -84,7 +85,7 @@ test('self save: answers are stored (zero included), the version moves, the hist
   const res = await makeSaveSelf(w.deps)(employee, reviewId, {
     version: 1,
     selfComment: ' my words ',
-    items: [{ id: 'ignored-for-fixed', criterionId: ids.fixedA, title: null, projectId: null, size: null, selfScore: 0 }],
+    items: [{ id: 'ignored-for-fixed', criterionId: ids.fixedA, title: null, projectId: null, weightId: null, selfScore: 0 }],
   });
   assert.ok(res.ok, JSON.stringify(!res.ok && res.error));
   assert.equal(stored(w)?.header.version, 2);
@@ -148,7 +149,7 @@ test('self save: a project that is not of the department is review.item_invalid 
   const w = world({ metrics: [metricDto([manualCriterion(ids.manual, 'projects')])] });
   const res = await makeSaveSelf(w.deps)(employee, reviewId, {
     version: 1,
-    items: [{ id: '00000000-0000-4000-8000-0000000000aa', criterionId: ids.manual, title: null, projectId: ids.project, size: 'S', selfScore: 50 }],
+    items: [{ id: '00000000-0000-4000-8000-0000000000aa', criterionId: ids.manual, title: null, projectId: ids.project, weightId: ids.weight, selfScore: 50 }],
   });
   assert.ok(!res.ok);
   assert.equal(res.error.code, 'review.item_invalid');
@@ -158,11 +159,11 @@ test('self save: a project that is not of the department is review.item_invalid 
 
 test('self save: a position id that belongs to another review is review.item_invalid (id_taken), the transaction is abandoned', async () => {
   const taken = row('00000000-0000-4000-8000-0000000000aa', ids.manual, { title: 'theirs' });
-  const other = { header: { ...review().header, id: brand<ReviewId>('00000000-0000-4000-8000-0000000000d2'), employeeId: ids.otherEmployee }, items: [taken] };
+  const other = { header: { ...review().header, id: brand<ReviewId>('00000000-0000-4000-8000-0000000000d2'), employeeId: ids.otherEmployee }, items: [taken], metricIds: [] };
   const w = world({ records: [review(), other], metrics: [metricDto([manualCriterion(ids.manual)])] });
   const res = await makeSaveSelf(w.deps)(employee, reviewId, {
     version: 1,
-    items: [{ id: taken.id, criterionId: ids.manual, title: 'mine', projectId: null, size: 'S', selfScore: 1 }],
+    items: [{ id: taken.id, criterionId: ids.manual, title: 'mine', projectId: null, weightId: ids.weight, selfScore: 1 }],
   });
   assert.ok(!res.ok);
   assert.equal(res.error.code, 'review.item_invalid');
@@ -200,7 +201,7 @@ test('INV-3: reviewsMine, reviewsGet, self save and self submit never carry the 
 
   const saved = await makeSaveSelf(w.deps)(employee, reviewId, {
     version: 1,
-    items: [{ id: itemA, criterionId: ids.fixedA, title: null, projectId: null, size: null, selfScore: 81 }, { id: itemB, criterionId: ids.fixedB, title: null, projectId: null, size: null, selfScore: 91 }],
+    items: [{ id: itemA, criterionId: ids.fixedA, title: null, projectId: null, weightId: null, selfScore: 81 }, { id: itemB, criterionId: ids.fixedB, title: null, projectId: null, weightId: null, selfScore: 91 }],
   });
   assert.ok(saved.ok);
   assertNoManagerData(saved.value);
@@ -252,12 +253,12 @@ test('reviewsMine: a review that is not opened is review.not_found; the manager 
 
 // --- reviewsSelfSubmit ------------------------------------------------------------------------
 
-test('submit: an unanswered metric is review.self_incomplete with meta.missing', async () => {
+test('submit: an unanswered fixed criterion is review.self_incomplete with meta.missing; a manual metric with no position blocks nothing', async () => {
   const w = world({ metrics: [withManual] });
   const res = await makeSubmitSelf(w.deps)(employee, reviewId, { version: 1 });
   assert.ok(!res.ok);
   assert.equal(res.error.code, 'review.self_incomplete');
-  assert.deepEqual((res.error.context as { missing: unknown[] }).missing, [{ criterionId: ids.fixedA, itemId: itemA }, { criterionId: ids.manual }]);
+  assert.deepEqual((res.error.context as { missing: unknown[] }).missing, [{ criterionId: ids.fixedA, itemId: itemA }]);
   assert.equal(stored(w)?.header.status, 'draft');
 });
 
@@ -301,16 +302,48 @@ test('scores: a fixed-only employee can be scored even in draft; zero is stored,
   assert.equal(cleared.value.percent, 0, 'the zero still counts');
 });
 
-test('scores: with a manual criterion assigned, scoring before the submission is review.self_not_submitted; after it, allowed', async () => {
-  const position = row('00000000-0000-4000-8000-0000000000aa', ids.manual, { position: 1, title: 'Work', size: 'M', selfScore: 70 });
+test('scores: the self-assessment is optional, so a manual criterion can be scored straight from draft', async () => {
+  const position = row('00000000-0000-4000-8000-0000000000aa', ids.manual, { position: 1, title: 'Work', weightId: ids.weight, weight: 15 });
   const w = world({ metrics: [withManual], records: [review({ status: 'draft' }, [position])] });
-  const early = await makeSaveScores(w.deps)(manager, reviewId, { version: 1, scores: [{ itemId: position.id, score: 80 }] });
-  assert.ok(!early.ok);
-  assert.equal(early.error.code, 'review.self_not_submitted');
-  const after = world({ metrics: [withManual], records: [review({ status: 'submitted', submittedAt: new Date() }, [position])] });
-  const res = await makeSaveScores(after.deps)(manager, reviewId, { version: 1, scores: [{ itemId: position.id, score: 80 }] });
+  const res = await makeSaveScores(w.deps)(manager, reviewId, { version: 1, scores: [{ itemId: position.id, score: 80 }] });
   assert.ok(res.ok, JSON.stringify(!res.ok && res.error));
-  assert.equal(res.value.scoringLocked, null);
+  assert.equal(stored(w)?.items.find((i) => i.id === position.id)?.managerScore, 80);
+});
+
+test('scores: the manager adds a position of a container criterion and scores it in the same request', async () => {
+  const w = world({ metrics: [withManual] });
+  const id = '00000000-0000-4000-8000-0000000000bb';
+  const res = await makeSaveScores(w.deps)(manager, reviewId, {
+    version: 1,
+    positions: [{ id, criterionId: ids.manual, title: ' Release ', projectId: null, weightId: ids.weight }],
+    scores: [{ itemId: id, score: 90 }],
+  });
+  assert.ok(res.ok, JSON.stringify(!res.ok && res.error));
+  const saved = stored(w)?.items.find((i) => i.id === id);
+  assert.deepEqual([saved?.title, saved?.weight, saved?.addedBy, saved?.managerScore], ['Release', 15, 'manager', 90]);
+  const added = res.value.metrics.flatMap((m) => m.items).find((i) => i.id === id);
+  assert.deepEqual([added?.weightId, added?.weight, added?.addedBy], [ids.weight, 15, 'manager']);
+});
+
+test('scores: a position with a weight outside the dictionary, or an unknown project, is review.item_invalid and nothing is written', async () => {
+  const w = world({ metrics: [withManual] });
+  const id = '00000000-0000-4000-8000-0000000000bb';
+  const unknown = await makeSaveScores(w.deps)(manager, reviewId, {
+    version: 1,
+    positions: [{ id, criterionId: ids.manual, title: 'x', projectId: null, weightId: '00000000-0000-4000-8000-0000000000ee' }],
+    scores: [],
+  });
+  assert.ok(!unknown.ok);
+  assert.equal((unknown.error.context as { rule: string }).rule, 'weight_unknown');
+  const projects = world({ metrics: [metricDto([manualCriterion(ids.manual, 'projects')])] });
+  const foreign = await makeSaveScores(projects.deps)(manager, reviewId, {
+    version: 1,
+    positions: [{ id, criterionId: ids.manual, title: null, projectId: ids.project, weightId: ids.weight }],
+    scores: [],
+  });
+  assert.ok(!foreign.ok);
+  assert.equal((foreign.error.context as { rule: string }).rule, 'project_unknown');
+  assert.ok(!w.reviews.trace.includes('applyItems'));
 });
 
 test('scores: an unknown item, a score outside 0–100 and a repeated item are refused, nothing written', async () => {
@@ -363,11 +396,11 @@ test('finish: every score present (zero among them) → reviewed, reviewedAt set
   assert.equal(again.error.code, 'review.invalid_state');
 });
 
-test('finish: with a manual criterion in draft → review.self_not_submitted; nothing to score at all → review.scores_incomplete', async () => {
+test('finish: a manual criterion can be finished straight from draft; nothing to score at all → review.scores_incomplete', async () => {
   const w = world({ metrics: [withManual] });
   const early = await makeFinishReview(w.deps)(manager, reviewId, { version: 1 });
   assert.ok(!early.ok);
-  assert.equal(early.error.code, 'review.self_not_submitted');
+  assert.equal(early.error.code, 'review.scores_incomplete', 'draft is not what stops it; the missing score is');
   const empty = world({ metrics: [metricDto([manualCriterion(ids.manual)])], records: [review({ status: 'submitted', submittedAt: new Date() })] });
   const res = await makeFinishReview(empty.deps)(manager, reviewId, { version: 1 });
   assert.ok(!res.ok);

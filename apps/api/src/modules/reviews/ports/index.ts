@@ -17,8 +17,9 @@ export interface PublicationItemDto {
   projectId: ProjectId | null;
   /** Name of the project of a manual position or of a fixed criterion; `null` without one. */
   projectName: string | null;
-  size: 'S' | 'M' | 'L' | null;
-  /** Weight in the formula: the percent of a fixed criterion, S/M/L of a manual position, 0 for an unfinished one. */
+  /** The name of the dictionary weight a manual position carries (as it is called now); `null` for a fixed criterion. */
+  weightName: string | null;
+  /** Weight in the formula: the percent of a fixed criterion, the copied percent of a manual position, 0 for an unfinished one. */
   weight: number;
   /** Takes part in the formula (a fixed criterion, or a complete manual position). */
   counted: boolean;
@@ -38,13 +39,9 @@ export interface ReviewForPublicationDto {
   managerComment: string;
   /** The employee has at least one metric assigned. */
   hasAssignedMetrics: boolean;
-  /** Some assigned criterion is manual: the self-assessment is then part of the readiness. */
-  hasManualCriterion: boolean;
   items: PublicationItemDto[];
   /** Every counted item has a manager score and there is at least one: the readiness rule 7, scores half. */
   scoresComplete: boolean;
-  /** Every assigned criterion answered by the employee, every position complete: the readiness rule 7, self-assessment half (needed for manual criteria). */
-  selfComplete: boolean;
   /** The bonus percent by the manager's scores (`@kpi/scoring`); `null` when nothing is scored. */
   percent: number | null;
 }

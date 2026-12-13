@@ -12,7 +12,7 @@ import { buildSheet, itemsOf } from '../domain/sheet.js';
 import type { OwnReviewDto } from './dto.js';
 import { REVIEW_SELF_WRITE } from './extensions/actions.js';
 import type { ReviewRepository } from './ports.js';
-import { loadAssignment, ownView, type ReadModelDeps } from './read-model.js';
+import { loadAssignment, ownView, weightsOf, type ReadModelDeps } from './read-model.js';
 import { assertVersion, departmentOf, lockReview, recordReview, writeReview } from './shared.js';
 
 export interface SaveSelfDeps extends ReadModelDeps {
@@ -49,8 +49,9 @@ export function makeSaveSelf(deps: SaveSelfDeps) {
         assertVersion(record, input.version); // INV-5
         if (record.header.status !== 'draft') throw new ReviewSelfLockedError(record.header.status);
 
-        const { metrics } = await loadAssignment(deps, departmentId, record.header.periodId, record.header.employeeId);
-        const plan = planSelfSave(id, metrics, record.items, input.items);
+        const { metrics } = await loadAssignment(deps, departmentId, record.header.periodId, record.header.employeeId, record.metricIds);
+        const { percents } = await weightsOf(deps.weights, departmentId);
+        const plan = planSelfSave(id, metrics, record.items, input.items, percents);
         if (!plan.ok) throw plan.error;
         for (const projectId of plan.value.projectIds) {
           if (!(await deps.projects.exists(departmentId, brand<ProjectId>(projectId)))) {

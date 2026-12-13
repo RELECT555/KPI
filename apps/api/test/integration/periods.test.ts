@@ -160,35 +160,15 @@ test('a new employee does not enter the open quarter; usersMe shows the current 
   assert.equal(me.currentPeriod.deadline, '2026-04-14');
 });
 
-test('INV-2: once the latest quarter is published (no active one) the weight scale answers 409 period.locked; a new quarter opens it again', async () => {
-  const current = (await get('/weight-scale', tokens.managerB)).json() as { s: number; m: number; l: number; version: number };
-  const scale = { s: current.s, m: current.m, l: current.l, version: current.version };
-  const put = () => t.app.inject({ method: 'PUT', url: '/weight-scale', headers: as(tokens.managerB), payload: scale });
-  // B has an active quarter (2026 Q2) → writable.
-  assert.equal((await put()).statusCode, 200);
-
+test('the weights dictionary is not tied to a quarter: it stays editable once the latest quarter is published (positions keep their own copy)', async () => {
   const { and, eq } = await import('drizzle-orm');
   await t.db
     .update(t.schema.periods)
     .set({ status: 'published', publishedAt: new Date() })
     .where(and(eq(t.schema.periods.departmentId, world.b.id), eq(t.schema.periods.status, 'active')));
-  const locked = await put();
-  assert.equal(locked.statusCode, 409);
-  assert.equal(locked.json().code, 'period.locked');
-
-  // Department A still has an active quarter: its scale stays writable.
-  const a = (await get('/weight-scale', tokens.managerA)).json() as { s: number; m: number; l: number; version: number };
-  const keep = { s: a.s, m: a.m, l: a.l, version: a.version };
-  assert.equal((await t.app.inject({ method: 'PUT', url: '/weight-scale', headers: as(tokens.managerA), payload: keep })).statusCode, 200);
-
+  const created = await t.app.inject({ method: 'POST', url: '/weights', headers: withKey(tokens.managerB, randomUUID()), payload: { name: 'Quarter-free', percent: 33 } });
+  assert.equal(created.statusCode, 201, created.body);
   assert.equal((await create(tokens.managerB, 2026, 3)).statusCode, 201);
-  const reopened = await t.app.inject({
-    method: 'PUT',
-    url: '/weight-scale',
-    headers: as(tokens.managerB),
-    payload: { ...scale, version: scale.version + 1 },
-  });
-  assert.equal(reopened.statusCode, 200);
 });
 
 test('INV-2: PeriodWrites — a write into a published quarter is period.locked, publishing flips it exactly once', async () => {

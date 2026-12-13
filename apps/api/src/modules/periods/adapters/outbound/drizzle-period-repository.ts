@@ -29,6 +29,7 @@ const toDomain = (r: Row): Period => ({
   status: r.status,
   publishedAt: r.publishedAt,
   version: r.version,
+  legacyMetricPlan: r.legacyMetricPlan,
 });
 
 export class DrizzlePeriodRepository implements PeriodRepository {

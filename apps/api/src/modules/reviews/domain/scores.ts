@@ -49,7 +49,9 @@ export function planScores(
       position: row?.position ?? 0,
       title: row?.title ?? null,
       projectId: row?.projectId ?? null,
-      size: row?.size ?? null,
+      weightId: row?.weightId ?? null,
+      weight: row?.weight ?? null,
+      addedBy: row?.addedBy ?? 'employee',
       selfScore: row?.selfScore ?? null,
       managerScore: score,
     });

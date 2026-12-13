@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { scoreReview, type MetricWeights } from '@kpi/scoring';
+import { scoreReview } from '@kpi/scoring';
 import type { MissingAnswer } from './errors.js';
 
 // The "sheet" of a review: the metrics assigned to the employee by their job
@@ -8,13 +8,13 @@ import type { MissingAnswer } from './errors.js';
 // returns them, structurally) and the rows (as the repository returns them).
 // The formula itself is `@kpi/scoring` (INV-4) — nothing here recomputes it.
 //
-// DEFERRED: Q-K1 — the split into fixed criteria (one row, weight from the
-// manager) and manual ones (positions the employee adds, S/M/L) follows
-// business logic §4.2 and awaits the product confirmation.
+// A metric is either a fixed set of criteria (legacy: one row, a weight of its own) or a container the
+// positions of an assessment go into (manual): the manager and the employee both add positions, each with a
+// weight from the department's dictionary (business logic §4.2).
 
 export type ReviewStatus = 'draft' | 'submitted' | 'reviewed';
-export type ItemSize = 'S' | 'M' | 'L';
-export const ITEM_SIZES: readonly ItemSize[] = ['S', 'M', 'L'];
+/** Who wrote a position: the employee in the self-assessment or the manager while assessing. */
+export type ItemAuthor = 'employee' | 'manager';
 
 /** A criterion as `metrics` publishes it. */
 export interface SheetCriterion {
@@ -27,8 +27,6 @@ export interface SheetCriterion {
   readonly weight: number | null;
   /** `manual`: free text or a project of the directory. */
   readonly source: 'free' | 'projects' | null;
-  /** `manual`: the S/M/L weights copied when the criterion was made. */
-  readonly weights: MetricWeights | null;
   /** `fixed`: informational binding. */
   readonly projectId: string | null;
 }
@@ -47,8 +45,12 @@ export interface AnswerRow {
   readonly position: number;
   readonly title: string | null;
   readonly projectId: string | null;
-  readonly size: ItemSize | null;
+  /** The weight of the dictionary the position took, `null` while none is picked. */
+  readonly weightId: string | null;
+  /** The percent of that weight as it was when the position took it: a later change of the dictionary does not touch it. */
+  readonly weight: number | null;
   readonly selfScore: number | null;
+  readonly addedBy: ItemAuthor;
 }
 
 export interface ScoredRow extends AnswerRow {
@@ -60,7 +62,7 @@ export interface SheetItem<R extends AnswerRow> {
   readonly criterionId: string;
   /** Weight of the item in the formula; 0 for an unfinished manual position. */
   readonly weight: number;
-  /** Takes part in the formula: a fixed criterion, or a manual position with a name (or project) and a size. */
+  /** Takes part in the formula: a fixed criterion, or a manual position with a name (or project) and a weight. */
   readonly counted: boolean;
   /** `null` = nothing stored yet (a fixed criterion nobody answered). */
   readonly row: R | null;
@@ -91,16 +93,15 @@ export function fixedItemId(reviewId: string, criterionId: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
-/** Business logic §4.2: a position counts only with a name (or a project) AND a size. */
+/** Business logic §4.2: a position counts only with a name (or a project) AND a weight. */
 export function isPositionComplete(criterion: SheetCriterion, row: AnswerRow): boolean {
-  if (row.size === null) return false;
+  if (row.weightId === null || row.weight === null) return false;
   return criterion.source === 'projects' ? row.projectId !== null : (row.title ?? '').trim().length > 0;
 }
 
 function positionWeight(criterion: SheetCriterion, row: AnswerRow): number {
   if (criterion.kind === 'fixed') return criterion.weight ?? 0;
-  if (!criterion.weights || row.size === null || !isPositionComplete(criterion, row)) return 0;
-  return criterion.weights[row.size.toLowerCase() as 's' | 'm' | 'l'];
+  return isPositionComplete(criterion, row) ? (row.weight ?? 0) : 0;
 }
 
 export function buildSheet<R extends AnswerRow>(
@@ -152,13 +153,6 @@ export function itemsOf<R extends AnswerRow>(sheet: Sheet<R>): SheetItem<R>[] {
   return sheet.flatMap((m) => m.criteria.flatMap((c) => c.items));
 }
 
-export const hasManualCriterion = (metrics: readonly SheetMetric[]): boolean =>
-  metrics.some((m) => m.criteria.some((c) => c.kind === 'manual'));
-
-/** Manager scoring waits for the self-assessment when a manual criterion is assigned (§7). */
-export const isScoringLocked = (metrics: readonly SheetMetric[], status: ReviewStatus): boolean =>
-  status === 'draft' && hasManualCriterion(metrics);
-
 /** The manager's score of an item; `null` = not scored (zero IS a score). */
 const managerScoreOf = (item: SheetItem<ScoredRow>): number | null => item.row?.managerScore ?? null;
 
@@ -176,11 +170,13 @@ export function managerPercent(sheet: Sheet<ScoredRow>): number | null {
   return percent === undefined ? null : percent;
 }
 
-/** What blocks "submit": every assigned criterion answered, every position complete and scored by the employee. */
+/**
+ * What blocks "submit": every position that exists is complete and scored by the employee. A metric with no
+ * positions blocks nothing: the self-assessment is optional and the manager may add the positions himself.
+ */
 export function missingForSubmit(sheet: Sheet<AnswerRow>): MissingAnswer[] {
   const missing: MissingAnswer[] = [];
   for (const { criterion, items } of sheet.flatMap((m) => m.criteria)) {
-    if (criterion.kind === 'manual' && items.length === 0) missing.push({ criterionId: criterion.id });
     for (const item of items) {
       const filled = item.row !== null && item.row.selfScore !== null && (criterion.kind === 'fixed' || item.counted);
       if (!filled) missing.push({ criterionId: criterion.id, itemId: item.id });
@@ -201,5 +197,3 @@ export function checkForFinish(sheet: Sheet<ScoredRow>): FinishCheck {
   return { missing: counted.filter((i) => managerScoreOf(i) === null).map((i) => i.id), empty: counted.length === 0 };
 }
 
-/** The employee answered everything the way `missingForSubmit` asks (readiness of the quarter, for publications). */
-export const isSelfComplete = (sheet: Sheet<AnswerRow>): boolean => missingForSubmit(sheet).length === 0;

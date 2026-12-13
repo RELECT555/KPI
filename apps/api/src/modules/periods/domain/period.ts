@@ -18,6 +18,8 @@ export interface Period {
   readonly status: PeriodStatus;
   readonly publishedAt: Date | null;
   readonly version: number;
+  /** Quarters created before metric plans: the metrics of an employee follow the job title, not a chosen set. */
+  readonly legacyMetricPlan: boolean;
 }
 
 export interface PeriodParticipant {

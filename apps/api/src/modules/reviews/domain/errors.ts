@@ -34,13 +34,6 @@ export class ReviewSelfIncompleteError extends ValidationError {
   }
 }
 
-/** A manual criterion cannot be scored before the employee has submitted what to score. */
-export class ReviewSelfNotSubmittedError extends ConflictError {
-  constructor() {
-    super('The self-assessment is not submitted yet', {}, 'review.self_not_submitted');
-  }
-}
-
 export class ReviewScoresIncompleteError extends ValidationError {
   /** `missing`: ids of the items without a manager score; empty when there is nothing to score at all. */
   constructor(missing: readonly string[]) {
@@ -71,6 +64,27 @@ export class ReviewItemInvalidError extends ValidationError {
 export class ReviewCriterionNotAssignedError extends ValidationError {
   constructor(criterionId: string) {
     super('The criterion is not assigned to the employee', { criterionId }, 'review.criterion_not_assigned');
+  }
+}
+
+/** The chosen metrics are not all in the plan of the quarter, or one is named twice. */
+export class ReviewMetricsInvalidError extends ValidationError {
+  constructor() {
+    super('A metric is not in the plan of this quarter', { field: 'metricIds' }, 'review.metrics_invalid');
+  }
+}
+
+/** The quarter predates metric plans: an employee's metrics follow the job title until the plan of the quarter is set. */
+export class ReviewMetricsNotEditableError extends ConflictError {
+  constructor() {
+    super('The metrics of this quarter follow the job title; set the plan of the quarter first', {}, 'review.metrics_not_editable');
+  }
+}
+
+/** INV-8: taking a metric away drops its answers, and any change beyond `draft` sends the review back to it. */
+export class ReviewMetricsResetConfirmationError extends ConflictError {
+  constructor(affected: { reviews: number; items: number }) {
+    super('Changing the metrics resets answers or the review status', { affected }, 'review.metrics_reset_confirmation_required');
   }
 }
 

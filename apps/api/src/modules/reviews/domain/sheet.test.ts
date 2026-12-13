@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkForFinish, buildSheet, fixedItemId, isScoringLocked, itemsOf, managerPercent, missingForSubmit, progress, type ScoredRow, type SheetMetric } from './sheet.js';
+import { checkForFinish, buildSheet, fixedItemId, itemsOf, managerPercent, missingForSubmit, progress, type ScoredRow, type SheetMetric } from './sheet.js';
 
 const metric = (...criteria: SheetMetric['criteria'][number][]): SheetMetric => ({ id: 'm1', title: 'Quality', description: '', criteria });
 const fixed = (id: string, weight: number) =>
-  ({ id, metricId: 'm1', kind: 'fixed', title: id, description: '', weight, source: null, weights: null, projectId: null }) as const;
+  ({ id, metricId: 'm1', kind: 'fixed', title: id, description: '', weight, source: null, projectId: null }) as const;
 const manual = (id: string, source: 'free' | 'projects' = 'free') =>
-  ({ id, metricId: 'm1', kind: 'manual', title: id, description: '', weight: null, source, weights: { s: 10, m: 15, l: 20 }, projectId: null }) as const;
+  ({ id, metricId: 'm1', kind: 'manual', title: id, description: '', weight: null, source, projectId: null }) as const;
 const row = (id: string, criterionId: string, o: Partial<ScoredRow> = {}): ScoredRow => ({
-  id, criterionId, position: 0, title: null, projectId: null, size: null, selfScore: null, managerScore: null, ...o,
+  id, criterionId, position: 0, title: null, projectId: null, weightId: null, weight: null, addedBy: 'employee', selfScore: null, managerScore: null, ...o,
 });
 
 test('fixedItemId: deterministic per (review, criterion), different otherwise, shaped like a uuid', () => {
@@ -27,15 +27,15 @@ test('a fixed criterion always has exactly one item, with an id even before its 
   assert.deepEqual(items.map((i) => [i.weight, i.counted, i.row]), [[60, true, null], [40, true, null]]);
 });
 
-test('a manual position counts only with a name (or project) AND a size; its weight is the S/M/L of the criterion (business logic §4.2)', () => {
+test('a manual position counts only with a name (or project) AND a weight; its weight is the percent it copied (business logic §4.2)', () => {
   const rows = [
-    row('p1', 'c1', { position: 1, title: 'Done A', size: 'M', selfScore: 80 }),
-    row('p2', 'c1', { position: 2, title: 'No size' }),
-    row('p3', 'c1', { position: 3, title: '   ', size: 'L' }),
+    row('p1', 'c1', { position: 1, title: 'Done A', weightId: 'w-m', weight: 15, selfScore: 80 }),
+    row('p2', 'c1', { position: 2, title: 'No weight' }),
+    row('p3', 'c1', { position: 3, title: '   ', weightId: 'w-l', weight: 20 }),
   ];
   const items = itemsOf(buildSheet('r1', [metric(manual('c1'))], rows));
   assert.deepEqual(items.map((i) => [i.id, i.counted, i.weight]), [['p1', true, 15], ['p2', false, 0], ['p3', false, 0]]);
-  const byProject = itemsOf(buildSheet('r1', [metric(manual('c1', 'projects'))], [row('p1', 'c1', { projectId: 'pr', size: 'S' }), row('p2', 'c1', { title: 'ignored', size: 'S' })]));
+  const byProject = itemsOf(buildSheet('r1', [metric(manual('c1', 'projects'))], [row('p1', 'c1', { projectId: 'pr', weightId: 'w-s', weight: 10 }), row('p2', 'c1', { title: 'ignored', weightId: 'w-s', weight: 10 })]));
   assert.deepEqual(byProject.map((i) => [i.counted, i.weight]), [[true, 10], [false, 0]]);
 });
 
@@ -63,21 +63,15 @@ test('finish check: names the items without a score; a sheet with nothing to sco
   assert.deepEqual(checkForFinish(buildSheet<ScoredRow>('r1', [metric(manual('c1'))], [])), { missing: [], empty: true });
 });
 
-test('submit check: every fixed criterion needs a self-score (0 is one); a manual criterion needs a complete, scored position', () => {
+test('submit check: every fixed criterion needs a self-score (0 is one); a manual position must be complete and scored, a manual metric with no position blocks nothing', () => {
   const answered = buildSheet('r1', [metric(fixed('c1', 100))], [row('i1', 'c1', { selfScore: 0 })]);
   assert.deepEqual(missingForSubmit(answered), []);
 
   const sheet = buildSheet('r1', [metric(fixed('c1', 50), manual('c2'))], []);
-  assert.deepEqual(missingForSubmit(sheet), [{ criterionId: 'c1', itemId: fixedItemId('r1', 'c1') }, { criterionId: 'c2' }]);
+  assert.deepEqual(missingForSubmit(sheet), [{ criterionId: 'c1', itemId: fixedItemId('r1', 'c1') }]);
 
   const unfinished = buildSheet('r1', [metric(manual('c1'))], [row('p1', 'c1', { title: 'A', selfScore: 90 })]);
   assert.deepEqual(missingForSubmit(unfinished), [{ criterionId: 'c1', itemId: 'p1' }]);
-  const done = buildSheet('r1', [metric(manual('c1'))], [row('p1', 'c1', { title: 'A', size: 'S', selfScore: 90 })]);
+  const done = buildSheet('r1', [metric(manual('c1'))], [row('p1', 'c1', { title: 'A', weightId: 'w-s', weight: 10, selfScore: 90 })]);
   assert.deepEqual(missingForSubmit(done), []);
-});
-
-test('scoring waits for the submission only when a manual criterion is assigned', () => {
-  assert.equal(isScoringLocked([metric(fixed('c1', 100))], 'draft'), false);
-  assert.equal(isScoringLocked([metric(fixed('c1', 50), manual('c2'))], 'draft'), true);
-  assert.equal(isScoringLocked([metric(manual('c2'))], 'submitted'), false);
 });

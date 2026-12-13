@@ -49,11 +49,27 @@ test('empty plan, assignment, confirmed reset and publication use exactly the se
   const added = await put(planUrl, { version: 1, metricIds: [a, b, c, otherTitle] });
   assert.equal(added.statusCode, 200, added.body);
   assert.equal((added.json() as { version: number }).version, 2);
+  // Selecting metrics for the quarter gives nobody anything: the manager chooses per employee.
+  const nothing = await get(`/periods/${period.id}/reviews/me`, employee);
+  assert.equal(nothing.statusCode, 200, nothing.body);
+  assert.deepEqual((nothing.json() as { metrics: unknown[] }).metrics, []);
+  const team = await get(`/periods/${period.id}/reviews`);
+  const reviewId = (team.json() as { reviewId: string }[])[0]!.reviewId;
+  const outside = await metric('Outside the plan');
+  const setMetrics = (metricIds: string[], version: number, confirmReset = false, token = manager) =>
+    put(`/reviews/${reviewId}/metrics`, { version, metricIds, confirmReset }, token);
+  const initialReview = (await get(`/reviews/${reviewId}`)).json() as { version: number; metricsEditable: boolean };
+  assert.equal(initialReview.metricsEditable, true);
+  const notInPlan = await setMetrics([a, outside], initialReview.version);
+  assert.equal(notInPlan.statusCode, 422, notInPlan.body);
+  assert.equal((notInPlan.json() as { code: string }).code, 'review.metrics_invalid');
+  assert.equal((await setMetrics([a], initialReview.version, false, employee)).statusCode, 403);
+  assert.equal((await setMetrics([a], initialReview.version, false, foreign)).statusCode, 404);
+  const chosen = await setMetrics([a, b, c], initialReview.version);
+  assert.equal(chosen.statusCode, 200, chosen.body);
   const own = await get(`/periods/${period.id}/reviews/me`, employee);
   assert.equal(own.statusCode, 200, own.body);
   assert.deepEqual((own.json() as { metrics: { id: string }[] }).metrics.map((m) => m.id).sort(), [a, b, c].sort());
-  const team = await get(`/periods/${period.id}/reviews`);
-  const reviewId = (team.json() as { reviewId: string }[])[0]!.reviewId;
   const readReview = async () => (await get(`/reviews/${reviewId}`)).json() as { version: number; status: string; metrics: { id: string; items: { id: string; managerScore: number | null }[] }[] };
   let review = await readReview();
   const saved = await patch(`/reviews/${reviewId}/scores`, { version: review.version, scores: review.metrics.flatMap((m) => m.items.map((item) => ({ itemId: item.id, score: m.id === a ? 100 : 0 }))) });
@@ -102,6 +118,8 @@ test('a failure in auditing rolls back the plan and answer reset together', asyn
   const team = await t.app.inject({ method: 'GET', url: `/periods/${periodId}/reviews`, headers: as(foreign) });
   const reviewId = (team.json() as { reviewId: string }[])[0]!.reviewId;
   const fetchReview = () => t.app.inject({ method: 'GET', url: `/reviews/${reviewId}`, headers: as(foreign) });
+  const chosen = await t.app.inject({ method: 'PUT', url: `/reviews/${reviewId}/metrics`, headers: as(foreign), payload: { version: 1, metricIds: [metricId] } });
+  assert.equal(chosen.statusCode, 200, chosen.body);
   const review = (await fetchReview()).json() as { version: number; metrics: { items: { id: string }[] }[] };
   const saved = await t.app.inject({ method: 'PATCH', url: `/reviews/${reviewId}/scores`, headers: as(foreign), payload: { version: review.version, scores: [{ itemId: review.metrics[0]!.items[0]!.id, score: 50 }] } });
   assert.equal(saved.statusCode, 200, saved.body);
@@ -144,4 +162,33 @@ test('a failure in auditing rolls back the plan and answer reset together', asyn
   assert.deepEqual(concurrent.map((response) => response.statusCode).sort(), [200, 409]);
   const conflict = concurrent.find((response) => response.statusCode === 409);
   assert.equal((conflict?.json() as { code: string }).code, 'period.version_conflict');
+});
+
+test('a quarter without a plan follows the job title; its first plan hands every review what the title implied', async () => {
+  const { eq } = await import('drizzle-orm');
+  const get = (url: string) => t.app.inject({ method: 'GET', url, headers: as(foreign) });
+  const put = (url: string, payload: object) => t.app.inject({ method: 'PUT', url, headers: as(foreign), payload });
+  const [period] = await t.db.select().from(t.schema.periods).where(eq(t.schema.periods.departmentId, world.b.id));
+  assert.ok(period);
+  // Back to the state of a quarter created before plans: no plan, no chosen metrics.
+  await t.db.delete(t.schema.periodMetrics).where(eq(t.schema.periodMetrics.periodId, period.id));
+  await t.db.update(t.schema.periods).set({ legacyMetricPlan: true }).where(eq(t.schema.periods.id, period.id));
+  const team = await get(`/periods/${period.id}/reviews`);
+  const reviewId = (team.json() as { reviewId: string }[])[0]!.reviewId;
+  await t.db.delete(t.schema.reviewMetrics);
+  const view = (await get(`/reviews/${reviewId}`)).json() as { version: number; metricsEditable: boolean; metrics: { id: string }[] };
+  assert.equal(view.metricsEditable, false);
+  assert.ok(view.metrics.length > 0, 'the job title still decides in a quarter without a plan');
+  const refused = await put(`/reviews/${reviewId}/metrics`, { version: view.version, metricIds: [] });
+  assert.equal(refused.statusCode, 409, refused.body);
+  assert.equal((refused.json() as { code: string }).code, 'review.metrics_not_editable');
+
+  // The first plan converts the quarter: each review keeps what its job title gave it, inside the plan.
+  const keep = view.metrics[0]!.id;
+  const plan = await get(`/periods/${period.id}/metrics`);
+  const converted = await put(`/periods/${period.id}/metrics`, { version: (plan.json() as { version: number }).version, metricIds: [keep], confirmReset: true });
+  assert.equal(converted.statusCode, 200, converted.body);
+  const after = (await get(`/reviews/${reviewId}`)).json() as { metricsEditable: boolean; metrics: { id: string }[] };
+  assert.equal(after.metricsEditable, true);
+  assert.deepEqual(after.metrics.map((m) => m.id), [keep]);
 });

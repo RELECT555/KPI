@@ -10,9 +10,8 @@ import {
   ReviewInvalidStateError,
   ReviewNotFoundError,
   ReviewScoresIncompleteError,
-  ReviewSelfNotSubmittedError,
 } from '../domain/errors.js';
-import { buildSheet, checkForFinish, isScoringLocked, type ScoredRow } from '../domain/sheet.js';
+import { buildSheet, checkForFinish, type ScoredRow } from '../domain/sheet.js';
 import type { ManagerReviewDto } from './dto.js';
 import { REVIEW_SCORE } from './extensions/actions.js';
 import type { ReviewRepository } from './ports.js';
@@ -29,9 +28,8 @@ export interface FinishReviewDeps extends ReadModelDeps {
 }
 
 // `reviewsFinish` — `review.score`, `version`. → `reviewed`; needs every item
-// scored 0–100 (`review.scores_incomplete`, `meta.missing`). A fixed-only
-// employee can be finished straight from `draft` (no self-assessment needed,
-// business logic §7); with a manual criterion the self-assessment comes first.
+// scored 0–100 (`review.scores_incomplete`, `meta.missing`). The self-assessment is
+// optional: a review can be finished straight from `draft` (business logic §7).
 export function makeFinishReview(deps: FinishReviewDeps) {
   return async (viewer: Viewer, id: ReviewId, input: { version: number }): Promise<Result<ManagerReviewDto, DomainError>> => {
     if (!(await deps.checker.can(viewer, REVIEW_SCORE))) return err(new ActionForbiddenError(REVIEW_SCORE));
@@ -44,8 +42,7 @@ export function makeFinishReview(deps: FinishReviewDeps) {
         assertVersion(record, input.version); // INV-5
         if (record.header.status === 'reviewed') throw new ReviewInvalidStateError('reviewed');
 
-        const { metrics } = await loadAssignment(deps, departmentId, record.header.periodId, record.header.employeeId);
-        if (isScoringLocked(metrics, record.header.status)) throw new ReviewSelfNotSubmittedError();
+        const { metrics } = await loadAssignment(deps, departmentId, record.header.periodId, record.header.employeeId, record.metricIds);
         const check = checkForFinish(buildSheet<ScoredRow>(id, metrics, record.items));
         if (check.empty || check.missing.length > 0) throw new ReviewScoresIncompleteError(check.missing);
 

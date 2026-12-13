@@ -9,7 +9,7 @@ import { z } from 'zod';
 // manager's comment or the percent: the contract itself cannot carry them (INV-3).
 
 const statusSchema = z.enum(['draft', 'submitted', 'reviewed']);
-const sizeSchema = z.enum(['S', 'M', 'L']);
+const authorSchema = z.enum(['employee', 'manager']);
 const periodStatusSchema = z.enum(['active', 'published']);
 
 export const periodParamSchema = z.object({ periodId: z.uuid() }).strict();
@@ -21,7 +21,10 @@ const ownItemSchema = z
     id: z.uuid(),
     title: z.string().nullable(),
     projectId: z.uuid().nullable(),
-    size: sizeSchema.nullable(),
+    weightId: z.uuid().nullable(),
+    /** The percent of that weight as it was when the position took it. */
+    weight: z.number().nullable(),
+    addedBy: authorSchema,
     selfScore: z.number().nullable(),
   })
   .strict()
@@ -47,7 +50,6 @@ const ownManualCriterionSchema = z
     description: z.string(),
     kind: z.literal('manual'),
     source: z.enum(['free', 'projects']),
-    weights: z.object({ s: z.number(), m: z.number(), l: z.number() }).strict(),
     items: z.array(ownItemSchema),
   })
   .strict()
@@ -85,9 +87,11 @@ const managerItemSchema = z
     criterionTitle: z.string(),
     kind: z.enum(['fixed', 'manual']),
     title: z.string(),
+    projectId: z.uuid().nullable(),
     projectName: z.string().nullable(),
-    size: sizeSchema.nullable(),
+    weightId: z.uuid().nullable(),
     weight: z.number(),
+    addedBy: authorSchema,
     selfScore: z.number().nullable(),
     managerScore: z.number().nullable(),
   })
@@ -110,11 +114,20 @@ export const managerReviewSchema = z
     status: statusSchema,
     version: z.number().int(),
     periodStatus: periodStatusSchema,
-    scoringLocked: z.enum(['self_not_submitted']).nullable(),
+    metricsEditable: z.boolean(),
     selfComment: z.string(),
     managerComment: z.string(),
     returnComment: z.string().nullable(),
-    metrics: z.array(z.object({ id: z.uuid(), title: z.string(), items: z.array(managerItemSchema) }).strict()),
+    metrics: z.array(
+      z
+        .object({
+          id: z.uuid(),
+          title: z.string(),
+          container: z.object({ criterionId: z.uuid(), source: z.enum(['free', 'projects']) }).strict().nullable(),
+          items: z.array(managerItemSchema),
+        })
+        .strict(),
+    ),
     percent: z.number().nullable(),
   })
   .strict()
@@ -122,6 +135,16 @@ export const managerReviewSchema = z
 
 /** `reviewsGet` answers in the shape the viewer may have: the manager's, or the employee's own. */
 export const reviewSchema = z.union([managerReviewSchema, ownReviewSchema]).register(z.globalRegistry, { id: 'Review' });
+
+export const metricsBodySchema = z
+  .object({
+    version: z.number().int(),
+    /** The whole set the employee should have; the order is not kept. */
+    metricIds: z.array(z.uuid()).max(200),
+    /** The caller has seen what the change drops (answers, status) and accepts it (INV-8). */
+    confirmReset: z.boolean().default(false),
+  })
+  .strict();
 
 export const teamMemberSchema = z
   .object({
@@ -152,7 +175,7 @@ export const selfItemBodySchema = z
     criterionId: z.uuid(),
     title: z.string().nullable().default(null),
     projectId: z.uuid().nullable().default(null),
-    size: sizeSchema.nullable().default(null),
+    weightId: z.uuid().nullable().default(null),
     selfScore: z.number().nullable().default(null),
   })
   .strict();
@@ -170,6 +193,17 @@ export const selfSaveBodySchema = z
 
 export const versionBodySchema = z.object({ version: versionSchema }).strict().register(z.globalRegistry, { id: 'ReviewVersionBody' });
 
+export const positionBodySchema = z
+  .object({
+    /** The position's permanent id, made by the client. */
+    id: z.uuid(),
+    criterionId: z.uuid(),
+    title: z.string().nullable().default(null),
+    projectId: z.uuid().nullable().default(null),
+    weightId: z.uuid().nullable().default(null),
+  })
+  .strict();
+
 export const scoresBodySchema = z
   .object({
     version: versionSchema,
@@ -177,6 +211,8 @@ export const scoresBodySchema = z
     managerComment: z.string().optional(),
     /** Only the listed items change; `score: null` clears one. */
     scores: z.array(z.object({ itemId: z.uuid(), score: z.number().nullable() }).strict()).max(500),
+    /** The manager's own positions as the FULL set (what is not listed goes); absent = keep them. */
+    positions: z.array(positionBodySchema).max(500).optional(),
   })
   .strict()
   .register(z.globalRegistry, { id: 'ReviewScoresBody' });

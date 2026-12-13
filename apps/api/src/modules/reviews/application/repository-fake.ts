@@ -50,6 +50,7 @@ export function memoryReviewRepository(seed: readonly ManagerReviewRecord[] = []
       return {
         header,
         items: found.items.map(({ managerScore: _managerScore, ...row }) => row),
+        metricIds: [...found.metricIds],
       } satisfies EmployeeReviewRecord;
     },
     async findInDepartment(departmentId, id) {
@@ -93,7 +94,9 @@ export function memoryReviewRepository(seed: readonly ManagerReviewRecord[] = []
           position: u.position,
           title: u.title,
           projectId: u.projectId,
-          size: u.size,
+          weightId: u.weightId,
+          weight: u.weight,
+          addedBy: u.addedBy,
           selfScore: u.selfScore,
           managerScore: u.managerScore,
         };
@@ -115,8 +118,27 @@ export function memoryReviewRepository(seed: readonly ManagerReviewRecord[] = []
       trace.push('insertEmpty');
       for (const n of input.reviews) {
         if ([...state.values()].some((r) => r.header.periodId === input.periodId && r.header.employeeId === n.employeeId)) continue;
-        state.set(n.id, { header: header(n.id, input.departmentId, input.periodId, n.employeeId), items: [] });
+        state.set(n.id, { header: header(n.id, input.departmentId, input.periodId, n.employeeId), items: [], metricIds: [] });
       }
+    },
+    async setMetrics(reviewId, metricIds) {
+      trace.push('setMetrics');
+      const r = state.get(reviewId);
+      if (r) r.metricIds = [...metricIds];
+    },
+    async addMetrics(periodId, assignments) {
+      for (const a of assignments) {
+        const r = [...state.values()].find((x) => x.header.periodId === periodId && x.header.employeeId === a.employeeId);
+        if (r) r.metricIds = [...new Set([...r.metricIds, ...a.metricIds])];
+      }
+    },
+    async holdersOf(departmentId, periodId, metricIds) {
+      return [...state.values()]
+        .filter((r) => r.header.departmentId === departmentId && r.header.periodId === periodId)
+        .flatMap((r) => r.metricIds.filter((m) => metricIds.includes(m)).map((metricId) => ({ employeeId: r.header.employeeId, metricId })));
+    },
+    async dropMetrics(periodId, metricIds) {
+      for (const r of state.values()) if (r.header.periodId === periodId) r.metricIds = r.metricIds.filter((m) => !metricIds.includes(m));
     },
     async previewAnswerReset(target) {
       return impactOf(state, target, false);
@@ -167,6 +189,8 @@ export const ids = {
   fixedB: brand<CriterionId>('00000000-0000-4000-8000-0000000000c3'),
   manual: brand<CriterionId>('00000000-0000-4000-8000-0000000000c4'),
   project: brand<ProjectId>('00000000-0000-4000-8000-0000000000a9'),
+  /** The "M" weight (15%) of the dictionary the tests' `world` serves. */
+  weight: '00000000-0000-4000-8000-0000000000aa',
 };
 
 export const header = (
@@ -193,6 +217,7 @@ export const header = (
 export const review = (overrides: Partial<ReviewHeader> = {}, items: ScoredRow[] = []): ManagerReviewRecord => ({
   header: header(ids.review, ids.department, ids.period, ids.employee, overrides),
   items,
+  metricIds: [],
 });
 
 export const row = (id: string, criterionId: string, overrides: Partial<ScoredRow> = {}): ScoredRow => ({
@@ -201,7 +226,9 @@ export const row = (id: string, criterionId: string, overrides: Partial<ScoredRo
   position: 0,
   title: null,
   projectId: null,
-  size: null,
+  weightId: null,
+  weight: null,
+  addedBy: 'employee',
   selfScore: null,
   managerScore: null,
   ...overrides,
@@ -216,7 +243,6 @@ export const fixedCriterion = (id: CriterionId, weight: number, overrides: Parti
   position: 1,
   weight,
   source: null,
-  weights: null,
   projectId: null,
   version: 1,
   ...overrides,
@@ -231,7 +257,6 @@ export const manualCriterion = (id: CriterionId, source: 'free' | 'projects' = '
   position: 2,
   weight: null,
   source,
-  weights: { s: 10, m: 15, l: 20 },
   projectId: null,
   version: 1,
   ...overrides,
@@ -260,5 +285,7 @@ export const periodDto = (overrides: Partial<PeriodDto> = {}): PeriodDto => ({
   status: 'active',
   publishedAt: null,
   version: 1,
+  // Most use-case tests exercise the job-title rule of quarters created before metric plans.
+  legacyMetricPlan: true,
   ...overrides,
 });

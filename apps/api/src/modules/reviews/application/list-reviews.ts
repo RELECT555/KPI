@@ -7,7 +7,7 @@ import { buildSheet, type ScoredRow } from '../domain/sheet.js';
 import { toTeamMemberDto, type TeamMemberDto } from './dto.js';
 import { RESULTS_READ_DEPARTMENT } from './extensions/actions.js';
 import type { ReviewRepository } from './ports.js';
-import { assignedTo, type ReadModelDeps } from './read-model.js';
+import { metricsOf, type ReadModelDeps } from './read-model.js';
 import { departmentOf } from './shared.js';
 
 export interface ListReviewsDeps extends Pick<ReadModelDeps, 'periods' | 'metrics' | 'employees' | 'jobTitles'> {
@@ -25,7 +25,8 @@ export function makeListReviews(deps: ListReviewsDeps) {
     if (departmentId === null) return err(new ReviewNotFoundError());
 
     return asResult(async () => {
-      if (!(await deps.periods.find(departmentId, periodId))) throw new ReviewPeriodNotFoundError();
+      const period = await deps.periods.find(departmentId, periodId);
+      if (!period) throw new ReviewPeriodNotFoundError();
       const records = await deps.reviews.listInPeriod(departmentId, periodId);
       const participants = new Map((await deps.periods.participants(departmentId, periodId)).map((p) => [p.employeeId, p.jobTitleId]));
       const allMetrics = await deps.metrics.listForDepartment(departmentId, periodId);
@@ -42,7 +43,7 @@ export function makeListReviews(deps: ListReviewsDeps) {
           const profile = profiles.get(record.header.employeeId);
           const jobTitleId = participants.get(record.header.employeeId);
           if (!profile || !jobTitleId) return [];
-          const sheet = buildSheet<ScoredRow>(record.header.id, assignedTo(allMetrics, jobTitleId), record.items);
+          const sheet = buildSheet<ScoredRow>(record.header.id, metricsOf(period, allMetrics, jobTitleId, record.metricIds), record.items);
           return [toTeamMemberDto(record.header, sheet, { displayName: profile.displayName, jobTitle: { id: jobTitleId, name: titleNames.get(jobTitleId) ?? '' } })];
         })
         .sort((a, b) => a.displayName.localeCompare(b.displayName) || a.employeeId.localeCompare(b.employeeId));

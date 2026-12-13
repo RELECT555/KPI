@@ -2,7 +2,7 @@ import type { Clock } from '../../platform/clock/index.js';
 import type { PermissionChecker } from '../../platform/extensions/index.js';
 import type { TxRunner } from '../../platform/unit-of-work/index.js';
 import type { ChangeRecorder } from '../activity/ports/index.js';
-import type { ReadJobTitles, ReadProjects } from '../directories/ports/index.js';
+import type { ReadJobTitles, ReadProjects, ReadWeights } from '../directories/ports/index.js';
 import type { ReadAssignedMetrics } from '../metrics/ports/index.js';
 import type { PeriodWrites, ReadPeriods } from '../periods/ports/index.js';
 import type { ReadEmployeeProfiles } from '../users/ports/index.js';
@@ -14,6 +14,7 @@ import type { ReviewRepository } from './application/ports.js';
 import { makeReadOwnReviewStatus } from './application/read-own-review-status.js';
 import { makeReadReviewsForPublication } from './application/read-reviews-for-publication.js';
 import { makeReturnReview } from './application/return-review.js';
+import { makeSetReviewMetrics } from './application/set-review-metrics.js';
 import { makeSaveScores } from './application/save-scores.js';
 import { makeSaveSelf } from './application/save-self.js';
 import { makeSubmitSelf } from './application/submit-self.js';
@@ -36,6 +37,7 @@ export function buildReviewsModule(deps: {
   projects: ReadProjects;
   employees: ReadEmployeeProfiles;
   jobTitles: ReadJobTitles;
+  weights: ReadWeights;
   checker: PermissionChecker;
   recorder: ChangeRecorder;
   runInTx: TxRunner;
@@ -50,6 +52,7 @@ export function buildReviewsModule(deps: {
     saveScores: makeSaveScores(deps),
     finishReview: makeFinishReview(deps),
     returnReview: makeReturnReview(deps),
+    setReviewMetrics: makeSetReviewMetrics(deps),
     /** Port `ReadReviewsForPublication` for `publications`. */
     publicationReader: makeReadReviewsForPublication(deps),
     /** Port `ReadOwnReviewStatus` for `publications` (`resultsMe` before publication). */

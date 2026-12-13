@@ -72,7 +72,7 @@ interface Own {
       id: string;
       kind: 'fixed' | 'manual';
       item?: { id: string; selfScore: number | null };
-      items?: { id: string; title: string | null; size: string | null; selfScore: number | null }[];
+      items?: { id: string; title: string | null; weightId: string | null; weight: number | null; addedBy: string; selfScore: number | null }[];
     }[];
   }[];
 }
@@ -83,7 +83,6 @@ interface Manager {
   percent: number | null;
   managerComment: string;
   returnComment: string | null;
-  scoringLocked: string | null;
   metrics: {
     items: { id: string; criterionId: string; title: string; weight: number; selfScore: number | null; managerScore: number | null }[];
   }[];
@@ -137,7 +136,7 @@ const itemsOf = (m: Manager) => m.metrics.flatMap((x) => x.items);
 /** INV-3 to the letter of 05-access §6: neither a key nor a value of the manager's side is anywhere in the text. */
 function assertNoManagerData(res: Res, values: string[]) {
   assert.equal(res.statusCode, 200, res.body);
-  for (const key of ['managerScore', 'managerComment', 'percent', 'total', 'perMetric', 'scoringLocked']) {
+  for (const key of ['managerScore', 'managerComment', 'percent', 'total', 'perMetric']) {
     assert.ok(!res.body.includes(`"${key}"`), `the employee's answer carries "${key}"`);
   }
   for (const value of values) assert.ok(!res.body.includes(value), `the employee's answer carries ${value}`);
@@ -543,6 +542,7 @@ test("INV-8: a job-title change resets the manager's scores of the employee in t
         status: 'active' as const,
         publishedAt: null,
         version: 1,
+        legacyMetricPlan: true,
       }),
     },
     clock: { now: () => new Date() },
@@ -582,9 +582,10 @@ let periodB = '';
 let reviewB = '';
 let reviewB2 = '';
 let manualCriterion = '';
-const position = { p1: randomUUID(), p2: randomUUID() };
+const position = { p1: randomUUID(), p2: randomUUID(), p3: randomUUID() };
+const weightIds: Record<string, string> = {};
 
-test('manual criterion: the manager waits for the submission, the employee adds positions, weights come from the S/M/L scale', async () => {
+test('manual criterion: the self-assessment is optional (the manager can score at once), weights come from the dictionary', async () => {
   const metric = await createMetric(tokens.managerB, 'Work done');
   const res = await post(`/metrics/${metric.id}/criteria`, tokens.managerB, { kind: 'manual', title: 'Pieces of work', source: 'free' });
   assert.equal(res.statusCode, 201, res.body);
@@ -594,6 +595,8 @@ test('manual criterion: the manager waits for the submission, the employee adds 
   reviewB = members.find((m) => m.displayName === world.b.employee)?.reviewId ?? '';
   reviewB2 = members.find((m) => m.displayName === 'employee2-b@example.test')?.reviewId ?? '';
   assert.ok(reviewB && reviewB2);
+  for (const w of (await get('/weights', tokens.managerB)).json() as { id: string; name: string }[]) weightIds[w.name] = w.id;
+  assert.deepEqual(Object.keys(weightIds).sort(), ['L', 'M', 'S']);
   assert.deepEqual(
     members.map((m) => [m.scored, m.total]),
     [
@@ -604,16 +607,12 @@ test('manual criterion: the manager waits for the submission, the employee adds 
   );
 
   const view = await asManager(tokens.managerB, reviewB);
-  assert.equal(view.scoringLocked, 'self_not_submitted');
+  // No lock: scoring and the position list are open from the draft on.
   const early = await patch(`/reviews/${reviewB}/scores`, tokens.managerB, { version: view.version, scores: [] });
-  assert.equal(early.statusCode, 409);
-  assert.equal(early.json().code, 'review.self_not_submitted');
-  assert.equal((await post(`/reviews/${reviewB}/finish`, tokens.managerB, { version: view.version })).json().code, 'review.self_not_submitted');
-
-  const empty = await post(`/reviews/${reviewB}/self/submit`, tokens.employeeB, { version: view.version });
-  assert.equal(empty.statusCode, 422);
-  assert.equal(empty.json().code, 'review.self_incomplete');
-  assert.deepEqual(empty.json().meta.missing, [{ criterionId: manualCriterion }]);
+  assert.equal(early.statusCode, 200, early.body);
+  const finish = await post(`/reviews/${reviewB}/finish`, tokens.managerB, { version: (early.json() as Manager).version });
+  assert.equal(finish.statusCode, 422, 'draft is not the obstacle — there is nothing scored');
+  assert.equal(finish.json().code, 'review.scores_incomplete');
 });
 
 test("manual criterion: shapes that can never be right are 422 review.item_invalid; a position id of another review is refused and the owner's row is untouched", async () => {
@@ -621,8 +620,8 @@ test("manual criterion: shapes that can never be right are 422 review.item_inval
   const twice = await patch(`/reviews/${reviewB}/self`, tokens.employeeB, {
     version,
     items: [
-      { id: position.p1, criterionId: manualCriterion, title: 'A', size: 'S', selfScore: 1 },
-      { id: position.p1, criterionId: manualCriterion, title: 'B', size: 'S', selfScore: 1 },
+      { id: position.p1, criterionId: manualCriterion, title: 'A', weightId: weightIds.S, selfScore: 1 },
+      { id: position.p1, criterionId: manualCriterion, title: 'B', weightId: weightIds.S, selfScore: 1 },
     ],
   });
   assert.equal(twice.json().code, 'review.item_invalid');
@@ -640,23 +639,23 @@ test("manual criterion: shapes that can never be right are 422 review.item_inval
   const saved = await patch(`/reviews/${reviewB}/self`, tokens.employeeB, {
     version,
     items: [
-      { id: position.p1, criterionId: manualCriterion, title: 'Feature X', size: 'M', selfScore: 80 },
-      { id: position.p2, criterionId: manualCriterion, title: 'Fix Y', size: 'S', selfScore: 100 },
+      { id: position.p1, criterionId: manualCriterion, title: 'Feature X', weightId: weightIds.M, selfScore: 80 },
+      { id: position.p2, criterionId: manualCriterion, title: 'Fix Y', weightId: weightIds.S, selfScore: 100 },
     ],
   });
   assert.equal(saved.statusCode, 200, saved.body);
   assert.deepEqual(
-    (saved.json() as Own).metrics[0]?.criteria[0]?.items?.map((i) => [i.id, i.title, i.size, i.selfScore]),
+    (saved.json() as Own).metrics[0]?.criteria[0]?.items?.map((i) => [i.id, i.title, i.weight, i.addedBy, i.selfScore]),
     [
-      [position.p1, 'Feature X', 'M', 80],
-      [position.p2, 'Fix Y', 'S', 100],
+      [position.p1, 'Feature X', 15, 'employee', 80],
+      [position.p2, 'Fix Y', 10, 'employee', 100],
     ],
   );
 
   // A colleague cannot take over the id of a position that is not theirs.
   const stolen = await patch(`/reviews/${reviewB2}/self`, tokens.employeeB2, {
     version: (await mine(tokens.employeeB2, periodB)).version,
-    items: [{ id: position.p1, criterionId: manualCriterion, title: 'Mine now?', size: 'L', selfScore: 5 }],
+    items: [{ id: position.p1, criterionId: manualCriterion, title: 'Mine now?', weightId: weightIds.L, selfScore: 5 }],
   });
   assert.equal(stolen.statusCode, 422, stolen.body);
   assert.equal(stolen.json().code, 'review.item_invalid');
@@ -666,13 +665,12 @@ test("manual criterion: shapes that can never be right are 422 review.item_inval
   assert.deepEqual([owned?.reviewId, owned?.title], [reviewB, 'Feature X']);
 });
 
-test('manual criterion: submit, then score the positions on the weights of the scale; the percent is the formula of @kpi/scoring', async () => {
+test('manual criterion: submit, then the manager adds a position of their own and scores all three; the percent is the formula of @kpi/scoring', async () => {
   const own = await mine(tokens.employeeB, periodB);
   const submitted = await post(`/reviews/${reviewB}/self/submit`, tokens.employeeB, { version: own.version });
   assert.equal(submitted.statusCode, 200, submitted.body);
 
   const view = await asManager(tokens.managerB, reviewB);
-  assert.equal(view.scoringLocked, null);
   const items = itemsOf(view);
   assert.deepEqual(
     items.map((i) => [i.id, i.title, i.weight]),
@@ -684,18 +682,25 @@ test('manual criterion: submit, then score the positions on the weights of the s
 
   const scored = await patch(`/reviews/${reviewB}/scores`, tokens.managerB, {
     version: view.version,
+    positions: [{ id: position.p3, criterionId: manualCriterion, title: 'Code review', weightId: weightIds.L }],
     scores: [
       { itemId: position.p1, score: 90 },
       { itemId: position.p2, score: 70 },
+      { itemId: position.p3, score: 50 },
     ],
   });
   assert.equal(scored.statusCode, 200, scored.body);
-  assert.equal((scored.json() as Manager).percent, 20.5); // (15×90 + 10×70) / 100
+  assert.equal((scored.json() as Manager).percent, 30.5); // (15×90 + 10×70 + 20×50) / 100
+  const own3 = itemsOf(scored.json() as Manager).find((i) => i.id === position.p3);
+  assert.deepEqual([own3?.title, own3?.weight], ['Code review', 20]);
+  // A position of the manager is not the employee's to take over: the same id from the employee is refused.
+  const taken = await patch(`/reviews/${reviewB}/self`, tokens.employeeB, { version: own.version + 1, items: [{ id: position.p3, criterionId: manualCriterion, title: 'x', weightId: weightIds.S, selfScore: 1 }] });
+  assert.ok(taken.statusCode >= 400, taken.body);
   const finished = await post(`/reviews/${reviewB}/finish`, tokens.managerB, { version: (scored.json() as Manager).version });
   assert.equal(finished.statusCode, 200, finished.body);
 
   const list = (await team(tokens.managerB, periodB)).find((m) => m.reviewId === reviewB);
-  assert.deepEqual([list?.status, list?.scored, list?.total, list?.percent], ['reviewed', 2, 2, 20.5]);
+  assert.deepEqual([list?.status, list?.scored, list?.total, list?.percent], ['reviewed', 3, 3, 30.5]);
   assertNoManagerData(await get(`/reviews/${reviewB}`, tokens.employeeB), []);
 });
 

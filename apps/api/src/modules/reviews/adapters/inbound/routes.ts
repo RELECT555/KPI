@@ -7,12 +7,14 @@ import type { makeFinishReview } from '../../application/finish-review.js';
 import type { makeGetMyReview } from '../../application/get-my-review.js';
 import type { makeGetReview } from '../../application/get-review.js';
 import type { makeListReviews } from '../../application/list-reviews.js';
+import type { makeSetReviewMetrics } from '../../application/set-review-metrics.js';
 import type { makeReturnReview } from '../../application/return-review.js';
 import type { makeSaveScores } from '../../application/save-scores.js';
 import type { makeSaveSelf } from '../../application/save-self.js';
 import type { makeSubmitSelf } from '../../application/submit-self.js';
 import {
   managerReviewSchema,
+  metricsBodySchema,
   ownReviewSchema,
   periodParamSchema,
   returnBodySchema,
@@ -34,6 +36,7 @@ export interface ReviewRouteDeps {
   saveScores: ReturnType<typeof makeSaveScores>;
   finishReview: ReturnType<typeof makeFinishReview>;
   returnReview: ReturnType<typeof makeReturnReview>;
+  setReviewMetrics: ReturnType<typeof makeSetReviewMetrics>;
 }
 
 const asReview = (id: string) => brand<ReviewId>(id);
@@ -107,6 +110,21 @@ export function registerReviewRoutes(app: FastifyInstance, deps: ReviewRouteDeps
       ...auth,
     },
     async (req) => unwrap(await deps.saveScores(await deps.resolveViewer(req), asReview(req.params.id), req.body)),
+  );
+
+  typed.put(
+    '/reviews/:id/metrics',
+    {
+      schema: {
+        operationId: 'reviewsMetricsSet',
+        tags: ['reviews'],
+        params: idParamSchema,
+        body: metricsBodySchema,
+        response: { 200: managerReviewSchema },
+      },
+      ...auth,
+    },
+    async (req) => unwrap(await deps.setReviewMetrics(await deps.resolveViewer(req), asReview(req.params.id), req.body)),
   );
 
   typed.post(

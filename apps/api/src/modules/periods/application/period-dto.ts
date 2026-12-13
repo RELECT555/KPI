@@ -13,4 +13,5 @@ export const toPeriodDto = (p: Period): PeriodDto => ({
   status: p.status,
   publishedAt: p.publishedAt,
   version: p.version,
+  legacyMetricPlan: p.legacyMetricPlan,
 });

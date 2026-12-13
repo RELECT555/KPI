@@ -15,7 +15,7 @@ import type {
 } from '../../application/ports.js';
 import type { ItemWrite } from '../../domain/self-save.js';
 import type { AnswerRow, ScoredRow } from '../../domain/sheet.js';
-import { reviewItems, reviews } from './tables.js';
+import { reviewItems, reviewMetrics, reviews } from './tables.js';
 
 const ZERO: ResetImpact = { employees: 0, reviews: 0, items: 0 };
 
@@ -61,11 +61,24 @@ const answerColumns = {
   position: reviewItems.position,
   title: reviewItems.title,
   projectId: reviewItems.projectId,
-  size: reviewItems.size,
+  weightId: reviewItems.weightId,
+  weight: reviewItems.weight,
+  addedBy: reviewItems.addedBy,
   selfScore: reviewItems.selfScore,
 };
 
-type AnswerSelect = { reviewId: string; id: string; criterionId: string; position: number; title: string | null; projectId: string | null; size: 'S' | 'M' | 'L' | null; selfScore: string | null };
+type AnswerSelect = {
+  reviewId: string;
+  id: string;
+  criterionId: string;
+  position: number;
+  title: string | null;
+  projectId: string | null;
+  weightId: string | null;
+  weight: string | null;
+  addedBy: 'employee' | 'manager';
+  selfScore: string | null;
+};
 
 const toAnswer = (r: AnswerSelect): AnswerRow => ({
   id: r.id,
@@ -73,7 +86,9 @@ const toAnswer = (r: AnswerSelect): AnswerRow => ({
   position: r.position,
   title: r.title,
   projectId: r.projectId,
-  size: r.size,
+  weightId: r.weightId,
+  weight: toNumber(r.weight),
+  addedBy: r.addedBy,
   selfScore: toNumber(r.selfScore),
 });
 
@@ -129,6 +144,7 @@ export class DrizzleReviewRepository implements ReviewRepository {
         version: row.version,
       },
       items: items.map(toAnswer),
+      metricIds: (await this.metricIdsOf([row.id])).get(row.id) ?? [],
     };
   }
 
@@ -150,6 +166,18 @@ export class DrizzleReviewRepository implements ReviewRepository {
     return byReview;
   }
 
+  private async metricIdsOf(reviewIds: readonly string[]): Promise<Map<string, string[]>> {
+    const byReview = new Map<string, string[]>();
+    if (reviewIds.length === 0) return byReview;
+    const rows = await this.exec
+      .select({ reviewId: reviewMetrics.reviewId, metricId: reviewMetrics.metricId })
+      .from(reviewMetrics)
+      .where(inArray(reviewMetrics.reviewId, [...reviewIds]))
+      .orderBy(asc(reviewMetrics.metricId));
+    for (const r of rows) byReview.set(r.reviewId, [...(byReview.get(r.reviewId) ?? []), r.metricId]);
+    return byReview;
+  }
+
   async findInDepartment(departmentId: DepartmentId, id: ReviewId): Promise<ManagerReviewRecord | null> {
     const [row] = await this.exec
       .select()
@@ -158,7 +186,7 @@ export class DrizzleReviewRepository implements ReviewRepository {
       .limit(1);
     if (!row) return null;
     const items = await this.scoredItems(departmentId, eq(reviews.id, id));
-    return { header: toHeader(row), items: items.get(row.id) ?? [] };
+    return { header: toHeader(row), items: items.get(row.id) ?? [], metricIds: (await this.metricIdsOf([row.id])).get(row.id) ?? [] };
   }
 
   async listInPeriod(departmentId: DepartmentId, periodId: PeriodId): Promise<ManagerReviewRecord[]> {
@@ -169,7 +197,8 @@ export class DrizzleReviewRepository implements ReviewRepository {
       .orderBy(asc(reviews.id));
     if (rows.length === 0) return [];
     const items = await this.scoredItems(departmentId, eq(reviews.periodId, periodId));
-    return rows.map((row) => ({ header: toHeader(row), items: items.get(row.id) ?? [] }));
+    const metricIds = await this.metricIdsOf(rows.map((r) => r.id));
+    return rows.map((row) => ({ header: toHeader(row), items: items.get(row.id) ?? [], metricIds: metricIds.get(row.id) ?? [] }));
   }
 
   // --- writes -----------------------------------------------------------------------------
@@ -192,7 +221,7 @@ export class DrizzleReviewRepository implements ReviewRepository {
       .for('update');
     if (!row) return null;
     const items = await this.scoredItems(departmentId, eq(reviews.id, id));
-    return { header: toHeader(row), items: items.get(row.id) ?? [] };
+    return { header: toHeader(row), items: items.get(row.id) ?? [], metricIds: (await this.metricIdsOf([row.id])).get(row.id) ?? [] };
   }
 
   async update(id: ReviewId, patch: ReviewPatch, version: number, now: Date): Promise<ReviewWrite> {
@@ -236,7 +265,9 @@ export class DrizzleReviewRepository implements ReviewRepository {
           position: u.position,
           title: u.title,
           projectId: u.projectId,
-          size: u.size,
+          weightId: u.weightId,
+          weight: toNumeric(u.weight),
+          addedBy: u.addedBy,
           selfScore: toNumeric(u.selfScore),
           managerScore: toNumeric(u.managerScore),
           createdAt: now,
@@ -249,7 +280,9 @@ export class DrizzleReviewRepository implements ReviewRepository {
           position: sql`excluded.position`,
           title: sql`excluded.title`,
           projectId: sql`excluded.project_id`,
-          size: sql`excluded.size`,
+          weightId: sql`excluded.weight_id`,
+          weight: sql`excluded.weight`,
+          addedBy: sql`excluded.added_by`,
           selfScore: sql`excluded.self_score`,
           managerScore: sql`excluded.manager_score`,
           updatedAt: sql`excluded.updated_at`,
@@ -291,6 +324,46 @@ export class DrizzleReviewRepository implements ReviewRepository {
         })),
       )
       .onConflictDoNothing({ target: [reviews.periodId, reviews.employeeId] });
+  }
+
+  // --- the metrics chosen per employee --------------------------------------------------
+
+  async setMetrics(reviewId: ReviewId, metricIds: readonly string[]): Promise<void> {
+    await this.exec.delete(reviewMetrics).where(eq(reviewMetrics.reviewId, reviewId));
+    if (metricIds.length === 0) return;
+    await this.exec.insert(reviewMetrics).values(metricIds.map((metricId) => ({ reviewId, metricId })));
+  }
+
+  async addMetrics(periodId: PeriodId, assignments: readonly { employeeId: UserId; metricIds: readonly string[] }[]): Promise<void> {
+    const wanted = assignments.filter((a) => a.metricIds.length > 0);
+    if (wanted.length === 0) return;
+    const rows = await this.exec
+      .select({ id: reviews.id, employeeId: reviews.employeeId })
+      .from(reviews)
+      .where(and(eq(reviews.periodId, periodId), inArray(reviews.employeeId, wanted.map((a) => a.employeeId))));
+    const reviewOf = new Map(rows.map((r) => [r.employeeId, r.id]));
+    const values = wanted.flatMap((a) => {
+      const reviewId = reviewOf.get(a.employeeId);
+      return reviewId ? a.metricIds.map((metricId) => ({ reviewId, metricId })) : [];
+    });
+    if (values.length > 0) await this.exec.insert(reviewMetrics).values(values).onConflictDoNothing();
+  }
+
+  async holdersOf(departmentId: DepartmentId, periodId: PeriodId, metricIds: readonly string[]): Promise<{ employeeId: UserId; metricId: string }[]> {
+    if (metricIds.length === 0) return [];
+    const rows = await this.exec
+      .select({ employeeId: reviews.employeeId, metricId: reviewMetrics.metricId })
+      .from(reviewMetrics)
+      .innerJoin(reviews, eq(reviews.id, reviewMetrics.reviewId))
+      .where(and(departmentFilter(reviews.departmentId, { departmentId }), eq(reviews.periodId, periodId), inArray(reviewMetrics.metricId, [...metricIds])))
+      .orderBy(asc(reviews.employeeId));
+    return rows.map((r) => ({ employeeId: brand<UserId>(r.employeeId), metricId: r.metricId }));
+  }
+
+  async dropMetrics(periodId: PeriodId, metricIds: readonly string[]): Promise<void> {
+    if (metricIds.length === 0) return;
+    const inPeriod = this.exec.select({ id: reviews.id }).from(reviews).where(eq(reviews.periodId, periodId));
+    await this.exec.delete(reviewMetrics).where(and(inArray(reviewMetrics.reviewId, inPeriod), inArray(reviewMetrics.metricId, [...metricIds])));
   }
 
   // --- INV-8: resets ----------------------------------------------------------------------

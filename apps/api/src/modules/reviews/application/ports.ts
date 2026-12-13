@@ -25,12 +25,15 @@ export type EmployeeReviewHeader = Omit<ReviewHeader, 'managerComment'>;
 export interface ManagerReviewRecord {
   header: ReviewHeader;
   items: ScoredRow[];
+  /** Metrics the manager chose for this employee. Authoritative only in a quarter with a metric plan. */
+  metricIds: readonly string[];
 }
 
 /** A review as an employee may read it: rows without `managerScore`, a header without `managerComment` (INV-3). */
 export interface EmployeeReviewRecord {
   header: EmployeeReviewHeader;
   items: AnswerRow[];
+  metricIds: readonly string[];
 }
 
 export interface ReviewPatch {
@@ -83,6 +86,16 @@ export interface ReviewRepository extends TxScoped<ReviewRepository> {
   clearManagerScores(reviewId: ReviewId, now: Date): Promise<number>;
   /** An empty `draft` review per employee; one that exists is left alone. */
   insertEmpty(input: { periodId: PeriodId; departmentId: DepartmentId; reviews: readonly { id: ReviewId; employeeId: UserId }[]; now: Date }): Promise<void>;
+
+  // --- the metrics chosen per employee ----------------------------------------
+  /** Replaces the metrics of one review. */
+  setMetrics(reviewId: ReviewId, metricIds: readonly string[]): Promise<void>;
+  /** Fills the chosen metrics of many reviews of a quarter at once (the quarter has just got a plan); existing rows stay. */
+  addMetrics(periodId: PeriodId, assignments: readonly { employeeId: UserId; metricIds: readonly string[] }[]): Promise<void>;
+  /** Which employees of the quarter hold which of the metrics. */
+  holdersOf(departmentId: DepartmentId, periodId: PeriodId, metricIds: readonly string[]): Promise<{ employeeId: UserId; metricId: string }[]>;
+  /** The metrics leave every review of the quarter (they left the quarter's plan). */
+  dropMetrics(periodId: PeriodId, metricIds: readonly string[]): Promise<void>;
 
   // --- INV-8: resets of the active quarter ------------------------------------
   /** Reviews that a metric reset touches (a row of the criteria, or beyond `draft`) and the rows it would drop. Writes nothing. */

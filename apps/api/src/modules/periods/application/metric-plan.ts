@@ -60,7 +60,14 @@ export function makeUpdateMetricPlan(deps: MetricPlanDeps) {
       const before = new Set<string>(stored ?? catalog.map((m) => m.id));
       const changed = catalog.filter((m) => before.has(m.id) !== wanted.has(m.id));
       if (before.size === wanted.size && [...before].every((metricId) => wanted.has(metricId))) return { version: period.version };
-      const change = { departmentId, periodId: id, metrics: changed };
+      const change = {
+        departmentId,
+        periodId: id,
+        metrics: changed,
+        removedIds: changed.filter((m) => before.has(m.id)).map((m) => m.id),
+        plan: [...wanted],
+        converted: stored === null,
+      };
       const listener = deps.resetListener();
       const impact = await listener.previewInTx(tx, change);
       if ((impact.reviews || impact.items) && !input.confirmReset) throw new PeriodPlanResetConfirmationError(impact);

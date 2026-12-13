@@ -27,6 +27,8 @@ export interface PeriodDto {
   /** When it was published; `null` while active. */
   publishedAt: Date | null;
   version: number;
+  /** The quarter predates metric plans: an employee's metrics follow the job title, they are not chosen per review. */
+  legacyMetricPlan: boolean;
 }
 
 export interface PeriodParticipantDto {

@@ -1,12 +1,12 @@
 import type { Tx } from '../../../platform/unit-of-work/index.js';
 import { brand, type CriterionId, type DepartmentId, type JobTitleId, type MetricId, type PeriodId, type ProjectId, type ReviewId } from '../../../shared/ids/index.js';
-import type { ReadJobTitles, ReadProjects } from '../../directories/ports/index.js';
+import type { ReadJobTitles, ReadProjects, ReadWeights } from '../../directories/ports/index.js';
 import type { ReadAssignedMetrics } from '../../metrics/ports/index.js';
 import type { ReadPeriods } from '../../periods/ports/index.js';
-import { buildSheet, checkForFinish, hasManualCriterion, isSelfComplete, managerPercent, type ScoredRow } from '../domain/sheet.js';
+import { buildSheet, checkForFinish, managerPercent, type ScoredRow } from '../domain/sheet.js';
 import type { ReadReviewsForPublication, ReviewForPublicationDto } from '../ports/index.js';
 import type { ReviewRepository } from './ports.js';
-import { assignedTo, projectNames } from './read-model.js';
+import { metricsOf, projectNames, weightsOf } from './read-model.js';
 
 /** Port `ReadReviewsForPublication`: the sheet of every review of the quarter, as plain facts. */
 export function makeReadReviewsForPublication(deps: {
@@ -15,13 +15,17 @@ export function makeReadReviewsForPublication(deps: {
   metrics: ReadAssignedMetrics;
   projects: ReadProjects;
   jobTitles: ReadJobTitles;
+  weights: ReadWeights;
 }): ReadReviewsForPublication {
   return {
     async listForPeriodInTx(tx: Tx, departmentId: DepartmentId, periodId: PeriodId): Promise<ReviewForPublicationDto[]> {
+      const period = await deps.periods.find(departmentId, periodId);
+      if (!period) return [];
       const records = await deps.reviews.withTx(tx).listInPeriod(departmentId, periodId);
       const titles = new Map((await deps.periods.participants(departmentId, periodId)).map((p) => [p.employeeId, p.jobTitleId]));
       const all = await deps.metrics.listForDepartment(departmentId, periodId, tx);
       const names = await projectNames(deps.projects, departmentId, all, records.flatMap((r) => r.items));
+      const { names: weightNames } = await weightsOf(deps.weights, departmentId);
       const titleNames = new Map<JobTitleId, string>();
       for (const jobTitleId of new Set(titles.values())) {
         titleNames.set(jobTitleId, (await deps.jobTitles.find(departmentId, jobTitleId))?.name ?? '');
@@ -29,7 +33,7 @@ export function makeReadReviewsForPublication(deps: {
       return records.flatMap((record): ReviewForPublicationDto[] => {
         const jobTitleId = titles.get(record.header.employeeId);
         if (!jobTitleId) return [];
-        const metrics = assignedTo(all, jobTitleId);
+        const metrics = metricsOf(period, all, jobTitleId, record.metricIds);
         const sheet = buildSheet<ScoredRow>(record.header.id, metrics, record.items);
         const finish = checkForFinish(sheet);
         return [
@@ -43,7 +47,6 @@ export function makeReadReviewsForPublication(deps: {
             selfComment: record.header.selfComment,
             managerComment: record.header.managerComment,
             hasAssignedMetrics: metrics.length > 0,
-            hasManualCriterion: hasManualCriterion(metrics),
             items: sheet.flatMap(({ metric, criteria }) =>
               criteria.flatMap(({ criterion, items }) =>
                 items.map((item) => {
@@ -57,7 +60,7 @@ export function makeReadReviewsForPublication(deps: {
                     title: item.row?.title ?? null,
                     projectId: item.row?.projectId ? brand<ProjectId>(item.row.projectId) : null,
                     projectName: projectId === null ? null : (names.get(projectId) ?? null),
-                    size: item.row?.size ?? null,
+                    weightName: item.row?.weightId ? (weightNames.get(item.row.weightId) ?? null) : null,
                     weight: item.weight,
                     counted: item.counted,
                     selfScore: item.row?.selfScore ?? null,
@@ -67,7 +70,6 @@ export function makeReadReviewsForPublication(deps: {
               ),
             ),
             scoresComplete: !finish.empty && finish.missing.length === 0,
-            selfComplete: isSelfComplete(sheet),
             percent: managerPercent(sheet),
           },
         ];

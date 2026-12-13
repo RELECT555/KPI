@@ -1,4 +1,4 @@
-import type { Sheet, ScoredRow, AnswerRow, ReviewStatus, ItemSize } from '../domain/sheet.js';
+import type { Sheet, ScoredRow, AnswerRow, ReviewStatus, ItemAuthor } from '../domain/sheet.js';
 import { managerPercent, progress } from '../domain/sheet.js';
 import type { EmployeeReviewHeader, ReviewHeader } from './ports.js';
 
@@ -13,7 +13,11 @@ export interface OwnItemDto {
   id: string;
   title: string | null;
   projectId: string | null;
-  size: ItemSize | null;
+  /** The weight of the dictionary the position carries, and its percent as it was when the position took it. */
+  weightId: string | null;
+  weight: number | null;
+  /** The manager's positions are shown to the employee to be self-scored, not edited. */
+  addedBy: ItemAuthor;
   selfScore: number | null;
 }
 
@@ -33,7 +37,6 @@ export interface OwnManualCriterionDto {
   description: string;
   kind: 'manual';
   source: 'free' | 'projects';
-  weights: { s: number; m: number; l: number };
   items: OwnItemDto[];
 }
 
@@ -54,9 +57,13 @@ export interface ManagerItemDto {
   criterionTitle: string;
   kind: 'fixed' | 'manual';
   title: string;
+  projectId: string | null;
   projectName: string | null;
-  size: ItemSize | null;
+  /** The dictionary weight of a manual position; `null` for a fixed criterion and for an unfinished position. */
+  weightId: string | null;
+  /** Weight in the formula: the percent of the position, 0 while it is unfinished. */
   weight: number;
+  addedBy: ItemAuthor;
   selfScore: number | null;
   managerScore: number | null;
 }
@@ -69,11 +76,18 @@ export interface ManagerReviewDto {
   status: ReviewStatus;
   version: number;
   periodStatus: PeriodStatus;
-  scoringLocked: 'self_not_submitted' | null;
+  /** The manager may choose this employee's metrics: the quarter is active and has a metric plan. */
+  metricsEditable: boolean;
   selfComment: string;
   managerComment: string;
   returnComment: string | null;
-  metrics: { id: string; title: string; items: ManagerItemDto[] }[];
+  metrics: {
+    id: string;
+    title: string;
+    /** Where the manager's "+" adds a position: the metric's container criterion and where its positions come from. `null` for a fixed-only metric. */
+    container: { criterionId: string; source: 'free' | 'projects' } | null;
+    items: ManagerItemDto[];
+  }[];
   percent: number | null;
 }
 
@@ -104,7 +118,9 @@ export function toOwnReviewDto(
     id,
     title: row?.title ?? null,
     projectId: row?.projectId ?? null,
-    size: row?.size ?? null,
+    weightId: row?.weightId ?? null,
+    weight: row?.weight ?? null,
+    addedBy: row?.addedBy ?? 'employee',
     selfScore: row?.selfScore ?? null,
   });
   return {
@@ -137,7 +153,6 @@ export function toOwnReviewDto(
               description: criterion.description,
               kind: 'manual' as const,
               source: criterion.source ?? 'free',
-              weights: criterion.weights ?? { s: 0, m: 0, l: 0 },
               items: items.map((i) => item(i.id, i.row)),
             },
       ),
@@ -150,7 +165,7 @@ export function toManagerReviewDto(
   sheet: Sheet<ScoredRow>,
   context: {
     periodStatus: PeriodStatus;
-    scoringLocked: boolean;
+    metricsEditable: boolean;
     employee: { id: string; displayName: string; version: number; jobTitle: { id: string; name: string } };
     names: ProjectNames;
   },
@@ -163,13 +178,17 @@ export function toManagerReviewDto(
     status: header.status,
     version: header.version,
     periodStatus: context.periodStatus,
-    scoringLocked: context.scoringLocked ? 'self_not_submitted' : null,
+    metricsEditable: context.metricsEditable,
     selfComment: header.selfComment,
     managerComment: header.managerComment,
     returnComment: header.returnComment,
     metrics: sheet.map(({ metric, criteria }) => ({
       id: metric.id,
       title: metric.title,
+      container: (() => {
+        const manual = criteria.find((c) => c.criterion.kind === 'manual')?.criterion;
+        return manual ? { criterionId: manual.id, source: manual.source ?? 'free' } : null;
+      })(),
       items: criteria.flatMap(({ criterion, items }) =>
         items.map(
           (i): ManagerItemDto => ({
@@ -181,9 +200,11 @@ export function toManagerReviewDto(
               criterion.kind === 'fixed'
                 ? criterion.title
                 : (i.row?.title ?? projectName(context.names, i.row?.projectId ?? null) ?? ''),
+            projectId: criterion.kind === 'fixed' ? null : (i.row?.projectId ?? null),
             projectName: projectName(context.names, criterion.kind === 'fixed' ? criterion.projectId : (i.row?.projectId ?? null)),
-            size: i.row?.size ?? null,
+            weightId: i.row?.weightId ?? null,
             weight: i.weight,
+            addedBy: i.row?.addedBy ?? 'employee',
             selfScore: i.row?.selfScore ?? null,
             managerScore: i.row?.managerScore ?? null,
           }),

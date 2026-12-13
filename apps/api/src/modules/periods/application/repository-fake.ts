@@ -30,5 +30,6 @@ export const period = (id: string, departmentId: DepartmentId, overrides: Partia
   status: 'active',
   publishedAt: null,
   version: 1,
+  legacyMetricPlan: false,
   ...overrides,
 });

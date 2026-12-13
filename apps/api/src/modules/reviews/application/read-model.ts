@@ -1,10 +1,10 @@
 import { brand, type DepartmentId, type JobTitleId, type PeriodId, type ProjectId, type UserId } from '../../../shared/ids/index.js';
-import type { ReadJobTitles, ReadProjects } from '../../directories/ports/index.js';
+import type { ReadJobTitles, ReadProjects, ReadWeights } from '../../directories/ports/index.js';
 import type { MetricDto, ReadAssignedMetrics } from '../../metrics/ports/index.js';
 import type { PeriodDto, ReadPeriods } from '../../periods/ports/index.js';
 import type { ReadEmployeeProfiles } from '../../users/ports/index.js';
 import { ReviewNotFoundError } from '../domain/errors.js';
-import { buildSheet, isScoringLocked, type AnswerRow, type ScoredRow } from '../domain/sheet.js';
+import { buildSheet, type AnswerRow, type ScoredRow } from '../domain/sheet.js';
 import { toManagerReviewDto, toOwnReviewDto, type ManagerReviewDto, type OwnReviewDto, type ProjectNames } from './dto.js';
 import type { EmployeeReviewRecord, ManagerReviewRecord } from './ports.js';
 
@@ -18,6 +18,7 @@ export interface ReadModelDeps {
   projects: ReadProjects;
   employees: ReadEmployeeProfiles;
   jobTitles: ReadJobTitles;
+  weights: ReadWeights;
 }
 
 export interface Assignment {
@@ -30,18 +31,41 @@ export interface Assignment {
 export const assignedTo = (metrics: readonly MetricDto[], jobTitleId: JobTitleId): MetricDto[] =>
   metrics.filter((m) => m.jobTitleIds.length === 0 || m.jobTitleIds.includes(jobTitleId));
 
+/**
+ * What an employee answers: in a quarter created before metric plans the metrics assigned to the job title,
+ * otherwise the ones the manager chose for this review (the quarter's plan limits what can be chosen).
+ */
+export function metricsOf(period: PeriodDto, planned: readonly MetricDto[], jobTitleId: JobTitleId, chosen: readonly string[]): MetricDto[] {
+  if (period.legacyMetricPlan) return assignedTo(planned, jobTitleId);
+  const picked = new Set(chosen);
+  return planned.filter((m) => picked.has(m.id));
+}
+
 /** `review.not_found` when the quarter or the participant is not there: a review without them has nothing to show. */
 export async function loadAssignment(
   deps: Pick<ReadModelDeps, 'periods' | 'metrics'>,
   departmentId: DepartmentId,
   periodId: PeriodId,
   employeeId: UserId,
+  chosen: readonly string[],
 ): Promise<Assignment> {
   const period = await deps.periods.find(departmentId, periodId);
   if (!period) throw new ReviewNotFoundError();
   const participant = (await deps.periods.participants(departmentId, periodId)).find((p) => p.employeeId === employeeId);
   if (!participant) throw new ReviewNotFoundError();
-  return { period, jobTitleId: participant.jobTitleId, metrics: await deps.metrics.forJobTitle(departmentId, participant.jobTitleId, periodId) };
+  const metrics = period.legacyMetricPlan
+    ? await deps.metrics.forJobTitle(departmentId, participant.jobTitleId, periodId)
+    : metricsOf(period, await deps.metrics.listForDepartment(departmentId, periodId), participant.jobTitleId, chosen);
+  return { period, jobTitleId: participant.jobTitleId, metrics };
+}
+
+/** The department's weights by id: the percents a position copies, and the names a published result shows. */
+export async function weightsOf(
+  weights: ReadWeights,
+  departmentId: DepartmentId,
+): Promise<{ percents: ReadonlyMap<string, number>; names: ReadonlyMap<string, string> }> {
+  const all = await weights.listForDepartment(departmentId);
+  return { percents: new Map(all.map((w) => [w.id, w.percent])), names: new Map(all.map((w) => [w.id, w.name])) };
 }
 
 export async function projectNames(
@@ -60,7 +84,7 @@ export async function projectNames(
 /** An employee's view. Built from the employee-safe record: it cannot contain a manager score (INV-3). */
 export async function ownView(deps: ReadModelDeps, departmentId: DepartmentId, record: EmployeeReviewRecord): Promise<OwnReviewDto> {
   const { header } = record;
-  const assignment = await loadAssignment(deps, departmentId, header.periodId, header.employeeId);
+  const assignment = await loadAssignment(deps, departmentId, header.periodId, header.employeeId, record.metricIds);
   const sheet = buildSheet(header.id, assignment.metrics, record.items);
   const names = await projectNames(deps.projects, departmentId, assignment.metrics, record.items);
   return toOwnReviewDto(header, sheet, assignment.period.status, names);
@@ -68,7 +92,7 @@ export async function ownView(deps: ReadModelDeps, departmentId: DepartmentId, r
 
 export async function managerView(deps: ReadModelDeps, departmentId: DepartmentId, record: ManagerReviewRecord): Promise<ManagerReviewDto> {
   const { header } = record;
-  const assignment = await loadAssignment(deps, departmentId, header.periodId, header.employeeId);
+  const assignment = await loadAssignment(deps, departmentId, header.periodId, header.employeeId, record.metricIds);
   const sheet = buildSheet<ScoredRow>(header.id, assignment.metrics, record.items);
   const names = await projectNames(deps.projects, departmentId, assignment.metrics, record.items);
   const [profile] = await deps.employees.findMany(departmentId, [header.employeeId]);
@@ -76,7 +100,7 @@ export async function managerView(deps: ReadModelDeps, departmentId: DepartmentI
   const jobTitle = await deps.jobTitles.find(departmentId, assignment.jobTitleId);
   return toManagerReviewDto(header, sheet, {
     periodStatus: assignment.period.status,
-    scoringLocked: isScoringLocked(assignment.metrics, header.status),
+    metricsEditable: !assignment.period.legacyMetricPlan && assignment.period.status === 'active',
     employee: {
       id: profile.id,
       displayName: profile.displayName,
