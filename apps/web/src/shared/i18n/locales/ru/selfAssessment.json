@@ -16,19 +16,18 @@
   "manual": {
     "add": "Добавить позицию",
     "empty": "Позиций пока нет. Добавьте работы или проекты, по которым хотите оценить себя.",
-    "empty_readonly": "Позиций нет.",
-    "weights": "Вес по размеру: S — {{s}}, M — {{m}}, L — {{l}}"
+    "empty_readonly": "Позиций нет."
   },
   "position": {
     "title": "Название работы",
     "project": "Проект",
     "project_placeholder": "Выберите проект",
-    "size": "Размер",
-    "size_for": "Размер: {{name}}",
-    "size_option": "Размер {{size}}, вес {{weight}}",
-    "size_value": "Размер {{size}}, вес {{weight}}",
     "remove": "Удалить позицию «{{name}}»",
-    "unnamed": "Без названия"
+    "unnamed": "Без названия",
+    "weight": "Вес",
+    "weight_for": "Вес: {{name}}",
+    "weight_value": "Вес {{weight}}%",
+    "by_manager": "добавил руководитель"
   },
   "errors": {
     "score_range": "От 0 до 100."

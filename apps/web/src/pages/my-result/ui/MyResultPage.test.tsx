@@ -73,7 +73,7 @@ test('a published result shows the percentage, the manager scores per item and b
   expect(screen.getByText('Процент премии')).toBeInTheDocument();
   const items = screen.getByRole('table', { name: /Позиции метрики «Качество работы»/ });
   expect(within(items).getByText('Релиз Альфы')).toBeInTheDocument();
-  expect(within(items).getByText('Размер L')).toBeInTheDocument();
+  expect(within(items).getByText('Вес: L')).toBeInTheDocument();
   expect(within(items).getByText('100')).toBeInTheDocument();
   // Self-assessment that was left empty is a dash, not a zero.
   expect(within(items).getAllByText('—')).toHaveLength(1);

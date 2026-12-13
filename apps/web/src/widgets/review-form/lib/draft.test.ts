@@ -16,15 +16,15 @@ const review: OwnReview = {
       title: 'Качество',
       description: '',
       criteria: [
-        { id: 'c1', kind: 'fixed', title: 'Баги', description: '', weight: 15, projectName: null, item: { id: 'i1', title: null, projectId: null, size: null, selfScore: null } },
-        { id: 'c2', kind: 'fixed', title: 'Сроки', description: '', weight: 20, projectName: null, item: { id: 'i2', title: null, projectId: null, size: null, selfScore: null } },
+        { id: 'c1', kind: 'fixed', title: 'Баги', description: '', weight: 15, projectName: null, item: { id: 'i1', title: null, projectId: null, weightId: null, weight: null, addedBy: 'employee', selfScore: null } },
+        { id: 'c2', kind: 'fixed', title: 'Сроки', description: '', weight: 20, projectName: null, item: { id: 'i2', title: null, projectId: null, weightId: null, weight: null, addedBy: 'employee', selfScore: null } },
       ],
     },
     {
       id: 'm2',
       title: 'Проекты',
       description: '',
-      criteria: [{ id: 'c3', kind: 'manual', title: 'Работы', description: '', source: 'free', weights: { s: 10, m: 15, l: 20 }, items: [] }],
+      criteria: [{ id: 'c3', kind: 'manual', title: 'Работы', description: '', source: 'free', items: [] }],
     },
   ],
 };
@@ -59,29 +59,31 @@ test('nothing scored gives no preview', () => {
   expect(previewSelfScore(review, draftFromReview(review))).toBeUndefined();
 });
 
-test('a manual position weighs by its size and counts only when named and sized', () => {
+test('a manual position weighs by the percent it copied and counts only when named and weighed', () => {
   const draft = draftFromReview(review);
   draft.items[0]!.score = '50';
   const half = newManualItem('c3');
   half.title = 'Релиз';
   half.score = '100';
-  draft.items.push(half); // no size: weight 0, does not move the result
+  draft.items.push(half); // no weight: weight 0, does not move the result
   expect(previewSelfScore(review, draft)).toBe(7.5);
-  half.size = 'L'; // 20
+  half.weightId = 'w3';
+  half.weight = 20;
   expect(previewSelfScore(review, draft)).toBe(27.5); // (15·50 + 20·100) / 100
 });
 
-test('missing counts unscored fixed criteria and a manual criterion without a complete position', () => {
+test('missing counts unscored fixed criteria and every incomplete position; a manual criterion with no position blocks nothing', () => {
   const draft = draftFromReview(review);
-  expect(countMissing(review, draft)).toBe(3);
+  expect(countMissing(review, draft)).toBe(2);
   draft.items[0]!.score = '0';
   draft.items[1]!.score = '90';
-  expect(countMissing(review, draft)).toBe(1);
+  expect(countMissing(review, draft)).toBe(0);
   const item = newManualItem('c3');
   draft.items.push(item);
   expect(countMissing(review, draft)).toBe(1);
   item.title = 'Релиз';
-  item.size = 'M';
+  item.weightId = 'w2';
+  item.weight = 15;
   item.score = '70';
   expect(countMissing(review, draft)).toBe(0);
 });

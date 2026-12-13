@@ -20,7 +20,7 @@ export function QuartersPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">{t('admin.title')}</h1>
+        <h1 className="text-2xl leading-8 font-semibold tracking-tight">{t('admin.title')}</h1>
         {canCreate ? <Button onClick={() => setOpen(true)}><CalendarPlus aria-hidden />{t('admin.create')}</Button> : null}
       </header>
       {periods.isLoading ? <Skeleton className="h-20" /> : periods.isError ? (

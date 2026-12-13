@@ -31,7 +31,7 @@ export function MyResultPage() {
     <div className="flex w-full max-w-4xl flex-col gap-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold">{t('title')}</h1>
+          <h1 className="text-2xl leading-8 font-semibold tracking-tight">{t('title')}</h1>
           {period.data ? (
             <p className="text-sm text-muted-foreground">
               {period.data.title} · {formatDate(period.data.startsOn, i18n.language)} – {formatDate(period.data.endsOn, i18n.language)}

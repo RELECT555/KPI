@@ -4,12 +4,13 @@ export {
   reviewTag,
   useReviewsFinishMutation,
   useReviewsGetQuery,
+  useReviewsMetricsSetMutation,
   useReviewsReturnMutation,
   useReviewsScoresSaveMutation,
 } from './api';
 export type {
   CriterionKind,
-  ItemSize,
+  ItemAuthor,
   ManagerReview,
   ReturnInput,
   ReviewItem,

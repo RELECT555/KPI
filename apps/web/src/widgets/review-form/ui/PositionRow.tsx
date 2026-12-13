@@ -2,10 +2,10 @@ import { Trash2Icon } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ManualCriterion } from '@/entities/review';
+import { WeightSelect } from '@/entities/directory';
 import { Button, Input, Label, NativeSelect } from '@/shared/ui';
 import type { DraftItem } from '../lib/draft';
 import { ScoreField } from './ScoreField';
-import { SizeToggle } from './SizeToggle';
 
 interface Props {
   criterion: ManualCriterion;
@@ -18,23 +18,28 @@ interface Props {
   onRemove: () => void;
 }
 
-/** Позиция ручного критерия: название работы или проект из справочника, размер S/M/L, балл. */
+/**
+ * Позиция ручного критерия: название работы или проект из справочника, вес из справочника весов, балл. Позицию
+ * руководителя сотрудник не меняет и не удаляет — он только ставит ей балл.
+ */
 export function PositionRow({ criterion, item, readOnly, projects, takenProjectIds, onChange, onRemove }: Props) {
   const { t } = useTranslation('selfAssessment');
   const fieldId = useId();
   const projectName = projects.find((p) => p.id === item.projectId)?.name;
   const name = (criterion.source === 'projects' ? projectName : item.title.trim()) || t('position.unnamed');
 
-  if (readOnly) {
+  const byManager = item.addedBy === 'manager';
+  if (readOnly || byManager) {
     return (
       <li className="grid gap-3 py-3 first:pt-0 last:pb-0 sm:grid-cols-[1fr_auto_auto] sm:items-start">
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-sm font-medium">{name}</p>
           <p className="text-xs text-muted-foreground tabular-nums">
-            {item.size ? t('position.size_value', { size: item.size, weight: criterion.weights[item.size.toLowerCase() as 's' | 'm' | 'l'] }) : t('fields.empty')}
+            {item.weight !== null ? t('position.weight_value', { weight: item.weight }) : t('fields.empty')}
+            {byManager ? ` · ${t('position.by_manager')}` : ''}
           </p>
         </div>
-        <ScoreField name={name} value={item.score} readOnly onChange={() => undefined} />
+        <ScoreField name={name} value={item.score} readOnly={readOnly} onChange={(score) => onChange({ score })} />
       </li>
     );
   }
@@ -66,8 +71,15 @@ export function PositionRow({ criterion, item, readOnly, projects, takenProjectI
         )}
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-medium text-muted-foreground">{t('position.size')}</span>
-        <SizeToggle value={item.size} weights={criterion.weights} name={name} onChange={(size) => onChange({ size })} />
+        <Label htmlFor={`${fieldId}-weight`} className="text-xs text-muted-foreground">
+          {t('position.weight')}
+        </Label>
+        <WeightSelect
+          id={`${fieldId}-weight`}
+          label={t('position.weight_for', { name })}
+          value={item.weightId ?? ''}
+          onChange={(weightId, weight) => onChange({ weightId: weightId || null, weight: weight ? weight.percent : null })}
+        />
       </div>
       <ScoreField name={name} value={item.score} onChange={(score) => onChange({ score })} />
       <Button variant="ghost" size="icon" className="justify-self-end sm:justify-self-auto" aria-label={t('position.remove', { name })} onClick={onRemove}>

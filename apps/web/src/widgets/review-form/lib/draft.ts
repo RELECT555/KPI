@@ -3,7 +3,7 @@
 // надо `=== undefined` у разобранного числа, а не «ложность».
 import { isAssessmentScore, scoreReview, type ScoredItem } from '@kpi/scoring';
 import type {
-  ItemSize,
+  ItemAuthor,
   ManualCriterion,
   OwnReview,
   ReviewCriterion,
@@ -16,7 +16,11 @@ export interface DraftItem {
   criterionId: string;
   title: string;
   projectId: string | null;
-  size: ItemSize | null;
+  /** Вес из справочника; процент `weight` позиция копирует при выборе (у сохранённой — тот, что сохранён). */
+  weightId: string | null;
+  weight: number | null;
+  /** Позиция руководителя сотрудник не правит: только ставит ей балл. */
+  addedBy: ItemAuthor;
   /** Текст поля: `''` — пусто, `'0'` — ноль. */
   score: string;
 }
@@ -31,7 +35,9 @@ const fromItem = (criterionId: string, item: ReviewItem): DraftItem => ({
   criterionId,
   title: item.title ?? '',
   projectId: item.projectId,
-  size: item.size,
+  weightId: item.weightId,
+  weight: item.weight,
+  addedBy: item.addedBy,
   score: item.selfScore === null ? '' : String(item.selfScore),
 });
 
@@ -68,7 +74,7 @@ export function inputFromDraft(draft: SelfDraft): SelfSaveInput {
         criterionId: i.criterionId,
         title: i.title.trim() === '' ? null : i.title.trim(),
         projectId: i.projectId,
-        size: i.size,
+        weightId: i.weightId,
         selfScore: typeof score === 'number' ? score : null,
       };
     }),
@@ -81,20 +87,19 @@ export function isDirty(draft: SelfDraft, review: OwnReview): boolean {
 }
 
 export function newManualItem(criterionId: string): DraftItem {
-  return { id: crypto.randomUUID(), criterionId, title: '', projectId: null, size: null, score: '' };
+  return { id: crypto.randomUUID(), criterionId, title: '', projectId: null, weightId: null, weight: null, addedBy: 'employee', score: '' };
 }
 
-/** Позиция ручного критерия считается, только если названа (текст или проект) и у неё есть размер. */
-export function isNamedAndSized(criterion: ManualCriterion, item: DraftItem): boolean {
+/** Позиция ручного критерия считается, только если названа (текст или проект) и у неё есть вес. */
+export function isNamedAndWeighed(criterion: ManualCriterion, item: DraftItem): boolean {
   const named = criterion.source === 'projects' ? item.projectId !== null : item.title.trim() !== '';
-  return named && item.size !== null;
+  return named && item.weightId !== null && item.weight !== null;
 }
 
-/** Вес позиции для предпросмотра: заданный критерий — его вес, ручной — по размеру, неполная позиция — 0. */
+/** Вес позиции для предпросмотра: заданный критерий — его вес, ручной — скопированный процент, неполная позиция — 0. */
 export function itemWeight(criterion: ReviewCriterion, item: DraftItem): number {
   if (criterion.kind === 'fixed') return criterion.weight;
-  if (!isNamedAndSized(criterion, item) || item.size === null) return 0;
-  return criterion.weights[item.size.toLowerCase() as 's' | 'm' | 'l'];
+  return isNamedAndWeighed(criterion, item) ? (item.weight ?? 0) : 0;
 }
 
 function criteriaOf(review: OwnReview): ReviewCriterion[] {
@@ -118,8 +123,9 @@ export function previewSelfScore(review: OwnReview, draft: SelfDraft): number | 
 }
 
 /**
- * Сколько ещё осталось заполнить до отправки: у заданного критерия — балл; у ручного — хотя бы одна
- * позиция, и каждая названа, с размером и баллом. Сервер перепроверяет (`review.self_incomplete`).
+ * Сколько ещё осталось заполнить до отправки: у заданного критерия — балл; у ручного — каждая добавленная
+ * позиция названа, с весом и баллом (ни одной позиции — не помеха: самооценка необязательна). Сервер перепроверяет
+ * (`review.self_incomplete`).
  */
 export function countMissing(review: OwnReview, draft: SelfDraft): number {
   let missing = 0;
@@ -127,11 +133,9 @@ export function countMissing(review: OwnReview, draft: SelfDraft): number {
     const items = draft.items.filter((i) => i.criterionId === criterion.id);
     if (criterion.kind === 'fixed') {
       if (items.every((i) => parseScore(i.score) === undefined)) missing += 1;
-    } else if (items.length === 0) {
-      missing += 1;
     } else {
       for (const item of items) {
-        if (!isNamedAndSized(criterion, item) || typeof parseScore(item.score) !== 'number') missing += 1;
+        if (!isNamedAndWeighed(criterion, item) || typeof parseScore(item.score) !== 'number') missing += 1;
       }
     }
   }

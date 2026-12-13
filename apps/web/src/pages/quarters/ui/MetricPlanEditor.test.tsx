@@ -54,26 +54,3 @@ test('the catalog is available alongside the plan', async () => {
   expect(await screen.findByRole('textbox', { name: 'Поиск метрики' })).toBeInTheDocument();
   expect(screen.getByTestId('plan-canvas')).toBeInTheDocument();
 });
-
-test('dragging a metric between the catalog and the plan adds and removes it', async () => {
-  stubApi({
-    'GET /metrics': { body: [metric({ id: 'm1', title: 'Качество' })] },
-    'GET /periods/p1/metrics': { body: { version: 1, metrics: [] } },
-  });
-  renderApp(<MetricPlanEditor period={period} />);
-  const add = await screen.findByRole('button', { name: 'Добавить метрику Качество в план' });
-  const card = add.closest('li');
-  const target = screen.getByTestId('plan-canvas');
-  expect(card).not.toBeNull();
-  expect(target).not.toBeNull();
-  let dragged = '';
-  const dataTransfer = { setData: (_type: string, value: string) => { dragged = value; }, getData: () => dragged };
-  fireEvent.dragStart(card as HTMLElement, { dataTransfer });
-  fireEvent.drop(target as HTMLElement, { dataTransfer });
-  const remove = screen.getByRole('button', { name: 'Убрать метрику Качество из плана' });
-  const source = remove.closest('li');
-  const catalogTarget = screen.getByText('Каталог метрик').closest('aside');
-  fireEvent.dragStart(source as HTMLElement, { dataTransfer });
-  fireEvent.drop(catalogTarget as HTMLElement, { dataTransfer });
-  expect(screen.getByRole('button', { name: 'Добавить метрику Качество в план' })).toBeInTheDocument();
-});

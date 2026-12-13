@@ -6,7 +6,7 @@ export { useSubmitSelfAssessment } from './model/useSubmitSelfAssessment';
 export { ReviewStatusBadge, type ReviewBadgeKind } from './ui/ReviewStatusBadge';
 export type {
   FixedCriterion,
-  ItemSize,
+  ItemAuthor,
   ManualCriterion,
   ManualSource,
   OwnReview,
@@ -16,5 +16,4 @@ export type {
   ReviewStatus,
   SelfItemInput,
   SelfSaveInput,
-  SizeWeights,
 } from './model/types';

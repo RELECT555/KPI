@@ -29,7 +29,7 @@
   },
   "items": {
     "caption": "Items of the metric “{{metric}}”",
-    "size": "Size {{size}}"
+    "size": "Weight: {{size}}"
   },
   "empty_value": "—",
   "comments": {

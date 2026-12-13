@@ -24,12 +24,14 @@ export const managerReviewApi = reviewsApi.enhanceEndpoints({
     reviewsScoresSave: {
       invalidatesTags: (result) => (result ? [reviewTag(result), { type: 'Team', id: result.periodId }] : []),
     },
+    // The set of metrics changes what the sheet, the team list and the readiness show; a status may move back to draft.
+    reviewsMetricsSet: { invalidatesTags: (result) => afterTransition(result) },
     reviewsFinish: { invalidatesTags: (result) => afterTransition(result) },
     reviewsReturn: { invalidatesTags: (result) => afterTransition(result) },
   },
 });
 
-export const { useReviewsScoresSaveMutation, useReviewsFinishMutation, useReviewsReturnMutation } = managerReviewApi;
+export const { useReviewsScoresSaveMutation, useReviewsFinishMutation, useReviewsReturnMutation, useReviewsMetricsSetMutation } = managerReviewApi;
 
 type GetArg = Parameters<typeof managerReviewApi.useReviewsGetQuery>[0];
 type GetOptions = Parameters<typeof managerReviewApi.useReviewsGetQuery>[1];

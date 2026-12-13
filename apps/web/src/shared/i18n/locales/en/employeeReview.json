@@ -13,15 +13,14 @@
   "banner": {
     "published_title": "The quarter is published",
     "published_text": "The review is read-only.",
-    "waiting_title": "The employee has not submitted the self-assessment yet",
-    "waiting_text": "Scores for the positions they fill in themselves can be set after they submit.",
     "returned_title": "Sent back for rework",
-    "returned_reason": "Reason:",
-    "returned_waiting": "You can score once the employee submits the self-assessment again."
+    "returned_reason": "Reason:"
   },
   "empty": {
-    "title": "No metrics are assigned to this employee",
-    "description": "Assign metrics to their job title on the metrics page: positions to score will appear here."
+    "title": "No metrics have been added to the assessment",
+    "description": "Drag metrics from the list on the right into the assessment field, or press “+” on a metric.",
+    "description_no_plan": "The quarter’s plan has no metrics yet.",
+    "open_plan": "Open the quarter’s plan"
   },
   "comment": {
     "self": "Employee's comment",
@@ -35,18 +34,19 @@
     "manager": "Your score",
     "weight": "{{weight}}%",
     "weight_head": "Weight",
-    "size": "size {{size}}",
     "none": "none",
     "invalid": "0 to 100"
   },
   "summary": {
+    "no_metrics": "No metrics chosen",
     "progress": "Scored {{done}} of {{total}}",
     "remaining": "{{missing}} left",
     "unsaved": "not saved",
     "bonus": "Bonus estimate",
     "none": "no scores yet",
     "preliminary": "preliminary",
-    "invalid": "A score is a number from 0 to 100. Fix the highlighted fields."
+    "invalid": "A score is a number from 0 to 100. Fix the highlighted fields.",
+    "position_incomplete": "Give every new criterion a name (or project) and a weight."
   },
   "actions": {
     "save": "Save changes",
@@ -56,7 +56,8 @@
   "toast": {
     "saved": "Scores saved",
     "finished": "Review finished",
-    "returned": "Review sent back for rework"
+    "returned": "Review sent back for rework",
+    "metrics_saved": "Set of metrics updated"
   },
   "return": {
     "action": "Send back for rework",
@@ -80,5 +81,54 @@
     "dismiss": "Dismiss",
     "conflict_title": "Somebody else changed this employee",
     "conflict_text": "We refreshed the data: check it and change the job title again."
+  },
+  "empty_locked": {
+    "title": "No metrics are assigned to this employee",
+    "description": "The metrics of this quarter follow the employee’s job title."
+  },
+  "workspace": {
+    "mine": "My assessment",
+    "self": "Self-assessment",
+    "self_toggle": "Show self-assessment",
+    "potential": "Potential",
+    "score": "Score",
+    "total": "Total",
+    "expand": "Expand metric “{{title}}”",
+    "collapse": "Collapse metric “{{title}}”",
+    "remove": "Remove metric “{{title}}” from the assessment",
+    "self_total": "Self-assessment total",
+    "drop_hint": "Drop to add the metric to the assessment",
+    "drop_zone": "Assessment field"
+  },
+  "pool": {
+    "title": "Metrics",
+    "hint": "Drag a metric into the assessment field or press “+”.",
+    "used": "in the assessment",
+    "add": "Add metric “{{title}}” to the assessment",
+    "empty": "The quarter’s plan has no metrics.",
+    "load_error": "Could not load the quarter’s metrics.",
+    "retry": "Retry",
+    "locked": "The quarter is published: the set of metrics no longer changes.",
+    "legacy_title": "Metrics follow the job title",
+    "legacy_text": "This quarter was created before metric plans, so the job title decides the set. Set the quarter’s plan to choose metrics for each employee.",
+    "legacy_link": "To quarters",
+    "recommended": "recommended for {{jobTitle}}"
+  },
+  "metrics_confirm": {
+    "title": "Change the set of metrics?",
+    "description_items": "Answers to the removed metrics ({{items}}) will be deleted and the review goes back to draft. Comments stay.",
+    "description_status": "The review goes back to draft: the employee completes the self-assessment, you finish the review again. Comments stay.",
+    "confirm": "Change",
+    "cancel": "Cancel"
+  },
+  "position": {
+    "add": "Add a criterion to “{{title}}”",
+    "title": "Criterion name",
+    "project": "Project",
+    "project_placeholder": "Pick a project",
+    "weight": "Weight",
+    "remove": "Delete criterion “{{name}}”",
+    "unnamed": "Untitled",
+    "by_employee": "added by the employee"
   }
 }

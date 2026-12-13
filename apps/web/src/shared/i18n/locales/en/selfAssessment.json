@@ -16,19 +16,18 @@
   "manual": {
     "add": "Add an item",
     "empty": "No items yet. Add the work or projects you want to rate yourself on.",
-    "empty_readonly": "No items.",
-    "weights": "Weight by size: S — {{s}}, M — {{m}}, L — {{l}}"
+    "empty_readonly": "No items."
   },
   "position": {
     "title": "Name of the work",
     "project": "Project",
     "project_placeholder": "Choose a project",
-    "size": "Size",
-    "size_for": "Size: {{name}}",
-    "size_option": "Size {{size}}, weight {{weight}}",
-    "size_value": "Size {{size}}, weight {{weight}}",
     "remove": "Remove item “{{name}}”",
-    "unnamed": "Untitled"
+    "unnamed": "Untitled",
+    "weight": "Weight",
+    "weight_for": "Weight: {{name}}",
+    "weight_value": "Weight {{weight}}%",
+    "by_manager": "added by the manager"
   },
   "errors": {
     "score_range": "From 0 to 100."

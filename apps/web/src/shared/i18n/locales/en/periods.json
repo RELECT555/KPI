@@ -13,6 +13,8 @@
     "empty_published": "There are no metrics in this published plan.",
     "canvas_hint": "Metrics used to review employees.",
     "catalog_hint": "Drag a metric onto the canvas or use the add button.",
+    "drop_add": "Release to add to the plan",
+    "drop_remove": "Release to remove from the plan",
     "empty_title": "Start building your plan",
     "count": "Metrics: {{total}}",
     "search": "Search metrics",

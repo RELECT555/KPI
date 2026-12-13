@@ -36,7 +36,7 @@ function review(patch: Partial<OwnReview> = {}): OwnReview {
             description: '',
             weight: 20,
             projectName: null,
-            item: { id: 'i1', title: null, projectId: null, size: null, selfScore: null },
+            item: { id: 'i1', title: null, projectId: null, weightId: null, weight: null, addedBy: 'employee', selfScore: null },
           },
           {
             id: 'c2',
@@ -44,7 +44,6 @@ function review(patch: Partial<OwnReview> = {}): OwnReview {
             title: 'Обучение и инициативы',
             description: '',
             source: 'free',
-            weights: { s: 10, m: 15, l: 20 },
             items: [],
           },
         ],
@@ -58,6 +57,7 @@ function base(actions: string[], current: OwnReview): Stub {
   return {
     'GET /access/me': { body: { actions } },
     'GET /projects': { body: [{ id: 'pr1', name: 'Альфа' }] },
+    'GET /weights': { body: WEIGHTS },
     [`GET /periods/${PERIOD}/reviews/me`]: () => ({ body: current }),
   };
 }
@@ -70,9 +70,15 @@ function renderForm() {
   );
 }
 
+const WEIGHTS = [
+  { id: 'w1', departmentId: 'd1', name: 'S', percent: 10, version: 1 },
+  { id: 'w2', departmentId: 'd1', name: 'M', percent: 15, version: 1 },
+  { id: 'w3', departmentId: 'd1', name: 'L', percent: 20, version: 1 },
+];
+
 const score = (name: RegExp) => screen.getByRole('spinbutton', { name });
 
-test('adding a position, naming it and sizing it is saved with the version and a zero stays a score', async () => {
+test('adding a position, naming it and picking its weight is saved with the version and a zero stays a score', async () => {
   await useRussian();
   const calls = stubApi({
     ...base(EDITOR, review()),
@@ -82,8 +88,9 @@ test('adding a position, naming it and sizing it is saved with the version and a
 
   fireEvent.click(await screen.findByRole('button', { name: 'Добавить позицию' }));
   fireEvent.change(await screen.findByLabelText('Название работы'), { target: { value: 'Курс по архитектуре' } });
-  fireEvent.click(screen.getByRole('button', { name: /Размер M/ }));
-  expect(screen.getByRole('button', { name: /Размер M/ })).toHaveAttribute('aria-pressed', 'true');
+  const weight = await screen.findByLabelText('Вес: Курс по архитектуре');
+  await waitFor(() => expect(within(weight).getByRole('option', { name: 'M · 15%' })).toBeInTheDocument());
+  fireEvent.change(weight, { target: { value: 'w2' } });
   fireEvent.change(score(/Курс по архитектуре/), { target: { value: '0' } });
   fireEvent.change(score(/Соблюдение сроков/), { target: { value: '80' } });
 
@@ -92,11 +99,11 @@ test('adding a position, naming it and sizing it is saved with the version and a
 
   const patch = calls.find((c) => c.method === 'PATCH');
   expect(patch?.path).toBe('/reviews/r1/self');
-  const body = patch?.body as { version: number; items: Array<{ criterionId: string; title: string | null; size: string | null; selfScore: number | null }> };
+  const body = patch?.body as { version: number; items: Array<{ criterionId: string; title: string | null; weightId: string | null; selfScore: number | null }> };
   expect(body.version).toBe(4);
   expect(body.items.find((i) => i.criterionId === 'c1')?.selfScore).toBe(80);
   const added = body.items.find((i) => i.criterionId === 'c2');
-  expect(added).toMatchObject({ title: 'Курс по архитектуре', size: 'M', selfScore: 0 });
+  expect(added).toMatchObject({ title: 'Курс по архитектуре', weightId: 'w2', selfScore: 0 });
 });
 
 test('a project cannot be picked twice among the positions of a criterion', async () => {
@@ -105,7 +112,7 @@ test('a project cannot be picked twice among the positions of a criterion', asyn
   const manual = withProjects.metrics[0]?.criteria[1];
   if (manual?.kind === 'manual') {
     manual.source = 'projects';
-    manual.items = [{ id: 'x1', title: null, projectId: 'pr1', size: 'S', selfScore: 50 }];
+    manual.items = [{ id: 'x1', title: null, projectId: 'pr1', weightId: 'w1', weight: 10, addedBy: 'employee', selfScore: 50 }];
   }
   stubApi(base(EDITOR, withProjects));
   renderForm();
@@ -121,7 +128,7 @@ test('submit asks for confirmation, saves unsaved input first, then submits with
   await useRussian();
   const done = review();
   const manual = done.metrics[0]?.criteria[1];
-  if (manual?.kind === 'manual') manual.items = [{ id: 'x1', title: 'Курс', projectId: null, size: 'M', selfScore: 100 }];
+  if (manual?.kind === 'manual') manual.items = [{ id: 'x1', title: 'Курс', projectId: null, weightId: 'w2', weight: 15, addedBy: 'employee', selfScore: 100 }];
   const fixed = done.metrics[0]?.criteria[0];
   if (fixed?.kind === 'fixed') fixed.item.selfScore = 70;
 
@@ -153,7 +160,7 @@ test('submit is unavailable while something is unfilled, and the reason is next 
   renderForm();
   const submit = await screen.findByRole('button', { name: 'Отправить' });
   expect(submit).toBeDisabled();
-  expect(screen.getByText(/осталось пунктов — 2/)).toBeInTheDocument();
+  expect(screen.getByText(/осталось пунктов — 1/)).toBeInTheDocument();
 });
 
 test('before publication the manager scores are a lock, never a number, and no bonus percentage is drawn', async () => {

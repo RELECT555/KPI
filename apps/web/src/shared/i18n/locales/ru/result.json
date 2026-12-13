@@ -29,7 +29,7 @@
   },
   "items": {
     "caption": "Позиции метрики «{{metric}}»",
-    "size": "Размер {{size}}"
+    "size": "Вес: {{size}}"
   },
   "empty_value": "—",
   "comments": {

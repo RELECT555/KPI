@@ -6,7 +6,7 @@ export type { ManagerReview };
 export type ReviewItem = ManagerReviewItem;
 export type ReviewMetric = ManagerReview['metrics'][number];
 export type ReviewStatus = ManagerReview['status'];
-export type ItemSize = NonNullable<ReviewItem['size']>;
+export type ItemAuthor = ReviewItem['addedBy'];
 export type CriterionKind = ReviewItem['kind'];
 
 /** Input of `reviewsScoresSave`; `reviewId` names the row and is not sent in the body. */
@@ -16,6 +16,8 @@ export interface ScoresPatch {
   managerComment: string;
   /** `score: null` — clear the score. */
   scores: Array<{ itemId: string; score: number | null }>;
+  /** The manager's own positions in full (absent from the list = deleted); employee rows are never in it. */
+  positions: Array<{ id: string; criterionId: string; title: string | null; projectId: string | null; weightId: string | null }>;
 }
 
 export interface VersionedReview {

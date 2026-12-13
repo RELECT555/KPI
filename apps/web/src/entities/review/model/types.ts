@@ -13,15 +13,14 @@ import type {
 
 export type { OwnReview };
 export type ReviewStatus = OwnReview['status'];
-export type ItemSize = NonNullable<OwnReviewItem['size']>;
 export type ManualSource = OwnManualCriterion['source'];
 
-/** Weights of a manual criterion's position by size: the scale copied when the criterion was created. */
-export type SizeWeights = OwnManualCriterion['weights'];
+/** Who added a position: the employee (self-assessment) or the manager (assessment screen). */
+export type ItemAuthor = OwnReviewItem['addedBy'];
 
 /**
  * An answer position: one per fixed criterion; for a manual one — what the employee added. `id` is a permanent
- * UUID (for a manual position the client issues it and it survives saves); `selfScore` is 0–100, `null` — not
+ * UUID (for a manual position the client issues it and it survives saves); `weight` is the percent the position copied from the weights dictionary; `selfScore` is 0–100, `null` — not
  * filled; zero is a filled score (INV-4).
  */
 export type ReviewItem = OwnReviewItem;
@@ -29,7 +28,7 @@ export type ReviewItem = OwnReviewItem;
 /** Set by the manager: weight and position are fixed, the employee only scores. */
 export type FixedCriterion = OwnFixedCriterion;
 
-/** Manual filling: the employee adds positions; the weight comes from the S/M/L scale by size. */
+/** The container of a metric: positions are added to it, by the employee and by the manager; each has a weight from the dictionary. */
 export type ManualCriterion = OwnManualCriterion;
 
 export type ReviewCriterion = FixedCriterion | ManualCriterion;
