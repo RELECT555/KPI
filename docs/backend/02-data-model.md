@@ -36,9 +36,10 @@
 ### `azure_projects` (`directories`)
 Кэш проектов организации Azure DevOps, не привязан к подразделению. `external_id text not null` (**unique**), `name text not null`, `url text`, `is_active bool not null default true`, `synced_at timestamptz not null`. Наполняется `azureProjectsSync` (вызов Azure вне транзакции, затем upsert); отсутствующие в ответе получают `is_active = false`, строки не удаляются. `projects.external_id` — **значение**, а не ссылка: FK нет, связь держит use-case `projectsAttach`.
 
-### `weight_scales` (`directories`)
-`department_id → departments restrict` **unique**, `s numeric(5,2)`, `m`, `l`, `version`.
-`CHECK (1 <= s AND s < m AND m < l AND l <= 100)` — то же правило проверяет `@kpi/scoring`. Значения по умолчанию 10/15/20 создаются вместе с подразделением. Правка действует на **новые** критерии: у существующих веса скопированы (§4).
+### `weights` (`directories`)
+`department_id → departments restrict`, `name text not null` (1–50 символов), `percent numeric(5,2) not null` (1–100), `version`, `created_at`, `updated_at`. Unique `(department_id, lower(name))`. Справочник весов ([бизнес-логика §4.3](../product/01-business-logic.md), [D-K19](../decisions.md)): произвольный список «название — %», записей сколько нужно; нет правила S < M < L. По умолчанию подразделению выдаются S 10, M 15, L 20 (`DepartmentCreatedListener`, в той же транзакции). Правка записи действует на **новые** позиции: позиция хранит копию процента. Удаление запрещено, пока запись держит хотя бы одна позиция (`review_items.weight_id`, 409 `weight.in_use`). Запись недоступна при опубликованном квартале.
+
+**Устаревшее:** `weight_scales` (`department_id` unique, `s`, `m`, `l`, `version`) больше никто не читает; таблица остаётся до фазы удаления контракта (миграция N работает с кодом N−1).
 
 ## 3. Пользователи
 
@@ -85,7 +86,7 @@ PK `(metric_id → metrics cascade, job_title_id → job_titles restrict)`. **Н
 | `position` | int | порядок внутри метрики |
 | `weight` | numeric(6,3)? | **fixed**: вес, % (1–100) |
 | `source` | text? | **manual**: `free` (свободный текст) \| `projects` (из справочника) |
-| `weight_s`, `weight_m`, `weight_l` | numeric(5,2)? | **manual**: копия шкалы подразделения на момент создания |
+| `weight_s`, `weight_m`, `weight_l` | numeric(5,2)? | **устарело**: копия шкалы S/M/L у старых manual-критериев, больше не пишется и не читается; уйдёт на фазе удаления контракта |
 | `project_id` | uuid? → projects restrict | **fixed**: необязательная привязка (справочная) |
 | `version` | int | |
 | `archived_at` | timestamptz? | мягкое удаление: ответы опубликованных кварталов (`review_items`) ссылаются на строку, поэтому критерий не удаляется физически |
@@ -93,10 +94,10 @@ PK `(metric_id → metrics cascade, job_title_id → job_titles restrict)`. **Н
 CHECK:
 - `char_length(title) BETWEEN 1 AND 100` (так же у `metrics`);
 - `kind='fixed'` ⇒ `weight BETWEEN 1 AND 100`, `source`, `weight_*` — NULL;
-- `kind='manual'` ⇒ `source IS NOT NULL`, `1 <= weight_s < weight_m < weight_l <= 100`, `weight` и `project_id` — NULL.
+- `kind='manual'` ⇒ `source IS NOT NULL`, `weight` и `project_id` — NULL; `weight_s/m/l` либо все NULL (новые), либо все заданы и `1 <= s < m < l <= 100` (старые строки).
 
-Копия весов при создании реализует правило «правка шкалы действует на новые, у существующих не меняется». Тип критерия не меняется на месте: «смена типа» — одна транзакция «удалить `review_items` критерия → сменить `kind` и поля» с подтверждением сброса (INV-8).
-Суммы весов `fixed` не проверяются ни при записи, ни при публикации (Q-K2 закрыт 2026-12-07): `weight` это копия значения шкалы S/M/L, которое выбрал руководитель, а формула веса не нормирует (Σ(вес × балл) / 100, решение 2026-12-07). Ограничение `weight BETWEEN 1 AND 100` остаётся защитой данных; старые строки с произвольным процентом допустимы.
+Ручной критерий метрики — контейнер, в который кладут позиции; его `source` и есть **тип критериев метрики** («Текст» / «Список», D-K19). Вес у позиции, а не у критерия: запись справочника `weights` и копия процента лежат в `review_items`. Смена `source` или `kind` — одна транзакция «удалить `review_items` критерия → сменить поля» с подтверждением сброса (INV-8).
+Суммы весов `fixed` не проверяются ни при записи, ни при публикации (Q-K2 закрыт 2026-12-07): `weight` у старых заданных критериев это процент, который выбрал руководитель, а формула веса не нормирует (Σ(вес × балл) / 100, решение 2026-12-07). Ограничение `weight BETWEEN 1 AND 100` остаётся защитой данных; старые строки с произвольным процентом допустимы.
 
 ## 5. Кварталы
 
@@ -135,6 +136,15 @@ Unique `(period_id, employee_id)` — **одна оценка на сотруд�
 CHECK: `status='draft'` ⇒ `reviewed_at IS NULL`; `status='reviewed'` ⇒ `submitted_at` и `reviewed_at` not null **кроме** случая «критерии только `fixed`, самооценки не было» — тогда `submitted_at` может быть NULL.
 Итоговый процент **не хранится** в живых строках: считается `@kpi/scoring` при чтении; фиксируется в снимке.
 
+### `review_metrics` (`reviews`)
+Метрики, которые руководитель выбрал **для этого сотрудника в этом квартале**.
+| Колонка | Тип | Правило |
+| --- | --- | --- |
+| `review_id` | uuid → reviews cascade | |
+| `metric_id` | uuid → metrics cascade | удалённая метрика уносит свои строки |
+
+PK `(review_id, metric_id)`. Строки действуют только в квартале с планом метрик (`periods.legacy_metric_plan = false`): сотрудник отвечает на `план квартала ∩ review_metrics`. В старом квартале набор по-прежнему выводится из должности, строки игнорируются. Метрика в строке обязана входить в план квартала; убрали её из плана — строки уходят вместе с ответами (INV-8). Новый квартал начинается с пустым набором: руководитель перетаскивает метрики. Первая правка плана старого квартала раздаёт каждому то, что давала должность. Миграция 0013 переносит так же уже существующие кварталы с планом.
+
 ### `review_items` (`reviews`)
 Единая таблица ответов и баллов.
 | Колонка | Тип | Правило |
@@ -145,17 +155,20 @@ CHECK: `status='draft'` ⇒ `reviewed_at IS NULL`; `status='reviewed'` ⇒ `subm
 | `position` | int | порядок позиций ручного критерия |
 | `title` | text? | manual/`free`: название работы |
 | `project_id` | uuid? → projects restrict | manual/`projects`: проект |
-| `size` | text? | `S` \| `M` \| `L` (manual) |
+| `weight_id` | uuid? → weights restrict | manual: запись справочника весов, которую взяла позиция |
+| `weight` | numeric(5,2)? | manual: **копия** процента записи на момент выбора (1–100); правка справочника её не трогает |
+| `added_by` | text | `employee` \| `manager`: кто добавил позицию (по умолчанию `employee`) |
+| `size` | text? | **устарело** (`S` \| `M` \| `L`), больше не пишется |
 | `self_score` | numeric(5,2)? | 0–100 |
 | `manager_score` | numeric(5,2)? | 0–100; **не отдаётся сотруднику до публикации** (INV-3) |
 
-- `fixed` ⇒ **одна строка** на `(review_id, criterion_id)`: `title`, `project_id`, `size` — NULL. Частичный unique `(review_id, criterion_id)` where `criterion_kind='fixed'`.
-- `manual` ⇒ **строка на позицию** сотрудника; `size` обязателен для заполненной позиции; unique `(review_id, criterion_id, project_id)` where `project_id IS NOT NULL` (проект без повторов).
-- Позиция считается в расчёте, только если есть название (`free`) или проект (`projects`) **и** размер; иначе вес 0 (правило `@kpi/scoring`).
+- `fixed` ⇒ **одна строка** на `(review_id, criterion_id)`: `title`, `project_id`, `weight_id`, `weight` — NULL. Частичный unique `(review_id, criterion_id)` where `criterion_kind='fixed'`.
+- `manual` ⇒ **строка на позицию** (её автор в `added_by`); `weight_id` обязателен для заполненной позиции; unique `(review_id, criterion_id, project_id)` where `project_id IS NOT NULL` (проект без повторов, **между обоими авторами**). Сотрудник заменяет и удаляет только строки `employee`, руководитель — только `manager`.
+- Позиция считается в расчёте, только если есть название (`free`) или проект (`projects`) **и** вес; иначе вес 0 (правило `@kpi/scoring`). Тот же `weight_id` при пересохранении оставляет копию процента, другой берёт текущий процент справочника.
 - `id` позиции — постоянный UUID, генерирует клиент; переживает сохранения.
 - Строка `fixed` создаётся лениво (первой записью ответа или балла); до этого её `id` — детерминированный `fixedItemId(review_id, criterion_id)` (sha256 в форме UUID v5), поэтому руководитель оценивает такую позицию по `id` без строки. Сервер выводит этот `id` сам: присланный клиентом для `fixed` игнорируется.
-- Вес позиции не хранится: берётся из критерия (`weight` или `weight_{s|m|l}` по `size`). В снимок кладётся уже вычисленный.
-- Баллы руководителя по `manual` ставятся **на позицию сотрудника** (`manager_score` той же строки).
+- Вес `fixed`-позиции берётся из критерия (`weight`), вес `manual`-позиции — это её `weight` (копия). В снимок кладётся уже вычисленный.
+- Баллы руководителя по `manual` ставятся **на позицию** любого автора (`manager_score` той же строки).
 
 ## 7. Публикация
 
@@ -166,14 +179,14 @@ CHECK: `status='draft'` ⇒ `reviewed_at IS NULL`; `status='reviewed'` ⇒ `subm
 - Все строки квартала пишутся в той же транзакции, что и `periods.status='published'`. `created_at` ставит приложение (часы use-case), не БД.
 
 Ключи `payload` — camelCase; `payload` читается обратно строгой схемой (`snapshot-payload.ts`): лишний ключ — ошибка чтения, а не тихая копия.
-`payload` строки квартала: `{ period: {title, startsOn, endsOn, publishedAt}, participants: [{id, name, jobTitle}], metrics: [{id, title, jobTitleIds, criteria: [{id, kind, title, weight | {s,m,l}, source}]}] }`. Шкала весов в снимок **не** кладётся: у каждого критерия свои веса, для воспроизведения результата шкала не нужна.
+`payload` строки квартала: `{ period: {title, startsOn, endsOn, publishedAt}, participants: [{id, name, jobTitle}], metrics: [{id, title, jobTitleIds, criteria: [{id, kind, title, weight?, weights?, source}]}] }` (`weights` встречается только в старых снимках). Справочник весов в снимок **не** кладётся: у каждой позиции своя копия процента, для воспроизведения результата справочник не нужен.
 `payload` строки сотрудника: `{ reviewId, employee: {id, name, jobTitle}, items: [{criterionId, metricId, criterionTitle, kind, title?, projectName?, size?, weight, selfScore, managerScore}], selfComment, managerComment, total, perMetric: [{metricId, title, score, weightPercent, contribution}] }`, где `total` — процент премии (одна цифра после запятой, считает `@kpi/scoring`). В `items` попадают только позиции, участвующие в формуле: незавершённая ручная позиция в снимок не идёт. `formula_version` — `weighted-v2` (`FORMULA_VERSION` из `@kpi/scoring`).
 Последующая смена должностей, метрик, проектов снимок не меняет. Сотрудник читает только **свою** строку: фильтр `employee_id = viewer.id` в SQL.
 
 ## 8. Аудит и платформа
 
 ### `record_changes` (`activity`, ядро)
-`department_id uuid?` (без FK), `record_type text` (`metric`, `criterion`, `period`, `review`, `user`, `weight_scale`, …), `record_id uuid`, `record_version int?`, `actor_id uuid` (без FK), `origin text` (`user` \| `system` \| `reset`), `kind text` (`created` \| `updated` \| `deleted` \| `submitted` \| `reviewed` \| `returned` \| `published` \| …), `delta jsonb` (`{поле: [было, стало]}`), `created_at`.
+`department_id uuid?` (без FK), `record_type text` (`metric`, `criterion`, `period`, `review`, `user`, `weight`, …), `record_id uuid`, `record_version int?`, `actor_id uuid` (без FK), `origin text` (`user` \| `system` \| `reset`), `kind text` (`created` \| `updated` \| `deleted` \| `submitted` \| `reviewed` \| `returned` \| `published` \| …), `delta jsonb` (`{поле: [было, стало]}`), `created_at`.
 Только дополняется (триггер, как в `publication_snapshots`). Индекс `(record_type, record_id, created_at)`, `(department_id, created_at)`. Содержимое комментариев и пароли в `delta` не пишутся.
 
 ### `idempotency_keys` (platform)
@@ -187,7 +200,7 @@ PK `(key, window_start)`, `count int`. Используется входом (`a
 ```
 departments ─┬─ job_titles ─────────────┐
              ├─ projects                │
-             ├─ weight_scales (1:1)     │
+             ├─ weights (1:N)           │
              ├─ users ──────────────────┤
              ├─ metrics ─┬ metric_job_titles
              │           └ criteria ────┐

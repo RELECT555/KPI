@@ -94,7 +94,7 @@ shared/    api, ui, lib, i18n, config, types — без предметных з�
 
 ### Теги
 
-`Me` · `Access` · `Department` · `Projects` · `JobTitles` · `WeightScale` · `Metrics` · `Metric` ·
+`Me` · `Access` · `Department` · `Projects` · `JobTitles` · `Weights` · `Metrics` · `Metric` ·
 `Periods` · `Period` · `Team` · `Review` · `Results` · `Readiness`
 
 Списки несут ключ: `Metrics{departmentId}`, `Team{periodId}`, `Review{periodId:employeeId}`,
@@ -107,13 +107,14 @@ shared/    api, ui, lib, i18n, config, types — без предметных з�
 | Мутация | Инвалидирует | Почему |
 | --- | --- | --- |
 | `metricsCreate/Update/Delete` | `Metrics`, `Metric{id}`, `Review` (все периода), `Team{period}`, `Readiness{period}` | смена метрики сбрасывает ответы и статусы, меняет готовность |
-| `weightScaleSet` | `WeightScale`, `Metrics`, `Readiness` | веса новых метрик, проверка весов |
+| `weightsCreate/Update/Delete` | `Weights` | справочник весов; веса уже взятых позиций не меняются, поэтому метрики и оценки не перечитываются |
 | `usersJobTitleSet` | `Team`, `Review{period:employee}`, `Readiness` | у сотрудника меняются назначенные метрики, баллы сброшены |
 | `reviewsSelfSave`, `reviewsSelfSubmit` | `Review{period:me}`, `Team{period}` | у руководителя меняются статусы и счётчики |
 | `reviewsScoresSave` (черновик) | `Review{period:employee}`, `Team{period}` | статус не меняется, но список команды показывает прогресс «оценено X из N» и процент по баллам руководителя |
+| `reviewsMetricsSet` | `Review{period:employee}`, `Team{period}`, `Readiness{period}` | набор метрик меняет лист оценки, прогресс и готовность; статус может уйти в `draft` |
 | `reviewsFinish`, `reviewsReturn` | `Review{period:employee}`, `Team{period}`, `Readiness{period}` | статус и готовность публикации |
 | `periodsCreate` | `Periods`, `Period`, `Team`, `Review`, `Readiness` | новый период пересоздаёт состав и оценки |
-| `periodsPublish` | `Period`, `Periods`, `Results`, `Team`, `Review`, `Readiness`, `Metrics`, `WeightScale` | период становится «только чтение», появляются итоги |
+| `periodsPublish` | `Period`, `Periods`, `Results`, `Team`, `Review`, `Readiness`, `Metrics`, `Weights` | период становится «только чтение», появляются итоги |
 | `usersUpdate` (роль, `isAdmin`), любое изменение прав | `Me`, `Access` | меняется набор доступных действий |
 
 Оптимизм **не** применяется к баллам, отправке, завершению, публикации и созданию периода:

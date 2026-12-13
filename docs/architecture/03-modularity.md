@@ -21,7 +21,7 @@
 | --- | --- | --- |
 | `activity` (ядро) | `record_changes` — журнал изменений управляющих полей | — |
 | `departments` | `departments` | — |
-| `directories` | `job_titles`, `projects`, `weight_scales`, `azure_projects` (кэш проектов Azure DevOps) | departments |
+| `directories` | `job_titles`, `projects`, `weights` (справочник весов; устаревшая `weight_scales` остаётся до фазы удаления контракта), `azure_projects` (кэш проектов Azure DevOps) | departments |
 | `users` | `users` (вход, роль, должность, подразделение, `is_admin`), `azure_people` (кэш людей Azure DevOps) | departments, directories |
 | `access` | — (реестр действий, `PermissionChecker`, манифест) | users |
 | `periods` | `periods`, `period_participants` | departments, users |
@@ -82,8 +82,8 @@ departmentFilter(column: AnyColumn, scope: { departmentId: DepartmentId | null }
 | --- | --- | --- | --- |
 | `MetricChangeListener` | `metrics` | `reviews` | смена типа, назначения, справочника проектов, удаление метрики сбрасывают ответы по ней в той же транзакции (INV-8) |
 | `JobTitleChangeListener` | `users` | `periods`, `reviews` | `periods` обновляет должность участника квартала; `reviews` сбрасывает баллы сотрудника → `draft` |
-| `DepartmentLockGuard` | `directories` | `periods` | запись настроек подразделения (шкала S/M/L) отказывает, если последний квартал опубликован |
-| `DepartmentCreatedListener` | `departments` | `directories` | новому подразделению в той же транзакции выдаются шкала 10/15/20 и стартовые должности |
+| `DepartmentLockGuard` | `directories` | `periods` | запись настроек подразделения (справочник весов) отказывает, если последний квартал опубликован |
+| `DepartmentCreatedListener` | `departments` | `directories` | новому подразделению в той же транзакции выдаются веса S 10 / M 15 / L 20 и стартовые должности |
 | `CurrentPeriodReader` | `users` | `periods` | `usersMe` показывает текущий квартал; пока `periods` не зарегистрирован, он `null` |
 | `PeriodParticipantListener` | `periods` | `reviews` | при создании квартала каждому участнику создаётся пустая оценка |
 | `ActionDeclaration` (key) | `access` | все модули с действиями | реестр действий и `access-manifest.json` |

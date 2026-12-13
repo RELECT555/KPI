@@ -19,7 +19,7 @@
    ├─ /admin/metrics               метрики и критерии (настройка квартала, рядом со справочниками)
    ├─ /admin/quarters              список кварталов и конструктор плана метрик
    ├─ /admin/directories           справочники: вкладки-подстраницы, `/admin/directories` ведёт на первую
-   │    ├─ /scale                  шкала весов S/M/L
+   │    ├─ /weights                справочник весов («название — %»)
    │    ├─ /job-titles             должности
    │    └─ /projects               проекты
    ├─ /admin/users                 пользователи: люди из Azure DevOps, окно загрузки: название организации и личный PAT
@@ -36,7 +36,7 @@
 | `/admin/quarters` | `pages/quarters` | `period.create` | список кварталов, создание, выбор метрик перетаскиванием или кнопками, просмотр опубликованного плана и переход к команде |
 | `/team` | `pages/team` | `results.read.department` | руководитель |
 | `/team/compose` | `pages/team-compose` (виджет `team-board`, фича `compose-team`) | `team.member.add` | руководитель; каждый бросок сохраняется сразу, [D-K13](../decisions.md) |
-| `/team/:employeeId` | `pages/employee-review` | `review.score` | руководитель |
+| `/team/:employeeId` | `pages/employee-review` | `review.score` | руководитель: рабочее поле оценки (слева «Моя оценка», по переключателю рядом «Самооценка» сотрудника, справа список метрик квартала для перетаскивания); приходит со списка команды `/team` со статусами |
 | `/self-assessment` | `pages/self-assessment` | `review.self.write` | сотрудник |
 | `/result` | `pages/my-result` | `results.read.own` | сотрудник |
 | `/admin/directories` (+ `/scale`, `/job-titles`, `/projects`) | `pages/directories` (оболочка с вкладками и `Outlet`; каждая вкладка — тонкая страница над секцией виджета) | `directory.manage` | руководитель, администратор (сотрудник читает проекты через `directory.read` только в форме самооценки) |
@@ -72,10 +72,10 @@ src/
 ├─ pages/      login  overview  metrics  team  employee-review  self-assessment  my-result
 │              directories  profile  not-found  ui-catalog (dev)
 ├─ widgets/    app-shell  quarter-overview  metrics-board  metric-editor  team-table  review-form  result-breakdown  directories-admin
-│              job-titles-editor  projects-picker
-├─ features/   auth-login  create-metric  save-metric  delete-metric  save-criterion  employee-fills  delete-criterion  reorder-criteria  create-period  publish-period
+│              job-titles-editor  weights-editor  projects-picker
+├─ features/   auth-login  create-metric  save-metric  delete-metric  metric-type  delete-criterion  create-period  publish-period
 │              save-self-assessment  submit-self-assessment  score-employee  finish-review  return-review
-│              change-job-title  edit-weights  export-results
+│              change-job-title  manage-weights  export-results
 │              manage-job-titles  attach-projects
 ├─ entities/   user  account  department  metric  period  review  result  directory  permission
 │              azure
@@ -96,7 +96,7 @@ src/
 | `period` | квартал, статус `active`/`published`, срок, `Readiness` (причины, мешающие публикации), текущий период |
 | `review` | оценка «сотрудник × квартал» **глазами сотрудника** (`reviewsMine`, `reviewsSelfSave`, `reviewsSelfSubmit`): метрики с критериями, самооценка, статус (`draft`/`submitted`/`reviewed`), причина возврата, `ReviewStatusBadge`, хуки записи с разбором отказа (`classifyFailure`: конфликт / устарело / прочее). В DTO **нет** баллов руководителя (INV-3); баллы руководителя — `manager-review` |
 | `result` | опубликованный итог сотрудника (`resultsMe`): до публикации `{ published: false, reviewStatus }`, после — процент, разбивка по метрикам и позициям (`kind`, десятичные `weightPercent`/`contribution`), комментарии; `resultsTeam` — итоги команды (процент опубликованного квартала берёт `team-table` из него); `resultsExport` (CSV, вручную); `formatPercent`, `groupByMetric`, `PercentFigure`; выгрузка — у руководителя |
-| `directory` | подсрезы `project`, `job-title`, `weight-scale` (S/M/L; `WeightSizePicker` выбор размера с процентами шкалы); мутации `jobTitles*`, `projectsAttach/Detach`, `azureProjects*` и их теги — здесь |
+| `directory` | подсрезы `project`, `job-title`, `weight` (справочник весов: `WeightSelect` — выбор веса из справочника с процентами, `weightLabel`, `parsePercent`); мутации `jobTitles*`, `weights*`, `projectsAttach/Detach`, `azureProjects*` и их теги — здесь |
 | `azure` | люди Azure DevOps: `azurePeopleList/Sync` |
 | `permission` | `GET /access/me`, `can`, `canInLoader`, `useCan`, `<Can>` |
 
@@ -105,22 +105,21 @@ src/
 | Срез | Действие | Право | Мутации и теги |
 | --- | --- | --- | --- |
 | `auth-login` | вход, `safeNextPath` | — | `authLogin`; кладёт `kpi_token` |
-| `create-metric` | создать метрику одной колонкой: название, назначение по должностям, критерии строками (название и размер S/M/L с процентом из шкалы) либо галочка «Сотрудник сам добавляет критерии» (тогда строк нет и создаётся один ручной критерий); метрика и критерии сохраняются одной кнопкой, до неё ничего не уходит на сервер; сбой на критерии оставляет метрику и открывает её редактор | `metric.manage` | `metricsCreate` + `criteriaCreate` по строкам |
+| `create-metric` | создать метрику одной колонкой: название, назначение по должностям, **тип критериев** («Текст» / «Список»); одна кнопка создаёт метрику и один ручной критерий-контейнер с выбранным `source`; отказ контейнера оставляет метрику и открывает её редактор | `metric.manage` | `metricsCreate`, `criteriaCreate` |
 | `save-metric` | изменить метрику (название, описание, назначение по должностям); подтверждение сброса; конфликт версий — баннер | `metric.manage` | `metricsUpdate` → [01, §5](01-overview.md) |
-| `save-criterion` | создать/изменить критерий, который пишет руководитель: название и размер S/M/L из шкалы (процент руками не вводится), без выбора «типа»; новый критерий — строкой в конце списка (название, размер, Enter; описание и проект за ссылкой «Ещё»), правка — формой в строке; смена веса — с подтверждением сброса | `metric.manage` | `criteriaCreate/Update` |
-| `employee-fills` | переключатель режима «Задаю сам / Добавляет сотрудник» у существующей метрики (в форме создания — галочка «Сотрудник сам добавляет критерии»): создаёт/удаляет один ручной критерий (название как у метрики), переключает источник «Свободный ввод / Справочник „Проекты“» (тот же переключатель стоит и в форме создания); сброс ответов с подтверждением | `metric.manage` | `criteriaCreate/Update/Delete` |
+| `metric-type` | тип критериев существующей метрики: «Текст» / «Список» (`useMetricType`): меняет `source` контейнера (`criteriaUpdate`) или создаёт его у старой метрики без типа (`criteriaCreate`); смена идёт через вопрос о сбросе | `metric.manage` | `criteriaCreate`, `criteriaUpdate` |
 | `delete-criterion` | удалить критерий с подтверждением (и вопросом о сбросе) | `metric.manage` | `criteriaDelete` |
-| `reorder-criteria` | порядок критериев (вверх/вниз), оптимистично в кэше | `metric.manage` | `criteriaReorder` |
 | `delete-metric` | удалить с подтверждением и вопросом о сбросе | `metric.manage` | `metricsDelete` |
 | `create-period` | создать следующий квартал (год+квартал) | `period.create` | `periodsCreate` |
 | `publish-period` | проверка готовности, подтверждение, публикация | `period.publish` | `periodsPublish` |
 | `save-self-assessment` | черновик самооценки (кнопка; хук записи — в `entities/review`) | `review.self.write` | `reviewsSelfSave` |
 | `submit-self-assessment` | отправить самооценку после подтверждения; несохранённый ввод сначала сохраняется, отправка идёт с новой `version` | `review.self.write` | `reviewsSelfSave`, `reviewsSelfSubmit` |
 | `score-employee` | баллы руководителя, комментарий, черновик | `review.score` | `reviewsScoresSave` |
+| `choose-review-metrics` | набор метрик сотрудника: перетащить метрику из плана квартала в оценку или нажать «+», убрать «×»; потеря ответов или возврат из `submitted`/`reviewed` в `draft` — с подтверждением (`confirmReset`) | `review.score` | `reviewsMetricsSet` |
 | `finish-review` | завершить оценку | `review.score` | `reviewsFinish` |
 | `return-review` | вернуть на доработку с причиной | `review.return` | `reviewsReturn` |
 | `change-job-title` | сменить должность (с предупреждением о сбросе) | `user.job_title.change` | `usersJobTitleSet` |
-| `edit-weights` | шкала S/M/L | `directory.manage` | `weightScaleSet` |
+| `manage-weights` | добавить, переименовать, изменить процент, удалить запись справочника весов | `directory.manage` | `weightsCreate/Update/Delete` |
 | `export-results` | выгрузка CSV команды | `results.export` | `resultsExport` (бинарный ответ, вручную) |
 | `manage-job-titles` | создать, переименовать, удалить должность | `directory.manage` | `jobTitlesCreate/Update/Delete` |
 | `attach-projects` | обновить список из Azure DevOps, подключить и отключить проекты | `directory.manage` | `azureProjectsSync`, `projectsAttach`, `projectsDetach` |
@@ -131,13 +130,14 @@ src/
 | --- | --- |
 | `app-shell` | боковая навигация по правам (сворачивается в рейку иконок, выбор помнится; группа «Администрирование»), меню пользователя внизу сайдбара, контейнер страницы; на телефоне — шторка и узкая верхняя панель |
 | `quarter-overview` | главный экран квартала: `QuarterHeader` (месяцы до срока), `TeamProgress` (один следующий шаг — `lib/next-step`) и `TeamRoster` (таблица команды: сначала те, кого ждёт руководитель — `lib/roster`; фильтр этапа — состояние экрана, не URL; восемь строк и ссылка на `/team`), `TeamResults`, `OwnProgress`, `OwnResult`; панель готовности из `team-table` передаёт страница |
-| `metrics-board` | сетка карточек метрик с критериями, состояния экрана (полосы «распределено N из 100%» нет: суммы весов не проверяются) |
-| `metric-editor` | панель-оверлей `?metric=<id>\|new` (`Sheet` справа): поля метрики, список критериев, удаление |
+| `metrics-board` | список метрик с типом критериев («Текст» / «Список» или «тип не выбран»), состояния экрана (полосы «распределено N из 100%» нет: суммы весов не проверяются) |
+| `metric-editor` | панель-оверлей `?metric=<id>\|new` (`Sheet` справа): поля метрики, секция «Критерии» (`CriteriaSection`: переключатель типа, прежние заданные критерии только для чтения и удаления), удаление |
 | `team-table` | таблица/карточки команды, фильтры статуса (вкладки с счётчиками), панель «причина, почему нельзя опубликовать» с долей проверенных оценок |
-| `manager-review-form` | оценка сотрудника руководителем: самооценка рядом с баллами 0–100, комментарий, **предпросмотр** процента через `@kpi/scoring`, сохранить/завершить/вернуть, баннер конфликта версий. Отдельно от `review-form` (самооценка сотрудника): у руководителя свой DTO с баллами, у сотрудника их нет (INV-3). `@kpi/scoring` импортируется и отсюда |
-| `review-form` | форма **самооценки сотрудника** по метрикам обоих типов критериев: балл 0–100 по заданному критерию, позиции ручного (название или проект из справочника, размер S/M/L, балл), комментарий; черновик живёт в `useDraft`, а не в кэше; **предпросмотр «Итог по вашей самооценке»** через `@kpi/scoring`, помечен «предварительно»; вместо баллов руководителя — «после публикации»; блокировка по статусу и `periodStatus` из ответа; баннеры возврата и конфликта версий |
+| `manager-review-form` | рабочее поле оценки сотрудника (руководитель добавляет и свои критерии: «+» у метрики с контейнером, название или запись справочника, вес из справочника, балл; они уходят полным набором `positions` вместе с баллами, блокировки «ждём самооценку» нет): метрики сотрудника с критериями («Потенц.» — вес, «Оценка» — балл 0–100 и вклад метрики), самооценка рядом по переключателю (запоминается), список метрик плана справа (`MetricPool`; перетаскивание и «+», уже добавленные приглушены; в старом квартале — пояснение и ссылка на планы), комментарий, **предпросмотр** процента через `@kpi/scoring`, сохранить/завершить/вернуть, баннер конфликта версий. Отдельно от `review-form` (самооценка сотрудника): у руководителя свой DTO с баллами, у сотрудника их нет (INV-3). `@kpi/scoring` импортируется и отсюда |
+| `review-form` | форма **самооценки сотрудника** (необязательна): балл 0–100 по прежнему заданному критерию; позиции ручного критерия-контейнера — название или запись справочника «Список», **вес из справочника весов** (`WeightSelect`), балл; позиции руководителя видны с пометкой и не правятся; комментарий; черновик живёт в `useDraft`, а не в кэше; **предпросмотр «Итог по вашей самооценке»** через `@kpi/scoring`, помечен «предварительно»; вместо баллов руководителя — «после публикации»; блокировка по статусу и `periodStatus` из ответа; баннеры возврата и конфликта версий |
 | `result-breakdown` | «из чего сложилась премия»: процент, метрика · балл · вес · вклад, позиции с баллами руководителя, комментарии. Рисует только то, что есть в ответе |
-| `directories-admin` | секции справочников, по одной на подстраницу: проекты (чтение), должности, шкала весов; монтирует `job-titles-editor` и `projects-picker` |
+| `directories-admin` | секции справочников, по одной на подстраницу: проекты (чтение), должности, веса (`DirectoryWeightsSection` монтирует `weights-editor`); монтирует `job-titles-editor` и `projects-picker` |
+| `weights-editor` | список весов «название — %», добавление, переименование и правка процента на месте, удаление с подтверждением (`weight.in_use` — понятное сообщение) |
 | `job-titles-editor` | список должностей, добавление, переименование на месте, удаление с подтверждением |
 | `projects-picker` | подключённые проекты, кнопка «Обновить из Azure», диалог выбора из списка организации |
 
@@ -263,7 +263,7 @@ const config: ConfigFile = {
     './src/shared/api/generated/azure.ts':       { filterEndpoints: [/^azurePeople/], exportName: 'azureApi' },
     './src/shared/api/generated/access.ts':      { filterEndpoints: [/^access/], exportName: 'accessApi' },
     './src/shared/api/generated/departments.ts': { filterEndpoints: [/^departments/], exportName: 'departmentsApi' },
-    './src/shared/api/generated/directories.ts': { filterEndpoints: [/^(projects|jobTitles|weightScale)/], exportName: 'directoriesApi' },
+    './src/shared/api/generated/directories.ts': { filterEndpoints: [/^(projects|jobTitles|weights)/], exportName: 'directoriesApi' },
     './src/shared/api/generated/metrics.ts':     { filterEndpoints: [/^(metrics|criteria)/], exportName: 'metricsApi' },
     './src/shared/api/generated/periods.ts':     { filterEndpoints: [/^periods/], exportName: 'periodsApi' },
     './src/shared/api/generated/reviews.ts':     { filterEndpoints: [/^reviews/], exportName: 'reviewsApi' },
@@ -281,7 +281,7 @@ module.exports = config;
 модулями api (на 2026-12-07 в файле `auth`, `users`, `access`, `departments`, `directories`, `metrics`, `periods`,
 `reviews`, `results`; `users` пока `/^users/`). `generated/coverage.test.ts` ещё не написан.
 
-`health*` в клиент не попадает. Операции справочников (`projects*`, `jobTitles*`, `weightScale*`) лежат в одном файле
+`health*` в клиент не попадает. Операции справочников (`projects*`, `jobTitles*`, `weights*`) лежат в одном файле
 `directories.ts`; разрастутся — разнести тем же приёмом. Список команды отдаёт `reviewsList` (ресурса `team*` нет). Перечень операций и права — в
 каталоге контрактов бэкенда; здесь он не дублируется.
 

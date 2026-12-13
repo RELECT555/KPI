@@ -56,8 +56,8 @@ apps/api ──┘
 ## 3. `@kpi/scoring`
 
 Содержит: `scoreReview` (Σ(вес × балл) / 100 без нормирования весов, округление до десятых только в конце),
-`isAssessmentScore` (число 0–100, ноль — заполненное значение), `isMetricWeights` (1 ≤ S < M < L ≤ 100),
-`DEFAULT_METRIC_WEIGHTS` (S=10, M=15, L=20), `FORMULA_VERSION`. Чистые функции, тесты `node:test`.
+`isAssessmentScore` (число 0–100, ноль — заполненное значение), `isMetricWeights` (1 ≤ S < M < L ≤ 100) и
+`DEFAULT_METRIC_WEIGHTS` (S=10, M=15, L=20) — **устарели** ([D-K19](../decisions.md): вес берётся из справочника весов; остаются для старых строк `criteria.weight_s/m/l`), `FORMULA_VERSION`. Чистые функции, тесты `node:test`.
 Формула — [бизнес-логика, §5](../product/01-business-logic.md). Не содержит: DTO, React, доступа, строк интерфейса.
 
 Изменение формулы — новый `FORMULA_VERSION`; старые публикации хранят свою версию в снимке и не пересчитываются.

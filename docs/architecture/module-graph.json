@@ -4,12 +4,12 @@
   "modules": {
     "activity": { "deps": [], "tables": ["record_changes"] },
     "departments": { "deps": [], "tables": ["departments"] },
-    "directories": { "deps": ["departments"], "tables": ["job_titles", "projects", "weight_scales", "azure_projects"] },
+    "directories": { "deps": ["departments"], "tables": ["job_titles", "projects", "weights", "weight_scales", "azure_projects"] },
     "users": { "deps": ["departments", "directories"], "tables": ["users", "azure_people"] },
     "access": { "deps": ["users"], "tables": [] },
     "periods": { "deps": ["departments", "users"], "tables": ["periods", "period_participants", "period_metrics"] },
     "metrics": { "deps": ["departments", "directories", "periods"], "tables": ["metrics", "metric_job_titles", "criteria"] },
-    "reviews": { "deps": ["periods", "metrics", "users", "directories"], "tables": ["reviews", "review_items"] },
+    "reviews": { "deps": ["periods", "metrics", "users", "directories"], "tables": ["reviews", "review_metrics", "review_items"] },
     "publications": { "deps": ["periods", "metrics", "reviews", "users"], "tables": ["publication_snapshots"] }
   },
   "platformTables": ["idempotency_keys", "rate_limit_buckets"]

@@ -107,8 +107,11 @@
 | | `job_title.in_use` | Conflict | должность назначена сотруднику или метрике |
 | | `project.not_found` | NotFound | |
 | | `project.in_use` | Conflict | `projectsDetach`: проект используется в критериях |
-| | `weight_scale.invalid` | Validation | нарушено `1 ≤ S < M < L ≤ 100` |
-| | `weight_scale.version_conflict` | Conflict | |
+| | `weight.invalid` | Validation | процент вне 1–100 или больше двух знаков после запятой |
+| | `weight.not_found` | NotFound | |
+| | `weight.name_taken` | Conflict | такое название уже есть в подразделении (без учёта регистра) |
+| | `weight.version_conflict` | Conflict | `meta.currentVersion` |
+| | `weight.in_use` | Conflict | вес выбран у позиции оценки |
 | metrics | `metric.not_found` | NotFound | в подразделении зрителя |
 | | `metric.version_conflict` | Conflict | |
 | | `metric.reset_confirmation_required` | Conflict | `meta.affected: { employees, reviews, items }`, `meta.metricId` |
@@ -130,8 +133,10 @@
 | | `review.version_conflict` | Conflict | |
 | | `review.self_locked` | Conflict | самооценка `submitted`/`reviewed`; `meta.status` |
 | | `review.self_incomplete` | Validation | отправка с незаполненным; `meta.missing[]` |
-| | `review.self_not_submitted` | Conflict | оценка manual-критериев до отправки |
 | | `review.scores_incomplete` | Validation | завершение без всех баллов; `meta.missing[]` |
+| | `review.metrics_invalid` | Validation | метрики не из плана квартала или повтор; `meta.field` |
+| | `review.metrics_not_editable` | Conflict | квартал без плана метрик: метрики сотрудника следуют должности |
+| | `review.metrics_reset_confirmation_required` | Conflict | смена набора сбрасывает ответы или статус; `meta.affected: { reviews, items }` |
 | | `review.invalid_state` | Conflict | переход недопустим (возврат из `draft`, повторное завершение) |
 | | `review.return_reason_required` | Validation | пустая причина возврата |
 | | `review.item_invalid` | Validation | нет размера/названия, дубль проекта; `meta.itemId`, `meta.rule` |
@@ -200,8 +205,10 @@
 | `azureProjectsSync` | POST `/azure/projects/sync` | `directory.manage` | I | → `{ synced }`; вызов Azure вне транзакции, затем upsert |
 | `projectsAttach` | POST `/projects/attach` | `directory.manage` | I | `{ azureProjectIds[], departmentId? }`; `departmentId` только у `is_admin` |
 | `projectsDetach` | DELETE `/projects/:id` | `directory.manage` | | 409 `project.in_use` |
-| `weightScaleGet` | GET `/weight-scale` | `directory.read` | | |
-| `weightScaleSet` | PUT `/weight-scale` | `directory.manage` | V | `period.locked`, если квартал опубликован; действует на новые критерии |
+| `weightsList` | GET `/weights` | `directory.read` | | справочник весов подразделения, по возрастанию процента |
+| `weightsCreate` | POST `/weights` | `directory.manage` | I | `{ name, percent, departmentId? }`; `percent` 1–100, до двух знаков (422 `weight.invalid`); 409 `weight.name_taken` |
+| `weightsUpdate` | PATCH `/weights/:id` | `directory.manage` | V | `{ name, percent, version }`; действует на **новые** позиции: уже выбранные хранят скопированный процент, баллы не сбрасываются |
+| `weightsDelete` | DELETE `/weights/:id?version=` | `directory.manage` | V | 409 `weight.in_use`, пока вес выбран хоть у одной позиции оценки |
 
 ### metrics
 
@@ -244,7 +251,8 @@
 | `reviewsGet` | GET `/reviews/:id` | self | | доступ не по действию: сотрудник читает только свою (DTO без баллов, комментария и процента руководителя — INV-3), держатель `review.score` — оценки своего подразделения (полный DTO); чужая и несуществующая — один 404 |
 | `reviewsSelfSave` | PATCH `/reviews/:id/self` | `review.self.write` | V | черновик, неполный допустим; `review.self_locked` |
 | `reviewsSelfSubmit` | POST `/reviews/:id/self/submit` | `review.self.write` | V | `draft → submitted`; `review.self_incomplete` |
-| `reviewsScoresSave` | PATCH `/reviews/:id/scores` | `review.score` | V | баллы и комментарий; статус не меняет; manual — после отправки |
+| `reviewsScoresSave` | PATCH `/reviews/:id/scores` | `review.score` | V | баллы, комментарий и **собственные позиции руководителя** (`positions[]`: полный набор, чего нет в списке — удаляется; нет поля — позиции не трогаются); статус не меняет; самооценку не ждёт. Позиция: `{ id, criterionId, title?, projectId?, weightId }`, вес копируется из справочника (422 `review.item_invalid`: `weight_unknown`, `project_unknown`, `duplicate_project`, `title_not_allowed`, `project_not_allowed`, `id_taken`, `fixed_shape`) |
+| `reviewsMetricsSet` | PUT `/reviews/:id/metrics` | `review.score` | V | `{ version, metricIds, confirmReset }`: целиком набор метрик сотрудника из плана квартала (руководитель перетаскивает метрику в оценку). Только квартал с планом (`review.metrics_not_editable` для старого); убранная метрика удаляет свои ответы, любое изменение за пределами `draft` возвращает оценку в `draft` — с подтверждением (`review.metrics_reset_confirmation_required`, `meta.affected: { reviews, items }`); → `ManagerReview` |
 | `reviewsFinish` | POST `/reviews/:id/finish` | `review.score` | V | `→ reviewed`; `review.scores_incomplete` |
 | `reviewsReturn` | POST `/reviews/:id/return` | `review.return` | V | `{ reason }`; чистит баллы и комментарий руководителя, ответы остаются |
 
@@ -260,8 +268,8 @@
 
 ## 7. Исключения из INV-1
 
-`departmentId` в запросе принимают только маршруты администратора: `departmentsList/Create/Update`, `usersCreate/Update` (поле тела; `usersUpdate` и `usersPasswordReset` адресуют пользователя по id в любом подразделении) и справочники (`jobTitlesList`, `projectsList`, `weightScaleGet/Set`) с `?departmentId=` **для `is_admin`**. У остальных зрителей параметр игнорируется. Содержимое подразделения (метрики, кварталы, оценки, итоги) администратору не открывается.
-Так же, только для `is_admin` (у остальных игнорируется): `departmentId` в теле `teamMemberAdd`, `jobTitlesCreate` и `projectsAttach`. У `jobTitlesUpdate/Delete` и `projectsDetach` параметра нет: id строки однозначен. Руководитель добавляет людей и должности только в своём подразделении.
+`departmentId` в запросе принимают только маршруты администратора: `departmentsList/Create/Update`, `usersCreate/Update` (поле тела; `usersUpdate` и `usersPasswordReset` адресуют пользователя по id в любом подразделении) и справочники (`jobTitlesList`, `projectsList`, `weightsList`) с `?departmentId=` **для `is_admin`**. У остальных зрителей параметр игнорируется. Содержимое подразделения (метрики, кварталы, оценки, итоги) администратору не открывается.
+Так же, только для `is_admin` (у остальных игнорируется): `departmentId` в теле `teamMemberAdd`, `jobTitlesCreate`, `weightsCreate` и `projectsAttach`. У `jobTitlesUpdate/Delete` и `projectsDetach` параметра нет: id строки однозначен. Руководитель добавляет людей и должности только в своём подразделении.
 
 ## 8. Совместимость
 

@@ -49,7 +49,7 @@ adapters/     inbound (REST), outbound (репозитории Drizzle)
 ```
 activity/      ядро: журнал изменений (record_changes), доступен всем
 departments/   подразделения
-directories/   справочники: должности, проекты, шкала весов S/M/L
+directories/   справочники: должности, проекты, веса
 users/         учётные записи, роль, должность, смена должности
 access/        реестр действий, роль → действия, PermissionChecker
 periods/       кварталы, участники, жизненный цикл, блокировка
@@ -64,7 +64,7 @@ shared/        Result, branded ids, DomainError
 | --- | --- | --- |
 | `activity` (kernel) | — | `record_changes` |
 | `departments` | — | `departments` |
-| `directories` | departments | `job_titles`, `projects`, `weight_scales`, `azure_projects` |
+| `directories` | departments | `job_titles`, `projects`, `weights`, `azure_projects` |
 | `users` | departments, directories | `users`, `azure_people` |
 | `access` | users | — |
 | `periods` | departments, users | `periods`, `period_participants` |
@@ -81,7 +81,7 @@ shared/        Result, branded ids, DomainError
 | `JobTitleChangeListener` | `users` | `periods`, `reviews` | обновить участника; сбросить баллы сотрудника → `draft` |
 | `PeriodParticipantListener` | `periods` | `reviews` | создать пустую оценку каждому участнику нового квартала |
 | `DepartmentLockGuard` | `directories` | `periods` | отказать в записи, если последний квартал опубликован |
-| `DepartmentCreatedListener` | `departments` | `directories` | шкала 10/15/20 и стартовые должности новому подразделению, в той же транзакции |
+| `DepartmentCreatedListener` | `departments` | `directories` | веса S 10 / M 15 / L 20 и стартовые должности новому подразделению, в той же транзакции |
 | `CurrentPeriodReader` | `users` | `periods` | текущий квартал для `usersMe`; пока не зарегистрирован — `null` |
 | `ActionDeclaration` | `access` | все модули с действиями | объявить действия для реестра |
 
@@ -101,7 +101,7 @@ shared/        Result, branded ids, DomainError
 
 ### INV-2 — Опубликованное неизменяемо
 
-После публикации блокируются все записи в квартал, его метрики, критерии, оценки, шкалу весов: `409 period.locked`.
+После публикации блокируются все записи в квартал, его метрики, критерии, оценки, справочник весов: `409 period.locked`.
 Опубликованный квартал читается из `publication_snapshots`, а не из живых таблиц. «Переоткрыть» и «отменить
 публикацию» не существуют ни в API, ни в SQL.
 
