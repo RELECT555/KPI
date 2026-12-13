@@ -50,11 +50,13 @@
     "scores_incomplete": "Fill in all scores to finish the review.",
     "invalid_state": "This cannot be done in the review’s current status. Reload the page.",
     "return_reason_required": "Write the reason for sending it back.",
-    "self_not_submitted": "The employee has not submitted the self-assessment yet.",
     "criterion_not_assigned": "This criterion is not assigned to the employee.",
     "self_locked": "The self-assessment cannot be edited now: it was submitted and not returned.",
     "self_incomplete": "Fill in all metrics to submit the self-assessment.",
-    "item_invalid": "Check the items: each needs a name or project and a size, and a project cannot be chosen twice."
+    "item_invalid": "Check the items: each needs a name or project and a size, and a project cannot be chosen twice.",
+    "metrics_invalid": "This metric is not in the quarter’s plan.",
+    "metrics_not_editable": "In this quarter metrics follow the job title: set the quarter’s plan first.",
+    "metrics_reset_confirmation_required": "Changing the set of metrics resets answers or the review status. Confirm the change."
   },
   "user": {
     "version_conflict": "Somebody else changed this employee.",
@@ -68,9 +70,12 @@
     "version_conflict": "Somebody else changed this job title. The data was refreshed, repeat the action.",
     "in_use": "The job title is assigned to an employee or a metric. Change the assignment first."
   },
-  "weight_scale": {
-    "invalid": "Scale values must be from 1 to 100 and strictly increase: S below M, M below L.",
-    "version_conflict": "Somebody else changed the scale. The data was refreshed, repeat the action."
+  "weight": {
+    "invalid": "The weight percent is from 1 to 100, with at most two decimals.",
+    "not_found": "There is no such weight.",
+    "name_taken": "A weight with this name already exists.",
+    "version_conflict": "Somebody else changed this weight. The data was refreshed, repeat the action.",
+    "in_use": "This weight is picked by a position of an assessment, so it cannot be deleted."
   },
   "metric": {
     "not_found": "There is no such metric, or you do not have access to it.",

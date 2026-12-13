@@ -5,30 +5,41 @@
   },
   "tabs": {
     "label": "Directory sections",
-    "scale": "Weight scale",
     "job_titles": "Job titles",
-    "projects": "Projects"
+    "projects": "Projects",
+    "weights": "Weights"
   },
-  "scale": {
-    "title": "S/M/L weight scale",
-    "description": "A criterion's weight comes from its size: S, M or L. Edits apply to new criteria only.",
-    "sizes_label": "Position weight by size",
-    "size": {
-      "s": "S",
-      "m": "M",
-      "l": "L"
-    },
-    "hint": "Whole numbers from 1 to 100, strictly S < M < L. Default 10, 15, 20.",
+  "weights": {
+    "title": "Weights",
+    "description": "A weight is a share of the bonus, in percent. A position takes the percent from here and remembers it, so an edit applies to new positions only.",
+    "list_label": "Department weights",
+    "empty_title": "No weights yet",
+    "empty_description": "Positions pick their weight from this list. Add the first one.",
+    "load_failed": "Could not load weights",
+    "add_name": "Name",
+    "add_percent": "Percent",
+    "add": "Add weight",
+    "added": "Weight “{{name}}” added",
+    "name_invalid": "Enter a name up to {{max}} characters.",
     "error": {
-      "not_integer": "Enter whole numbers in all three fields.",
-      "range": "Each value must be from 1 to 100.",
-      "order": "Values must strictly increase: S below M, M below L."
+      "not_a_number": "The percent is a number, like 12 or 12.5.",
+      "range": "The percent is from 1 to 100.",
+      "decimals": "No more than two decimal places."
     },
-    "save": "Save scale",
-    "saved": "Scale saved",
-    "load_failed": "Could not load the scale",
-    "locked_title": "The quarter is published",
-    "locked_description": "The scale cannot change until the next quarter is created."
+    "edit_label": "Edit weight “{{name}}”",
+    "name_field": "Name of weight “{{name}}”",
+    "percent_field": "Percent of weight “{{name}}”",
+    "save": "Save weight",
+    "cancel": "Cancel",
+    "saved": "Weight saved",
+    "delete_label": "Delete weight “{{name}}”",
+    "delete_title": "Delete weight “{{name}}”?",
+    "delete_description": "A weight picked by a position of an assessment cannot be deleted.",
+    "delete_confirm": "Delete",
+    "delete_cancel": "Cancel",
+    "deleted": "Weight deleted",
+    "pick_label": "Position weight",
+    "pick_placeholder": "Pick a weight"
   },
   "job_titles": {
     "title": "Job titles",
@@ -60,9 +71,5 @@
     "empty_title": "No projects yet",
     "empty_description": "Projects appear once Azure DevOps is connected.",
     "load_failed": "Could not load projects"
-  },
-  "size": {
-    "group_label": "Criterion size",
-    "off_scale": "The weight is {{weight}}% now, which is not on the scale. Pick a size."
   }
 }

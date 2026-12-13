@@ -1,2 +1,2 @@
 export { DirectoriesPage } from './ui/DirectoriesPage';
-export { JobTitlesTab, ProjectsTab, ScaleTab } from './ui/DirectoryTabs';
+export { JobTitlesTab, ProjectsTab, WeightsTab } from './ui/DirectoryTabs';

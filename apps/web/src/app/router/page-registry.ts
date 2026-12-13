@@ -14,7 +14,7 @@ export type PageKey =
   | 'selfAssessment'
   | 'myResult'
   | 'directories'
-  | 'directoriesScale'
+  | 'directoriesWeights'
   | 'directoriesJobTitles'
   | 'directoriesProjects'
   | 'users'
@@ -32,7 +32,7 @@ export const pageRegistry: Partial<Record<PageKey, PageLoader>> = {
   directories: () => import('@/pages/directories').then((m) => ({ Component: m.DirectoriesPage })),
   users: () => import('@/pages/users').then((m) => ({ Component: m.UsersPage })),
   teamCompose: () => import('@/pages/team-compose').then((m) => ({ Component: m.TeamComposePage })),
-  directoriesScale: () => import('@/pages/directories').then((m) => ({ Component: m.ScaleTab })),
+  directoriesWeights: () => import('@/pages/directories').then((m) => ({ Component: m.WeightsTab })),
   directoriesJobTitles: () => import('@/pages/directories').then((m) => ({ Component: m.JobTitlesTab })),
   directoriesProjects: () => import('@/pages/directories').then((m) => ({ Component: m.ProjectsTab })),
 };

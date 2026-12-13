@@ -5,11 +5,14 @@ export {
   useJobTitlesListQuery,
   useJobTitlesUpdateMutation,
   useProjectsListQuery,
-  useWeightScaleGetQuery,
-  useWeightScaleSetMutation,
+  useWeightsCreateMutation,
+  useWeightsDeleteMutation,
+  useWeightsListQuery,
+  useWeightsUpdateMutation,
 } from './api';
-export type { JobTitle, Project, WeightScale } from './model/types';
-export { invalidSizes, validateScale, type ScaleError, type ScaleSize, type ScaleValues } from './lib/weightScale';
+export type { JobTitle, Project, Weight } from './model/types';
+export { parsePercent, weightLabel, type PercentError } from './lib/weight';
+export { DirectoryFooterForm, DirectoryPanel, DirectoryRow, DirectoryRowsSkeleton, PercentScale } from './ui/DirectoryPanel';
 export { ProjectDot } from './ui/ProjectDot';
 export { JobTitleToggles } from './ui/JobTitleToggles';
-export { WeightSizePicker } from './ui/WeightSizePicker';
+export { WeightSelect } from './ui/WeightSelect';

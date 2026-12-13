@@ -55,8 +55,8 @@ export const appRoutes: RouteObject[] = [
           guarded('result', 'myResult', 'results.read.own'),
           // One directory per sub-page; the bare address opens the first.
           guarded('admin/directories', 'directories', 'directory.manage', [
-            { index: true, loader: redirectTo('/admin/directories/scale') },
-            { path: 'scale', lazy: pageRegistry.directoriesScale },
+            { index: true, loader: redirectTo('/admin/directories/weights') },
+            { path: 'weights', lazy: pageRegistry.directoriesWeights },
             { path: 'job-titles', lazy: pageRegistry.directoriesJobTitles },
             { path: 'projects', lazy: pageRegistry.directoriesProjects },
           ]),

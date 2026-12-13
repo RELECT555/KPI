@@ -1,10 +1,11 @@
 import { directoriesApi } from '@/shared/api/generated/directories';
 
 const JOB_TITLES = { type: 'JobTitles', id: 'LIST' } as const;
+const WEIGHTS = { type: 'Weights', id: 'LIST' } as const;
 
 /**
  * Tags — docs/frontend/01-overview.md §5. The directories of the department: job titles, projects
- * (read-only here; Azure DevOps ones belong to another package) and the S/M/L weight scale.
+ * (read-only here; Azure DevOps ones belong to another package) and the weights ("name — percent", any number).
  */
 export const directoryApi = directoriesApi.enhanceEndpoints({
   endpoints: {
@@ -14,8 +15,11 @@ export const directoryApi = directoriesApi.enhanceEndpoints({
     jobTitlesUpdate: { invalidatesTags: [JOB_TITLES, 'Metrics', 'Team'] },
     jobTitlesDelete: { invalidatesTags: [JOB_TITLES] },
     projectsList: { providesTags: [{ type: 'Projects', id: 'LIST' }] },
-    weightScaleGet: { providesTags: ['WeightScale'] },
-    weightScaleSet: { invalidatesTags: ['WeightScale', 'Metrics', 'Readiness'] },
+    weightsList: { providesTags: [WEIGHTS] },
+    // A weight edit never touches a position that already took it (it keeps its copy): only the list changes.
+    weightsCreate: { invalidatesTags: [WEIGHTS] },
+    weightsUpdate: { invalidatesTags: [WEIGHTS] },
+    weightsDelete: { invalidatesTags: [WEIGHTS] },
   },
 });
 
@@ -25,6 +29,8 @@ export const {
   useJobTitlesUpdateMutation,
   useJobTitlesDeleteMutation,
   useProjectsListQuery,
-  useWeightScaleGetQuery,
-  useWeightScaleSetMutation,
+  useWeightsListQuery,
+  useWeightsCreateMutation,
+  useWeightsUpdateMutation,
+  useWeightsDeleteMutation,
 } = directoryApi;

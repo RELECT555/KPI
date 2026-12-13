@@ -1,8 +1,8 @@
-import { DirectoryJobTitlesSection, DirectoryProjectsSection, DirectoryScaleSection } from '@/widgets/directories-admin';
+import { DirectoryJobTitlesSection, DirectoryProjectsSection, DirectoryWeightsSection } from '@/widgets/directories-admin';
 
-/** `/admin/directories/scale`. Thin: the widget only. */
-export function ScaleTab() {
-  return <DirectoryScaleSection />;
+/** `/admin/directories/weights`. Thin: the widget only. */
+export function WeightsTab() {
+  return <DirectoryWeightsSection />;
 }
 
 /** `/admin/directories/job-titles`. */

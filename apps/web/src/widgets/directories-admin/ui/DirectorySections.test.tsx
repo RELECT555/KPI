@@ -2,12 +2,12 @@ import { afterEach, beforeEach, expect, test } from '@rstest/core';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderApp, resetApp, stubApi, useRussian } from '../../../../tests/harness';
 import { JOB_TITLES, MANAGER, envelope } from '../../../../tests/metrics-fixtures';
-import { DirectoryJobTitlesSection, DirectoryProjectsSection, DirectoryScaleSection } from './DirectorySections';
+import { DirectoryJobTitlesSection, DirectoryProjectsSection, DirectoryWeightsSection } from './DirectorySections';
 
 function AllSections() {
   return (
     <>
-      <DirectoryScaleSection />
+      <DirectoryWeightsSection />
       <DirectoryJobTitlesSection />
       <DirectoryProjectsSection />
     </>
@@ -25,21 +25,64 @@ afterEach(() => {
 const base = {
   'GET /access/me': { body: { actions: MANAGER } },
   'GET /periods/current': { status: 404, body: envelope('period.not_found') },
-  'GET /weight-scale': { body: { s: 10, m: 15, l: 20, version: 1 } },
+  'GET /weights': { body: [{ id: 'w1', departmentId: 'd1', name: 'S', percent: 10, version: 1 }, { id: 'w2', departmentId: 'd1', name: 'M', percent: 15, version: 3 }, { id: 'w3', departmentId: 'd1', name: 'L', percent: 20, version: 1 }] },
   'GET /job-titles': { body: JOB_TITLES },
   'GET /projects': { body: [{ id: 'pr1', name: 'Платёжный шлюз', color: '#2f6fdd', externalId: 'a' }] },
 };
 
-test('shows the scale, the job titles and the projects, each under its own heading', async () => {
+test('shows the weights, the job titles and the projects, each under its own heading', async () => {
   stubApi(base);
   renderApp(<AllSections />);
 
-  expect(await screen.findByRole('heading', { name: 'Шкала весов S/M/L' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Веса' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Должности' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Проекты' })).toBeInTheDocument();
-  expect(await screen.findByLabelText('S')).toHaveValue('10');
+  expect(await screen.findByText('15%')).toBeInTheDocument();
   expect(await screen.findByText('Разработчик')).toBeInTheDocument();
   expect(await screen.findByText('Платёжный шлюз')).toBeInTheDocument();
+});
+
+test('adds a weight: a name and a percent, the comma is a decimal sign', async () => {
+  const calls = stubApi({ ...base, 'POST /weights': { status: 201, body: { id: 'w4', departmentId: 'd1', name: 'XL', percent: 12.5, version: 1 } } });
+  renderApp(<AllSections />);
+
+  fireEvent.change(await screen.findByLabelText('Название'), { target: { value: ' XL ' } });
+  fireEvent.change(screen.getByLabelText('Процент'), { target: { value: '12,5' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Добавить вес' }));
+
+  await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/weights')).toBe(true));
+  expect(calls.find((c) => c.path === '/weights' && c.method === 'POST')?.body).toEqual({ name: 'XL', percent: 12.5 });
+});
+
+test('a percent outside 1–100 is refused before any request', async () => {
+  const calls = stubApi(base);
+  renderApp(<AllSections />);
+
+  fireEvent.change(await screen.findByLabelText('Название'), { target: { value: 'XL' } });
+  fireEvent.change(screen.getByLabelText('Процент'), { target: { value: '150' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Добавить вес' }));
+
+  expect(await screen.findByText('Процент — от 1 до 100.')).toBeInTheDocument();
+  expect(calls.some((c) => c.method === 'POST')).toBe(false);
+});
+
+test('edits a weight in place with the version of the row; a delete of a used weight says why', async () => {
+  const calls = stubApi({
+    ...base,
+    'PATCH /weights/w2': { body: { id: 'w2', departmentId: 'd1', name: 'M', percent: 18, version: 4 } },
+    'DELETE /weights/w3': { status: 409, body: envelope('weight.in_use') },
+  });
+  renderApp(<AllSections />);
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Изменить вес «M»' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Процент веса «M»' }), { target: { value: '18' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Сохранить вес' }));
+  await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+  expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ name: 'M', percent: 18, version: 3 });
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Удалить вес «L»' }));
+  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Удалить' }));
+  await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.path === '/weights/w3?version=1')).toBe(true));
 });
 
 test('adds a job title', async () => {
@@ -110,7 +153,7 @@ test('without directory.manage the lists are text only: no add, rename or delete
   expect(screen.queryByRole('button', { name: 'Добавить' })).toBeNull();
   expect(screen.queryByRole('button', { name: /Переименовать/ })).toBeNull();
   expect(screen.queryByRole('button', { name: /Удалить/ })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Сохранить шкалу' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Изменить вес/ })).toBeNull();
 });
 
 test('empty projects and a failing job titles list are said in words', async () => {
