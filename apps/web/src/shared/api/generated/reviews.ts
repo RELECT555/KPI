@@ -42,6 +42,16 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.reviewScoresBodyInput,
       }),
     }),
+    reviewsMetricsSet: build.mutation<
+      ReviewsMetricsSetApiResponse,
+      ReviewsMetricsSetApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/reviews/${queryArg.id}/metrics`,
+        method: 'PUT',
+        body: queryArg.body,
+      }),
+    }),
     reviewsFinish: build.mutation<
       ReviewsFinishApiResponse,
       ReviewsFinishApiArg
@@ -98,6 +108,16 @@ export type ReviewsScoresSaveApiArg = {
   id: string;
   reviewScoresBodyInput: ReviewScoresBodyInput;
 };
+export type ReviewsMetricsSetApiResponse =
+  /** status 200 Default Response */ ManagerReview;
+export type ReviewsMetricsSetApiArg = {
+  id: string;
+  body: {
+    version: number;
+    metricIds: string[];
+    confirmReset?: boolean;
+  };
+};
 export type ReviewsFinishApiResponse =
   /** status 200 Default Response */ ManagerReview;
 export type ReviewsFinishApiArg = {
@@ -129,7 +149,9 @@ export type OwnReviewItem = {
   id: string;
   title: string | null;
   projectId: string | null;
-  size: ('S' | 'M' | 'L') | null;
+  weightId: string | null;
+  weight: number | null;
+  addedBy: 'employee' | 'manager';
   selfScore: number | null;
 };
 export type OwnFixedCriterion = {
@@ -147,11 +169,6 @@ export type OwnManualCriterion = {
   description: string;
   kind: 'manual';
   source: 'free' | 'projects';
-  weights: {
-    s: number;
-    m: number;
-    l: number;
-  };
   items: OwnReviewItem[];
 };
 export type OwnReview = {
@@ -175,9 +192,11 @@ export type ManagerReviewItem = {
   criterionTitle: string;
   kind: 'fixed' | 'manual';
   title: string;
+  projectId: string | null;
   projectName: string | null;
-  size: ('S' | 'M' | 'L') | null;
+  weightId: string | null;
   weight: number;
+  addedBy: 'employee' | 'manager';
   selfScore: number | null;
   managerScore: number | null;
 };
@@ -197,13 +216,17 @@ export type ManagerReview = {
   status: 'draft' | 'submitted' | 'reviewed';
   version: number;
   periodStatus: 'active' | 'published';
-  scoringLocked: 'self_not_submitted' | null;
+  metricsEditable: boolean;
   selfComment: string;
   managerComment: string;
   returnComment: string | null;
   metrics: {
     id: string;
     title: string;
+    container: {
+      criterionId: string;
+      source: 'free' | 'projects';
+    } | null;
     items: ManagerReviewItem[];
   }[];
   percent: number | null;
@@ -217,7 +240,7 @@ export type ReviewSelfSaveBodyInput = {
     criterionId: string;
     title?: string | null;
     projectId?: string | null;
-    size?: ('S' | 'M' | 'L') | null;
+    weightId?: string | null;
     selfScore?: number | null;
   }[];
 };
@@ -231,6 +254,13 @@ export type ReviewScoresBodyInput = {
     itemId: string;
     score: number | null;
   }[];
+  positions?: {
+    id: string;
+    criterionId: string;
+    title?: string | null;
+    projectId?: string | null;
+    weightId?: string | null;
+  }[];
 };
 export type ReviewReturnBodyInput = {
   version: number;
@@ -243,6 +273,7 @@ export const {
   useReviewsSelfSaveMutation,
   useReviewsSelfSubmitMutation,
   useReviewsScoresSaveMutation,
+  useReviewsMetricsSetMutation,
   useReviewsFinishMutation,
   useReviewsReturnMutation,
 } = injectedRtkApi;

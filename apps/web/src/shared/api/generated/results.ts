@@ -40,7 +40,7 @@ export type ResultItem = {
   kind: 'fixed' | 'manual';
   title: string | null;
   projectName: string | null;
-  size: ('S' | 'M' | 'L') | null;
+  size: string | null;
   weight: number;
   selfScore: number | null;
   managerScore: number;

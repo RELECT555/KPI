@@ -23,7 +23,7 @@ export const periodApi = periodsApi.enhanceEndpoints({
     // Pessimistic: the screen waits for the answer. A published quarter is read-only and its results appear,
     // so everything that hung on the active quarter goes stale.
     periodsPublish: {
-      invalidatesTags: ['Period', 'Periods', 'Results', 'Team', 'Review', 'Readiness', 'Metrics', 'WeightScale'],
+      invalidatesTags: ['Period', 'Periods', 'Results', 'Team', 'Review', 'Readiness', 'Metrics'],
     },
   },
 });

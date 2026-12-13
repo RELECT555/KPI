@@ -21,7 +21,7 @@ export const baseApi = createApi({
     'Department',
     'Projects',
     'JobTitles',
-    'WeightScale',
+    'Weights',
     'Metrics',
     'Metric',
     'Periods',

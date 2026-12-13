@@ -52,27 +52,46 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
-    weightScaleGet: build.query<
-      WeightScaleGetApiResponse,
-      WeightScaleGetApiArg
-    >({
+    weightsList: build.query<WeightsListApiResponse, WeightsListApiArg>({
       query: (queryArg) => ({
-        url: `/weight-scale`,
+        url: `/weights`,
         params: {
           departmentId: queryArg.departmentId,
         },
       }),
     }),
-    weightScaleSet: build.mutation<
-      WeightScaleSetApiResponse,
-      WeightScaleSetApiArg
+    weightsCreate: build.mutation<
+      WeightsCreateApiResponse,
+      WeightsCreateApiArg
     >({
       query: (queryArg) => ({
-        url: `/weight-scale`,
-        method: 'PUT',
-        body: queryArg.weightScaleSetBodyInput,
+        url: `/weights`,
+        method: 'POST',
+        body: queryArg.weightCreateBodyInput,
+        headers: {
+          'idempotency-key': queryArg['idempotency-key'],
+        },
+      }),
+    }),
+    weightsUpdate: build.mutation<
+      WeightsUpdateApiResponse,
+      WeightsUpdateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/weights/${queryArg.id}`,
+        method: 'PATCH',
+        body: queryArg.weightUpdateBodyInput,
+      }),
+    }),
+    weightsDelete: build.mutation<
+      WeightsDeleteApiResponse,
+      WeightsDeleteApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/weights/${queryArg.id}`,
+        method: 'DELETE',
         params: {
-          departmentId: queryArg.departmentId,
+          version: queryArg.version,
         },
       }),
     }),
@@ -129,16 +148,27 @@ export type ProjectsListApiResponse =
 export type ProjectsListApiArg = {
   departmentId?: string;
 };
-export type WeightScaleGetApiResponse =
-  /** status 200 Default Response */ WeightScale;
-export type WeightScaleGetApiArg = {
+export type WeightsListApiResponse =
+  /** status 200 Default Response */ WeightList;
+export type WeightsListApiArg = {
   departmentId?: string;
 };
-export type WeightScaleSetApiResponse =
-  /** status 200 Default Response */ WeightScale;
-export type WeightScaleSetApiArg = {
-  departmentId?: string;
-  weightScaleSetBodyInput: WeightScaleSetBodyInput;
+export type WeightsCreateApiResponse =
+  /** status 201 Default Response */ Weight;
+export type WeightsCreateApiArg = {
+  'idempotency-key': string;
+  weightCreateBodyInput: WeightCreateBodyInput;
+};
+export type WeightsUpdateApiResponse =
+  /** status 200 Default Response */ Weight;
+export type WeightsUpdateApiArg = {
+  id: string;
+  weightUpdateBodyInput: WeightUpdateBodyInput;
+};
+export type WeightsDeleteApiResponse = unknown;
+export type WeightsDeleteApiArg = {
+  version: number;
+  id: string;
 };
 export type ProjectsAttachApiResponse =
   /** status 200 Default Response */ ProjectList;
@@ -173,17 +203,22 @@ export type Project = {
   externalId: string | null;
 };
 export type ProjectList = Project[];
-export type WeightScale = {
+export type Weight = {
+  id: string;
   departmentId: string;
-  s: number;
-  m: number;
-  l: number;
+  name: string;
+  percent: number;
   version: number;
 };
-export type WeightScaleSetBodyInput = {
-  s: number;
-  m: number;
-  l: number;
+export type WeightList = Weight[];
+export type WeightCreateBodyInput = {
+  name: string;
+  percent: number;
+  departmentId?: string;
+};
+export type WeightUpdateBodyInput = {
+  name: string;
+  percent: number;
   version: number;
 };
 export type ProjectsAttachBodyInput = {
@@ -196,8 +231,10 @@ export const {
   useJobTitlesUpdateMutation,
   useJobTitlesDeleteMutation,
   useProjectsListQuery,
-  useWeightScaleGetQuery,
-  useWeightScaleSetMutation,
+  useWeightsListQuery,
+  useWeightsCreateMutation,
+  useWeightsUpdateMutation,
+  useWeightsDeleteMutation,
   useProjectsAttachMutation,
   useProjectsDetachMutation,
 } = injectedRtkApi;

@@ -170,11 +170,6 @@ export type Criterion = {
   position: number;
   weight: number | null;
   source: ('free' | 'projects') | null;
-  weights: {
-    s: number;
-    m: number;
-    l: number;
-  } | null;
   projectId: string | null;
   version: number;
 };

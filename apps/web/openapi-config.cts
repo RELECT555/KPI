@@ -29,7 +29,7 @@ const config: ConfigFile = {
     './src/shared/api/generated/access.ts': { filterEndpoints: [/^access/], exportName: 'accessApi' },
     './src/shared/api/generated/departments.ts': { filterEndpoints: [/^departments/], exportName: 'departmentsApi' },
     './src/shared/api/generated/directories.ts': {
-      filterEndpoints: [/^(projects|jobTitles|weightScale)/],
+      filterEndpoints: [/^(projects|jobTitles|weights)/],
       exportName: 'directoriesApi',
     },
     './src/shared/api/generated/metrics.ts': { filterEndpoints: [/^(metrics|criteria)/], exportName: 'metricsApi' },
