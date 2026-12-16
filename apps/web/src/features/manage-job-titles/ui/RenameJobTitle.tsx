@@ -60,7 +60,7 @@ export function RenameJobTitle({ jobTitleId }: { jobTitleId: string }) {
           <Button
             variant="ghost"
             size="icon"
-            className="text-muted-foreground"
+            className="size-10 text-muted-foreground"
             aria-label={t('job_titles.rename_label', { name: current.name })}
             onClick={() => {
               setInvalid(false);

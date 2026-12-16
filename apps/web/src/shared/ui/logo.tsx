@@ -31,7 +31,7 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-/** The mark and the name, set in Golos Text. */
+/** The mark and the name, set in the interface font. */
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground', className)}>

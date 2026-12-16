@@ -47,3 +47,17 @@ test('another quarter can be opened when the selected plan fails to load', async
   fireEvent.click(await screen.findByRole('button', { name: /Q1 2026/ }));
   expect(await screen.findByText('Прошлый план')).toBeInTheDocument();
 });
+
+test('a standard quarter that is not started is created from the selector; unavailable while one is active', async () => {
+  const year = new Date().getFullYear();
+  const common = { departmentId: 'd1', startsOn: `${year}-01-01`, endsOn: `${year}-03-31`, deadlineOn: `${year}-04-14`, version: 1, year };
+  stubApi({
+    'GET /periods': { body: [{ ...common, id: 'p1', title: `Q1 ${year}`, quarter: 1, status: 'active', publishedAt: null }] },
+    'GET /periods/p1/metrics': { body: { version: 1, metrics: [] } },
+    'GET /metrics': { body: [] },
+  });
+  renderApp(<MemoryRouter><QuartersPage /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('button', { name: `Выбранный квартал: Q1 ${year}` }));
+  const next = await screen.findByRole('button', { name: new RegExp(`Q2 ${year}.*Не начат`) });
+  expect(next).toBeDisabled();
+});

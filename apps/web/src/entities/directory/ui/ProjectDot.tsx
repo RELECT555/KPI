@@ -5,7 +5,7 @@ export function ProjectDot({ color, className }: { color?: string | undefined; c
   return (
     <span
       aria-hidden="true"
-      className={cn('inline-block size-2.5 shrink-0 rounded-full bg-muted-foreground', className)}
+      className={cn('inline-block size-3 shrink-0 rounded-full bg-muted-foreground', className)}
       // The colour is data from the server (a palette it owns), not a design token.
       style={color ? { backgroundColor: color } : undefined}
     />

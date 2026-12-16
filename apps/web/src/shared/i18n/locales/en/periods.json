@@ -3,7 +3,10 @@
   "plan": {
     "title": "Metric plan",
     "quarter_picker_title": "Choose a quarter",
-    "quarter_picker_hint": "Open the plan for the current or a previous quarter.",
+    "quarter_picker_hint": "Standard quarters are always listed: open one or start a new one.",
+    "quarter_not_started": "Not started",
+    "quarter_blocked": "Publish the active quarter first.",
+    "quarter_start_failed": "Could not start the quarter.",
     "current_quarter": "Selected",
     "open_catalog": "Add metrics",
     "close_catalog": "Close metric catalog",

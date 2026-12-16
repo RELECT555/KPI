@@ -70,13 +70,13 @@ export function WeightRow({ weight }: { weight: Weight }) {
     return (
       <DirectoryRow>
         <span className="min-w-0 flex-1 truncate font-medium">{weight.name}</span>
-        <PercentScale percent={weight.percent} className="mr-3" />
-        <span className="w-14 shrink-0 text-right font-semibold tabular-nums">{weight.percent}%</span>
+        <PercentScale percent={weight.percent} />
+        <span className="w-16 shrink-0 text-right font-semibold tabular-nums">{weight.percent}%</span>
         {canManage ? (
           <Button
             variant="ghost"
             size="icon"
-            className="ml-2 text-muted-foreground"
+            className="ml-2 size-10 text-muted-foreground"
             aria-label={t('weights.edit_label', { name: weight.name })}
             onClick={() => {
               setError(undefined);
@@ -91,7 +91,7 @@ export function WeightRow({ weight }: { weight: Weight }) {
           <Button
             variant="ghost"
             size="icon"
-            className="text-muted-foreground hover:text-destructive"
+            className="size-10 text-muted-foreground hover:text-destructive"
             aria-label={t('weights.delete_label', { name: weight.name })}
             onClick={() => setConfirming(true)}
           >
@@ -135,7 +135,7 @@ export function WeightRow({ weight }: { weight: Weight }) {
         <Input
           autoFocus
           autoComplete="off"
-          className="flex-1"
+          className="h-10 flex-1"
           aria-label={t('weights.name_field', { name: weight.name })}
           aria-invalid={error ? true : undefined}
           value={draft.name}
@@ -150,7 +150,7 @@ export function WeightRow({ weight }: { weight: Weight }) {
         <Input
           inputMode="decimal"
           autoComplete="off"
-          className="w-24 shrink-0 tabular-nums"
+          className="h-10 w-28 shrink-0 tabular-nums"
           aria-label={t('weights.percent_field', { name: weight.name })}
           aria-invalid={error ? true : undefined}
           value={draft.percent}

@@ -3,7 +3,10 @@
   "plan": {
     "title": "План метрик",
     "quarter_picker_title": "Выберите квартал",
-    "quarter_picker_hint": "Откройте план текущего или прошедшего квартала.",
+    "quarter_picker_hint": "Стандартные кварталы всегда в списке: откройте нужный или начните новый.",
+    "quarter_not_started": "Не начат",
+    "quarter_blocked": "Сначала опубликуйте активный квартал.",
+    "quarter_start_failed": "Не удалось начать квартал.",
     "current_quarter": "Выбран",
     "open_catalog": "Добавить метрики",
     "close_catalog": "Закрыть каталог метрик",

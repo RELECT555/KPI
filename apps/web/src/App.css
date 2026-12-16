@@ -18,22 +18,24 @@
 
   /* Surfaces and text */
   --background: oklch(1 0 0);
-  --canvas: oklch(0.975 0.003 95);
-  --surface-hover: oklch(0.955 0.004 95);
-  --foreground: oklch(0.23 0.01 270);
-  --muted-foreground: oklch(0.5 0.012 270);
-  --border: oklch(0.91 0.005 95);
+  --canvas: oklch(0.968 0.007 248);
+  --surface-hover: oklch(0.945 0.011 257);
+  /* Table header band: a step darker than the hover surface, so a caption row is not the page. */
+  --surface-head: oklch(0.935 0.014 257);
+  --foreground: oklch(0.21 0.035 266);
+  --muted-foreground: oklch(0.5 0.03 257);
+  --border: oklch(0.915 0.013 256);
   --input: var(--muted-foreground);
-  --overlay: #1b1d2273;
+  --overlay: #11182873;
   /* Scrollbar thumb: `--foreground` at 18 % / 34 % (hover) / 50 % (drag). */
   --scrollbar-thumb: color-mix(in oklab, var(--foreground) 18%, transparent);
   --scrollbar-thumb-hover: color-mix(in oklab, var(--foreground) 34%, transparent);
   --scrollbar-thumb-active: color-mix(in oklab, var(--foreground) 50%, transparent);
 
   /* The one accent — cobalt: primary action, selection and focus, AI proposal */
-  --primary: oklch(0.53 0.21 262);
-  --primary-hover: oklch(0.47 0.19 262);
-  --primary-subtle: oklch(0.955 0.02 262);
+  --primary: oklch(0.5 0.17 262);
+  --primary-hover: oklch(0.44 0.15 262);
+  --primary-subtle: oklch(0.955 0.022 262);
   --primary-foreground: oklch(1 0 0);
   --ring: var(--primary);
 
@@ -57,10 +59,10 @@
 
   /* Indicators: soft fills of progress and time. A number or a word always stands next to them, so they carry no
      meaning alone and stay light on purpose. Never for text, never for a control. */
-  --indicator: oklch(0.8 0.08 262);
-  --indicator-success: oklch(0.8 0.1 152);
+  --indicator: oklch(0.78 0.09 262);
+  --indicator-success: oklch(0.79 0.1 152);
   --indicator-warning: oklch(0.85 0.1 82);
-  --indicator-idle: oklch(0.83 0.01 270);
+  --indicator-idle: oklch(0.85 0.012 262);
 
   /* shadcn names → our tokens. `--accent` is the neutral HOVER surface, not
      the product accent: the product accent is `--primary`. */
@@ -126,10 +128,10 @@
   --radius-2xl: 14px;
 
   /* Two shadows only. Cards at rest have a border and no shadow. */
-  --shadow-float: 0 1px 2px #1b1d220f, 0 4px 16px #1b1d2214;
-  --shadow-drag: 0 4px 8px #1b1d2214, 0 16px 32px #1b1d2229;
+  --shadow-float: 0 1px 2px #1118280f, 0 4px 16px #11182814;
+  --shadow-drag: 0 4px 8px #11182814, 0 16px 32px #11182829;
   /* Selected object on the canvas: 2px white underlay, then 2px ring. */
-  --shadow-selection: 0 0 0 2px #ffffff, 0 0 0 4px #1d5fe2;
+  --shadow-selection: 0 0 0 2px #ffffff, 0 0 0 4px #285cc2;
 
   /* Motion (docs/product/04-visual-system.md §4, docs/frontend/03-motion.md).
      `ease-panel` is the one curve of everything that enters; `ease-pop` has a
@@ -188,12 +190,13 @@
 }
 
 @theme inline {
-  --font-sans: 'Golos Text', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   --color-background: var(--background);
   --color-canvas: var(--canvas);
   --color-surface-hover: var(--surface-hover);
+  --color-surface-head: var(--surface-head);
   --color-foreground: var(--foreground);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);

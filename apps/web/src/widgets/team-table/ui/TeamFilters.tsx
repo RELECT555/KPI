@@ -28,7 +28,7 @@ interface Props {
 
 /**
  * Status, name search and job title. The URL owns the values (`status`, `q`, `jobTitle`), so a filtered list is a link.
- * Status reads as the same underlined tabs as the directories; search and job title sit at the other end of the line.
+ * Status reads as the same pills as the directories tabs and the side navigation (current: `--primary-subtle`); search and job title sit at the other end of the line.
  */
 export function TeamFilters({ members, filters, jobTitles, onChange }: Props) {
   const { t } = useTranslation('team');
@@ -36,7 +36,7 @@ export function TeamFilters({ members, filters, jobTitles, onChange }: Props) {
   const currentTitle = jobTitles.find((j) => j.id === filters.jobTitle)?.name;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b py-3">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
       <div role="group" aria-label={t('filters.status')} className="flex max-w-full min-w-0 gap-1 overflow-x-auto">
         {STATUSES.filter((status) => status === 'all' || counts[status] > 0 || filters.status === status).map((status) => (
           <button
@@ -45,15 +45,14 @@ export function TeamFilters({ members, filters, jobTitles, onChange }: Props) {
             aria-pressed={filters.status === status}
             onClick={() => onChange({ status })}
             className={cn(
-              'group relative inline-flex items-center gap-2 px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none first:pl-0',
-              'after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary after:opacity-0 first:after:left-0',
+              'group inline-flex h-10 items-center gap-2 rounded-md px-4 text-[15px] font-medium whitespace-nowrap text-muted-foreground outline-none',
               hoverMotion,
-              'hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-              'aria-pressed:text-foreground aria-pressed:after:opacity-100',
+              'hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+              'aria-pressed:bg-primary-subtle aria-pressed:text-primary-hover',
             )}
           >
             {t(`filters.${status}`)}
-            <span className="min-w-5 rounded-full bg-surface-hover px-1.5 text-center text-xs leading-5 tabular-nums group-aria-pressed:bg-primary-subtle group-aria-pressed:text-primary-hover">
+            <span className="min-w-5 rounded-full bg-surface-hover px-1.5 text-center text-xs leading-5 tabular-nums group-aria-pressed:bg-background group-aria-pressed:text-primary-hover">
               {counts[status]}
             </span>
           </button>

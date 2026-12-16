@@ -49,7 +49,7 @@ export function ProjectsSection() {
       <ul className="flex flex-col divide-y" aria-label={t('projects.list_label')}>
         {query.data.map((project) => (
           // Read-only: a row that does nothing on click must not light up under the pointer.
-          <DirectoryRow key={project.id} className="gap-2.5 hover:bg-transparent">
+          <DirectoryRow key={project.id} className="gap-3 hover:bg-transparent">
             <ProjectDot color={project.color} />
             <span className="truncate">{project.name}</span>
           </DirectoryRow>

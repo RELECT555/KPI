@@ -27,3 +27,13 @@ test('a year rolls over after Q4', () => {
 test('no periods yet: the quarter of today', () => {
   expect(nextQuarter([], new Date(2026, 11, 6))).toEqual({ year: 2026, quarter: 4 });
 });
+
+test('standardQuarters lists Q4..Q1 of neighbouring years, newest first, marking existing periods', async () => {
+  const { standardQuarters } = await import('./quarter');
+  const existing = { id: 'p', year: 2026, quarter: 2 } as never;
+  const list = standardQuarters([existing], new Date('2026-12-16'));
+  expect(list).toHaveLength(12);
+  expect(list[0]).toMatchObject({ year: 2027, quarter: 4 });
+  expect(list.at(-1)).toMatchObject({ year: 2025, quarter: 1 });
+  expect(list.filter((q) => q.period)).toHaveLength(1);
+});

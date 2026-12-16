@@ -7,16 +7,16 @@ import { ProjectsSection } from './ProjectsSection';
 /**
  * One directory under its tab: the sentence that explains it, then the panel to work with, in one column that
  * starts at the page's left edge. No card around the pair: the panel is the only frame, and a frame round a frame
- * is noise. The column is capped, so a name and a percent are not stretched across the whole window.
+ * is noise. The column is capped at 5xl: room for a name, a scale and a percent to breathe, not the whole window.
  */
 function Section({ id, title, description, children }: { id: string; title: string; description: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="flex max-w-3xl min-w-0 flex-col gap-4">
+    <section aria-labelledby={id} className="flex max-w-5xl min-w-0 flex-col gap-4">
       {/* The tab above already names the directory: the heading stays for assistive tech, the sentence leads. */}
       <h2 id={id} className="sr-only">
         {title}
       </h2>
-      <p className="max-w-prose text-sm text-muted-foreground">{description}</p>
+      <p className="max-w-prose text-[15px] leading-6 text-muted-foreground">{description}</p>
       {children}
     </section>
   );

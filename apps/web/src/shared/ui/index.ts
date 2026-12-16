@@ -7,6 +7,7 @@ export { Banner } from './banner';
 export { BottomBar } from './bottom-bar';
 export { Button, buttonVariants } from './button';
 export { Checkbox } from './checkbox';
+export { Table, TableCell, TableHead, TableHeadBand, TableHeadRow } from './table';
 export { ConfirmDialog } from './confirm-dialog';
 export {
   Command,

@@ -7,6 +7,7 @@ import {
   itemLabel,
   type PublishedResult,
 } from '@/entities/result';
+import { Table, TableCell, TableHead, TableHeadRow } from '@/shared/ui';
 
 /** Число в таблице: табличные цифры, по правому краю (docs/product/02-visual-system.md §2). */
 const num = 'text-right tabular-nums';
@@ -34,27 +35,27 @@ export function ResultBreakdown({ result }: { result: PublishedResult }) {
         <h2 id="result-metrics" className="text-base font-semibold">
           {t('breakdown.title')}
         </h2>
-        <table className="w-full text-sm">
+        <Table>
           <caption className="sr-only">{t('breakdown.title')}</caption>
           <thead>
-            <tr className="border-b text-xs text-muted-foreground">
-              <th scope="col" className="py-2 pr-3 text-left font-medium">{t('columns.metric')}</th>
-              <th scope="col" className={`px-2 py-2 font-medium ${num}`}>{t('columns.score')}</th>
-              <th scope="col" className={`px-2 py-2 font-medium ${num}`}>{t('columns.weight')}</th>
-              <th scope="col" className={`py-2 pl-2 font-medium ${num}`}>{t('columns.contribution')}</th>
-            </tr>
+            <TableHeadRow>
+              <TableHead>{t('columns.metric')}</TableHead>
+              <TableHead className={num}>{t('columns.score')}</TableHead>
+              <TableHead className={num}>{t('columns.weight')}</TableHead>
+              <TableHead className={num}>{t('columns.contribution')}</TableHead>
+            </TableHeadRow>
           </thead>
           <tbody className="divide-y">
             {result.perMetric.map((metric) => (
               <tr key={metric.metricId}>
-                <th scope="row" className="py-2 pr-3 text-left font-medium">{metric.title}</th>
-                <td className={`px-2 py-2 ${num}`}>{formatNumber(metric.score, lng)}</td>
-                <td className={`px-2 py-2 ${num}`}>{formatFixed(metric.weightPercent, lng)}%</td>
-                <td className={`py-2 pl-2 font-medium ${num}`}>{formatFixed(metric.contribution, lng)}</td>
+                <th scope="row" className="px-3 py-2 text-left font-medium">{metric.title}</th>
+                <TableCell className={num}>{formatNumber(metric.score, lng)}</TableCell>
+                <TableCell className={num}>{formatFixed(metric.weightPercent, lng)}%</TableCell>
+                <TableCell className={`font-medium ${num}`}>{formatFixed(metric.contribution, lng)}</TableCell>
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       </section>
 
       {groups.map(({ metric, items }) => (
@@ -62,34 +63,34 @@ export function ResultBreakdown({ result }: { result: PublishedResult }) {
           <h3 id={`items-${metric.metricId}`} className="text-base font-semibold">
             {metric.title}
           </h3>
-          <table className="w-full text-sm">
+          <Table>
             <caption className="sr-only">{t('items.caption', { metric: metric.title })}</caption>
             <thead>
-              <tr className="border-b text-xs text-muted-foreground">
-                <th scope="col" className="py-2 pr-3 text-left font-medium">{t('columns.item')}</th>
-                <th scope="col" className={`px-2 py-2 font-medium ${num}`}>{t('columns.weight_points')}</th>
-                <th scope="col" className={`px-2 py-2 font-medium ${num}`}>{t('columns.self_score')}</th>
-                <th scope="col" className={`py-2 pl-2 font-medium ${num}`}>{t('columns.manager_score')}</th>
-              </tr>
+              <TableHeadRow>
+                <TableHead>{t('columns.item')}</TableHead>
+                <TableHead className={num}>{t('columns.weight_points')}</TableHead>
+                <TableHead className={num}>{t('columns.self_score')}</TableHead>
+                <TableHead className={num}>{t('columns.manager_score')}</TableHead>
+              </TableHeadRow>
             </thead>
             <tbody className="divide-y">
               {items.map((item, index) => (
                 <tr key={`${item.criterionId}:${index}`}>
-                  <th scope="row" className="py-2 pr-3 text-left font-normal">
+                  <th scope="row" className="px-3 py-2 text-left font-normal">
                     <span className="block">{itemLabel(item)}</span>
                     {item.size ? <span className="block text-xs text-muted-foreground">{t('items.size', { size: item.size })}</span> : null}
                   </th>
-                  <td className={`px-2 py-2 ${num}`}>{formatNumber(item.weight, lng)}</td>
-                  <td className={`px-2 py-2 text-muted-foreground ${num}`}>
+                  <TableCell className={num}>{formatNumber(item.weight, lng)}</TableCell>
+                  <TableCell className={`text-muted-foreground ${num}`}>
                     {item.selfScore === null ? t('empty_value') : formatNumber(item.selfScore, lng)}
-                  </td>
-                  <td className={`py-2 pl-2 font-medium ${num}`}>
+                  </TableCell>
+                  <TableCell className={`font-medium ${num}`}>
                     {formatNumber(item.managerScore, lng)}
-                  </td>
+                  </TableCell>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Table>
         </section>
       ))}
 

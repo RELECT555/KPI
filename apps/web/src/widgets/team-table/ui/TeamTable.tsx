@@ -16,7 +16,7 @@ import {
 import { useResultsTeamQuery } from '@/entities/result';
 import { formatPercent } from '@/shared/lib/format';
 import { isNotFoundError } from '@/shared/lib/not-found';
-import { Avatar, AvatarFallback, AvatarImage, Button, Skeleton, StateMessage } from '@/shared/ui';
+import { Avatar, AvatarFallback, AvatarImage, Button, Skeleton, StateMessage, TableHeadBand } from '@/shared/ui';
 import { TeamFilters } from './TeamFilters';
 
 interface Props {
@@ -131,18 +131,15 @@ export function TeamTable({ periodId, published = false }: Props) {
           }
         />
       ) : (
-        <div className="@container">
-          <div
-            aria-hidden
-            className="hidden gap-4 px-4 pb-2 text-xs font-medium text-muted-foreground @3xl:grid @3xl:grid-cols-[minmax(12rem,2fr)_minmax(0,1.2fr)_10rem_11rem_6rem]"
-          >
+        <div className="@container overflow-hidden rounded-xl border bg-background">
+          <TableHeadBand className="hidden gap-4 @3xl:grid @3xl:grid-cols-[minmax(12rem,2fr)_minmax(0,1.2fr)_10rem_11rem_6rem]">
             <span>{t('columns.employee')}</span>
             <span>{t('columns.job_title')}</span>
             <span>{t('columns.status')}</span>
             <span>{t('columns.progress')}</span>
             <span className="text-right">{t('columns.bonus')}</span>
-          </div>
-          <ul className="divide-y rounded-xl border bg-background" aria-label={t('list_label')}>
+          </TableHeadBand>
+          <ul className="divide-y" aria-label={t('list_label')}>
             {rows.map((member) => (
               <li key={member.employeeId}>
                 <MemberRow

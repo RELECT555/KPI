@@ -21,13 +21,13 @@ export function DirectoriesPage() {
       <header>
         <h1 className="text-2xl leading-8 font-semibold tracking-tight">{t('page.title')}</h1>
       </header>
-      <nav aria-label={t('tabs.label')} className="flex flex-wrap gap-1">
+      <nav aria-label={t('tabs.label')} className="flex flex-wrap gap-1.5">
         {TABS.map(({ to, label }) => (
           <NavLink
             key={to}
             to={to}
             className={cn(
-              'flex h-9 items-center rounded-md px-3 text-sm font-medium text-muted-foreground outline-none',
+              'flex h-10 items-center rounded-md px-4 text-[15px] font-medium text-muted-foreground outline-none',
               hoverMotion,
               'hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
               'aria-[current=page]:bg-primary-subtle aria-[current=page]:text-primary-hover',

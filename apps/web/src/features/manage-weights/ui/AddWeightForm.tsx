@@ -44,13 +44,14 @@ export function AddWeightForm() {
         }}
       >
         <div className="flex flex-wrap items-end gap-3">
-          <div className="flex min-w-40 flex-1 flex-col gap-1">
-            <Label htmlFor="weight-new-name" className="text-xs leading-4 text-muted-foreground">
+          <div className="flex min-w-48 flex-1 flex-col gap-1.5">
+            <Label htmlFor="weight-new-name" className="text-sm leading-5 text-muted-foreground">
               {t('weights.add_name')}
             </Label>
             <Input
               id="weight-new-name"
               autoComplete="off"
+              className="h-11"
               value={name}
               aria-invalid={error ? true : undefined}
               onChange={(event) => {
@@ -59,15 +60,15 @@ export function AddWeightForm() {
               }}
             />
           </div>
-          <div className="flex w-24 flex-col gap-1">
-            <Label htmlFor="weight-new-percent" className="text-xs leading-4 text-muted-foreground">
+          <div className="flex w-28 flex-col gap-1.5">
+            <Label htmlFor="weight-new-percent" className="text-sm leading-5 text-muted-foreground">
               {t('weights.add_percent')}
             </Label>
             <Input
               id="weight-new-percent"
               inputMode="decimal"
               autoComplete="off"
-              className="tabular-nums"
+              className="h-11 tabular-nums"
               value={percent}
               aria-invalid={error ? true : undefined}
               onChange={(event) => {
@@ -76,7 +77,7 @@ export function AddWeightForm() {
               }}
             />
           </div>
-          <Button type="submit" disabled={isLoading}>
+          <Button type="submit" size="lg" className="h-11" disabled={isLoading}>
             <PlusIcon />
             {t('weights.add')}
           </Button>

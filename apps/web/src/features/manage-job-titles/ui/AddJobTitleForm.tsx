@@ -43,13 +43,14 @@ export function AddJobTitleForm() {
         }}
       >
         <div className="flex flex-wrap items-end gap-3">
-          <div className="flex min-w-48 flex-1 flex-col gap-1">
-            <Label htmlFor="job-title-new" className="text-xs leading-4 text-muted-foreground">
+          <div className="flex min-w-48 flex-1 flex-col gap-1.5">
+            <Label htmlFor="job-title-new" className="text-sm leading-5 text-muted-foreground">
               {t('job_titles.add_label')}
             </Label>
             <Input
               id="job-title-new"
               autoComplete="off"
+              className="h-11"
               value={name}
               aria-invalid={invalid ? true : undefined}
               aria-describedby={invalid ? 'job-title-new-error' : undefined}
@@ -59,7 +60,7 @@ export function AddJobTitleForm() {
               }}
             />
           </div>
-          <Button type="submit" disabled={isLoading}>
+          <Button type="submit" size="lg" className="h-11" disabled={isLoading}>
             <PlusIcon />
             {t('job_titles.add')}
           </Button>
